@@ -72,7 +72,8 @@ dialog button{padding:0}
 .swatches input:focus-visible+span{outline:2px solid var(--accent);outline-offset:1px}
 #error{color:var(--red);margin:0;padding:0 10px;font-size:12px}
 .word{display:inline-block;border-radius:4px;color:#fff!important;font-weight:700;white-space:nowrap}
-.word{background:var(--c)!important}
+.word{background:var(--c)!important;color:var(--ink,#fff)!important}
+.word.light{box-shadow:inset 0 0 0 1px rgba(0,0,0,.45)}
 .day .chip .who.word{font-size:10px;line-height:15px;padding:0 3px;margin-right:3px}
 .events .open .who.word,#results .who.word{font-size:11px;line-height:17px;padding:0 5px}
 #icons span.word{font-size:12.5px;line-height:20px;padding:0 2px}
@@ -186,11 +187,11 @@ const EVENTS = "calendar.events.v1";     // 서버 연결 전에 이 브라우�
 const CACHE = "calendar.cache.v2";       // 서버에 접속하지 못할 때 보여줄 마지막 일정
 const MYICON = "calendar.icon";
 // 일정 색상: [이름, 색, 바탕, 글자]. 번호가 저장되므로 순서를 바꾸지 말고 새 색은 맨 뒤에 추가합니다.
-const PALETTE = [
-  ["파랑","#0b62a8"], ["황금","#8a6d00"], ["남색","#1e2a78"], ["하늘","#0779a8"], ["진회색","#3a3d49"], ["와인","#8b1e3f"],
-  ["연두","#4a7a0c"], ["분홍","#cf2f93"], ["초록","#1b7a38"], ["회색","#6f737c"], ["진녹","#144a38"], ["청보라","#4f52d9"],
-  ["보라","#7c35a8"], ["검정","#17181c"], ["청회색","#4b6784"], ["청록","#0b7075"], ["자홍","#a81d68"], ["갈색","#76502c"],
-  ["빨강","#c92f36"], ["노랑","#e0ad00","#fff2c2","#6b5200"],   // 노랑은 예전 일정 표시용 (선택 칸 없음)
+const PALETTE = [      // 밝은 색은 네 번째 값(검은 글자)을 함께 적습니다
+  ["파랑","#0050e6"], ["초록","#0f8a2b"], ["검정","#0d0d0d"], ["하늘","#8fdcff",null,"#111"], ["갈색","#7b4513"], ["분홍","#ffadc9",null,"#111"],
+  ["연두","#b4ee2b",null,"#111"], ["자홍","#e000c0"], ["흰색","#ffffff",null,"#111"], ["회색","#868b94"], ["남색","#131c6b"], ["연보라","#d3bcff",null,"#111"],
+  ["보라","#7d17c4"], ["와인","#900c27"], ["베이지","#efd9a7",null,"#111"], ["청록","#00858c"], ["올리브","#857a00"], ["민트","#8ff0cd",null,"#111"],
+  ["빨강","#e0202c"], ["노랑","#e0ad00","#fff2c2","#6b5200"],   // 노랑은 예전 일정 표시용 (선택 칸 없음)
   ["투명","transparent","transparent","var(--fg,#31333f)"]
 ];
 // 아이콘: 이름 → 고유 색 번호(PALETTE의 순서)
@@ -202,12 +203,21 @@ const ICONS = ICON_ROWS.flat();      // 그 밖의 예전 그림 아이콘은 �
 const isWord = icon => icon in ICON_STYLE && icon !== "🚒";   // 색 바탕에 흰 글자로 보이는 아이콘
 function badge(icon, cls = "") {
   const node = el("span", icon || "없음", cls);
-  if (isWord(icon)) { node.classList.add("word"); node.style.setProperty("--c", PALETTE[ICON_STYLE[icon]][1]); }
+  if (isWord(icon)) {
+    const [, hex, , ink] = PALETTE[ICON_STYLE[icon]];
+    node.classList.add("word"); node.style.setProperty("--c", hex);
+    if (ink) { node.classList.add("light"); node.style.setProperty("--ink", ink); }
+  }
   else if (!icon) node.classList.add("none");
   return node;
 }
 const tint = hex => [`color-mix(in srgb, ${hex} 19%, #fff)`, `color-mix(in srgb, ${hex} 80%, #000)`];   // 연한 바탕, 진한 글자
-const COLORS = PALETTE.map(([name, hex, bg, fg]) => [name, bg || tint(hex)[0], fg || tint(hex)[1]]);
+// 일정 바탕: 진한 색은 연하게(19%), 밝은 색은 구분되도록 더 진하게(55%) 칠합니다
+const COLORS = PALETTE.map(([name, hex, bg, ink]) => {
+  if (bg) return [name, bg, ink];
+  if (ink) return [name, hex === "#ffffff" ? "#fff" : `color-mix(in srgb, ${hex} 55%, #fff)`, "#111"];
+  return [name, ...tint(hex)];
+});
 const CLEAR = PALETTE.length - 1;                           // "투명" (아이콘 "없음"의 색)
 // 일정 색상은 아이콘이 정합니다. 목록에 없는 예전 그림 아이콘은 저장된 색을 그대로 씁니다.
 const colorOf = (icon, kept) => icon in ICON_STYLE ? ICON_STYLE[icon] : icon ? kept ?? CLEAR : CLEAR;
@@ -279,7 +289,10 @@ function occurs(e, key) {
 let only = "";                       // 선택한 아이콘 (비어 있으면 모든 일정)
 const shown = e => !only || e.icon === only;
 const eventsOn = key => events.filter(e => shown(e) && occurs(e, key));
-const paint = (node, e) => { node.style.background = COLORS[e.color][1]; node.style.color = COLORS[e.color][2]; };
+function paint(node, e) {
+  node.style.background = COLORS[e.color][1]; node.style.color = COLORS[e.color][2];
+  node.style.outline = COLORS[e.color][1] === "#fff" ? "1px solid #888" : ""; node.style.outlineOffset = "-1px";
+}
 const REPEAT = { week: "매주", month: "매월", year: "매년" };
 function eventRow(e, key, label) {   // 목록 한 줄: 완료 체크 + 내용(누르면 수정)
   const li = el("li"), check = el("input"), open = el("button", label, "open" + (e.done.includes(key) ? " chip done" : ""));
