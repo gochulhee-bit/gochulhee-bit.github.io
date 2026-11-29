@@ -34,11 +34,9 @@ aside{border-top:1px solid var(--line);padding-top:16px}
 .day .chip{display:flex;align-items:baseline;gap:4px}
 .day .chip>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:inherit}
 .day .chip .who{flex:none;max-width:none}
-.day .chip.duty{width:auto;max-width:100%;padding:0;font-weight:700}
-.day .chip.duty>span:not(.who){font-size:13px}
-.events .open[style*="color: rgb(232, 113, 10)"]{font-weight:700}
+.day .chip.duty{width:auto;max-width:100%;font-weight:700}
 .day .chip.duty>span{flex:none}
-@media (max-width:600px){.day .chip.duty{flex-wrap:wrap;white-space:normal}.day .chip.duty>span:not(.who){font-size:10.5px}}
+@media (max-width:600px){.day .chip.duty{flex-wrap:wrap;white-space:normal}}
 .events .open .who,#results .who{margin-right:6px}
 .day .chip .who{margin-right:0}
 #icons span{font-size:16px;line-height:20px;padding:0 1px}
@@ -296,10 +294,10 @@ function occurs(e, key) {
 let only = "";                       // 선택한 아이콘 (비어 있으면 모든 일정)
 const shown = e => !only || e.icon === only;
 const eventsOn = key => events.filter(e => shown(e) && occurs(e, key));
-// 내용이 "당직"뿐이면(따옴표·띄어쓰기는 무시) 아이콘과 상관없이 날짜 바로 옆에 주황색 글씨로 표시
+// 내용이 "당직"뿐이면(따옴표·띄어쓰기는 무시) 아이콘과 상관없이 날짜 바로 옆에 주황색 바탕으로 표시
 const isDuty = e => e.title.replace(/["'“”‘’\s]/g, "") === "당직";
 const paint = (node, e) => {
-  const [bg, fg] = isDuty(e) ? ["transparent", "#e8710a"] : COLORS[e.color].slice(1);
+  const [bg, fg] = isDuty(e) ? ["#ff8a00", "#111"] : COLORS[e.color].slice(1);
   node.style.background = bg; node.style.color = fg;
 };
 const REPEAT = { week: "매주", month: "매월", year: "매년" };
