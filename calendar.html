@@ -37,7 +37,8 @@ aside{border-top:1px solid var(--line);padding-top:16px}
 #icons span{font-size:18px;line-height:1.4;padding:0 1px}
 .tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .tools input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:4px 10px;width:150px}
-#filter{display:flex;flex-wrap:wrap;gap:4px}
+#filter{display:flex;flex-wrap:wrap;gap:4px 14px}
+#filter .group{display:flex;gap:4px}
 #filter button{display:flex;align-items:center;justify-content:center;min-width:36px;height:32px;padding:0 4px;font-size:18px;line-height:1}
 #filter button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);background:var(--press,#e2e4ea)}
 #filter .word{font-size:12px;line-height:20px;padding:0 5px}
@@ -72,12 +73,12 @@ dialog button{padding:0}
 .swatches input:focus-visible+span{outline:2px solid var(--accent);outline-offset:1px}
 #error{color:var(--red);margin:0;padding:0 10px;font-size:12px}
 .word{display:inline-block;border-radius:4px;color:#fff!important;font-weight:700;white-space:nowrap}
-.w1{background:#c92f36!important}.w2{background:#0b62a8!important}.w3{background:#1b7a38!important}
-.w4{background:#6d3fb0!important}.w5{background:#a84b00!important}.w6{background:#0b7075!important}.w7{background:#a81d68!important}.w8{background:#76502c!important}.w9{background:#3a3d49!important}
+.word{background:var(--c)!important}
 .day .chip .who.word{font-size:10px;line-height:15px;padding:0 3px;margin-right:3px}
 .events .open .who.word,#results .who.word{font-size:11px;line-height:17px;padding:0 5px}
 #icons span.word{font-size:12px;line-height:20px;padding:2px 6px}
 #icons input:checked+span.word{box-shadow:0 0 0 2px var(--accent)}
+.pick #icons.swatches{grid-template-columns:repeat(4,1fr)}
 #icons span.none{font-size:12px;line-height:20px;padding:0 6px;border:2px dashed var(--line)}
 #icons input:checked+span.none{border:2px solid var(--fg)}
 #error:not(:empty){padding-block:6px}
@@ -185,12 +186,34 @@ const EVENTS = "calendar.events.v1";     // 서버 연결 전에 이 브라우�
 const CACHE = "calendar.cache.v2";       // 서버에 접속하지 못할 때 보여줄 마지막 일정
 const MYICON = "calendar.icon";
 const MYCOLOR = "calendar.color";
-const WORDS = { "종합": "w1", "작동": "w2", "완비": "w3", "검계": "w4", "화조1": "w5", "화조2": "w6", "화조3": "w7", "화조4": "w8", "검팀장": "w9" };   // 글자 아이콘
-const ICONS = [...Object.keys(WORDS), "🚒"];   // 그 밖의 예전 그림 아이콘은 기존 일정에 그대로 표시됩니다
+// 아이콘: 이름 → [고유 색, 저장되는 일정 색상 번호(COLORS의 순서)]
+const ICON_STYLE = {
+  "작동": ["#0b62a8", 0], "종합": ["#8a6d00", 2],
+  "예과장": ["#1e2a78", 0], "예팀장": ["#0779a8", 8], "검팀장": ["#3a3d49", 5], "위팀장": ["#8b1e3f", 7],
+  "시설2": ["#4a7a0c", 1], "방염": ["#cf2f93", 7], "완비": ["#1b7a38", 1], "시설업": ["#6f737c", 5],
+  "시설1": ["#144a38", 1], "예계": ["#4f52d9", 4], "검계": ["#7c35a8", 4], "위험물": ["#17181c", 5],
+  "화조1": ["#bb5200", 6], "화조2": ["#0b7075", 8], "화조3": ["#a81d68", 7], "화조4": ["#76502c", 9],
+  "🚒": ["#c92f36", 3]
+};
+// 입력창에 보이는 줄 순서. 새 아이콘은 여기와 ICON_STYLE에 추가합니다. ("없음"은 항상 맨 끝에 자동으로 붙습니다)
+const ICON_ROWS = [["작동","종합"], ["예과장","예팀장","검팀장","위팀장"], ["시설2","방염","완비","시설업"], ["시설1","예계","검계","위험물"], ["화조1","화조2","화조3","화조4"], ["🚒"]];
+const ICONS = ICON_ROWS.flat();      // 그 밖의 예전 그림 아이콘은 기존 일정에 그대로 표시됩니다
+const isWord = icon => !!ICON_STYLE[icon] && icon !== "🚒";   // 색 바탕에 흰 글자로 보이는 아이콘
+function badge(icon, cls = "") {
+  const node = el("span", icon || "없음", cls);
+  if (isWord(icon)) { node.classList.add("word"); node.style.setProperty("--c", ICON_STYLE[icon][0]); }
+  else if (!icon) node.classList.add("none");
+  return node;
+}
+const tint = hex => [`color-mix(in srgb, ${hex} 16%, #fff)`, `color-mix(in srgb, ${hex} 80%, #000)`];   // 연한 바탕, 진한 글자
 const COLORS = [["파랑","#dcebff","#0b4f8a"],["초록","#dcf4e1","#1b6b32"],["노랑","#fff2c2","#6b5200"],["빨강","#ffdede","#a11d25"],["보라","#ece2ff","#52309a"],["회색","#e9eaee","#31333f"],["주황","#ffe3c7","#8a3f00"],["분홍","#ffdcec","#98185c"],["청록","#d3f1f1","#0b6366"],["갈색","#ecdfd3","#5e3d1e"]];
-// 아이콘을 누르면 자동으로 고르는 일정 색상 (COLORS의 순서 번호). 새 아이콘을 추가하면 여기에도 적습니다.
-const ICON_COLORS = { "종합": 3, "작동": 0, "완비": 1, "검계": 4, "화조1": 6, "화조2": 8, "화조3": 7, "화조4": 9, "검팀장": 5, "🚒": 3 };
 const pickColor = i => { const c = $("swatches").querySelectorAll("input")[i]; if (c) c.checked = true; };
+function previewColor(icon) {        // 아이콘의 기본 색상 칸을 그 아이콘의 색으로 보여줌
+  $("swatches").querySelectorAll("span").forEach((chip, i) => {
+    const own = ICON_STYLE[icon]?.[1] === i, [bg, fg] = own ? tint(ICON_STYLE[icon][0]) : [COLORS[i][1], COLORS[i][2]];
+    chip.textContent = own ? "기본" : COLORS[i][0]; chip.style.background = bg; chip.style.color = fg;
+  });
+}
 const isDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(parse(s)) && iso(parse(s)) === s;
 function clean(list) {               // 저장·백업 자료 중 올바른 일정만
   return (Array.isArray(list) ? list : []).filter(e => e && typeof e.id === "string" && typeof e.title === "string" && e.title && isDate(e.date)).map(e => ({
@@ -202,7 +225,7 @@ function clean(list) {               // 저장·백업 자료 중 올바른 일�
     icon: typeof e.icon === "string" ? [...e.icon].slice(0, 4).join("").trim() : ""
   }));
 }
-const iconTag = e => e.icon ? el("span", e.icon, WORDS[e.icon] ? `who word ${WORDS[e.icon]}` : "who") : "";   // 아이콘이 없으면 표시하지 않음
+const iconTag = e => e.icon ? badge(e.icon, "who") : "";   // 아이콘이 없으면 표시하지 않음
 function readList(key) { try { return clean(JSON.parse(localStorage.getItem(key) || "[]")); } catch { return []; } }
 const store = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
 let events = readList(CACHE), version = 0, loaded = false;
@@ -248,7 +271,10 @@ function occurs(e, key) {
 let only = "";                       // 선택한 아이콘 (비어 있으면 모든 일정)
 const shown = e => !only || e.icon === only;
 const eventsOn = key => events.filter(e => shown(e) && occurs(e, key));
-const paint = (node, e) => { node.style.background = COLORS[e.color][1]; node.style.color = COLORS[e.color][2]; };
+function paint(node, e) {            // 기본 색상이면 아이콘 고유의 색, 직접 고른 색상이면 그 색
+  const own = ICON_STYLE[e.icon], [bg, fg] = own && own[1] === e.color ? tint(own[0]) : [COLORS[e.color][1], COLORS[e.color][2]];
+  node.style.background = bg; node.style.color = fg;
+}
 const REPEAT = { week: "매주", month: "매월", year: "매년" };
 function eventRow(e, key, label) {   // 목록 한 줄: 완료 체크 + 내용(누르면 수정)
   const li = el("li"), check = el("input"), open = el("button", label, "open" + (e.done.includes(key) ? " chip done" : ""));
@@ -296,7 +322,8 @@ function edit(e, key) {
   $("fdone").setAttribute("aria-pressed", !!e?.done.includes(key));
   let mine = ""; try { mine = localStorage.getItem(MYICON) || ""; } catch {}
   $("icons").querySelectorAll("input").forEach(i => i.checked = i.value === (e ? e.icon : mine));
-  if (!e) pickColor(ICON_COLORS[mine]);    // 새 일정: 자동 선택된 아이콘의 색
+  if (!e) pickColor(ICON_STYLE[mine]?.[1]);    // 새 일정: 자동 선택된 아이콘의 색
+  previewColor(e ? e.icon : mine);
   $("fdelete").hidden = !e; $("fdelete").textContent = "🗑️"; delete $("fdelete").dataset.sure;
   $("error").textContent = "";
   openPanel("");
@@ -304,11 +331,13 @@ function edit(e, key) {
   place(key); before = snapshot(); $("ftext").focus();
 }
 $("icons").append(...[...ICONS, ""].map(icon => {   // "없음"("")은 아이콘이 늘어나도 항상 맨 끝
+  const startsRow = ICON_ROWS.some(row => row[0] === icon);
   const label = el("label"), input = el("input");
   input.type = "radio"; input.name = "icon"; input.value = icon;
   input.onchange = () => { if (!editing) store(MYICON, icon); $("error").textContent = ""; $("ftext").focus(); };
-  input.onclick = () => { pickColor(ICON_COLORS[icon]); $("ftext").focus(); };   // 이미 선택된 아이콘을 다시 눌러도 적용
-  label.append(input, el("span", icon || "없음", WORDS[icon] ? `word ${WORDS[icon]}` : icon ? "" : "none")); return label;
+  input.onclick = () => { pickColor(ICON_STYLE[icon]?.[1]); previewColor(icon); $("ftext").focus(); };   // 이미 선택된 아이콘을 다시 눌러도 적용
+  if (startsRow) label.style.gridColumnStart = 1;
+  label.append(input, badge(icon)); return label;
 }));
 $("swatches").append(...COLORS.map(([name, bg, fg], i) => {
   const label = el("label"), input = el("input"), chip = el("span", name);
@@ -388,11 +417,15 @@ function filterBy(icon) {            // 아이콘을 누르면 그 아이콘의 
   $("filter").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.icon === only));
   render(); search();
 }
-$("filter").append(...ICONS.map(icon => {
-  const b = el("button"); b.type = "button"; b.dataset.icon = icon; b.title = `${icon} 일정만 보기`;
-  b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", false);
-  b.append(el("span", icon, WORDS[icon] ? `word ${WORDS[icon]}` : ""));
-  b.onclick = () => filterBy(icon); return b;
+$("filter").append(...ICON_ROWS.map(row => {
+  const group = el("div", null, "group");
+  group.append(...row.map(icon => {
+    const b = el("button"); b.type = "button"; b.dataset.icon = icon; b.title = `${icon} 일정만 보기`;
+    b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", false);
+    b.append(badge(icon));
+    b.onclick = () => filterBy(icon); return b;
+  }));
+  return group;
 }));
 $("reset").onclick = () => { $("search").value = ""; filterBy(""); };
 async function upload(list) {        // 여러 일정을 서버에 하나씩 저장
