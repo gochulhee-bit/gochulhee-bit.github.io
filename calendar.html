@@ -299,7 +299,7 @@ function edit(e, key) {
   if (!$("editor").open) $("editor").show();
   place(key); before = snapshot(); $("ftext").focus();
 }
-$("icons").append(...["", ...ICONS].map(icon => {   // 맨 앞은 "없음"
+$("icons").append(...[...ICONS, ""].map(icon => {   // "없음"("")은 아이콘이 늘어나도 항상 맨 끝
   const label = el("label"), input = el("input");
   input.type = "radio"; input.name = "icon"; input.value = icon;
   input.onchange = () => { if (!editing) store(MYICON, icon); $("error").textContent = ""; $("ftext").focus(); };
