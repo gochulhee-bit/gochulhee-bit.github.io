@@ -62,7 +62,6 @@ dialog button{padding:0}
 .panel,.pick{padding:7px 10px;border-top:1px solid var(--line)}
 .pick .swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .pick .swatches span{text-align:center}
-#swatches span{font-size:12px;padding:1px 5px}
 .panel label{display:block;font-size:12px;margin-top:4px}
 .panel input[type=date],.panel select{box-sizing:border-box;width:100%;font:inherit;padding:3px 8px;border:1px solid var(--line);border-radius:6px}
 .swatches{display:flex;gap:5px;flex-wrap:wrap}
@@ -78,7 +77,11 @@ dialog button{padding:0}
 .events .open .who.word,#results .who.word{font-size:11px;line-height:17px;padding:0 5px}
 #icons span.word{font-size:12px;line-height:20px;padding:2px 6px}
 #icons input:checked+span.word{box-shadow:0 0 0 2px var(--accent)}
-#swatches span{line-height:17px}
+#swatches span{font-size:12px;line-height:20px;padding:2px 6px}
+#swatches span.solid{color:#fff;font-weight:700}
+#swatches input:checked+span{border-color:transparent;box-shadow:0 0 0 2px var(--accent)}
+#swatches span.none{padding:0 6px;border:2px dashed var(--line)}
+#swatches input:checked+span.none{border:2px solid var(--fg)}
 #icons span.none{font-size:12px;line-height:20px;padding:0 6px;border:2px dashed var(--line)}
 #icons input:checked+span.none{border:2px solid var(--fg)}
 #error:not(:empty){padding-block:6px}
@@ -191,7 +194,8 @@ const PALETTE = [
   ["파랑","#0b62a8"], ["황금","#8a6d00"], ["남색","#1e2a78"], ["하늘","#0779a8"], ["진회색","#3a3d49"], ["와인","#8b1e3f"],
   ["연두","#4a7a0c"], ["분홍","#cf2f93"], ["초록","#1b7a38"], ["회색","#6f737c"], ["진녹","#144a38"], ["청보라","#4f52d9"],
   ["보라","#7c35a8"], ["검정","#17181c"], ["주황","#bb5200"], ["청록","#0b7075"], ["자홍","#a81d68"], ["갈색","#76502c"],
-  ["빨강","#c92f36"], ["노랑","#e0ad00","#fff2c2","#6b5200"]
+  ["빨강","#c92f36"], ["노랑","#e0ad00","#fff2c2","#6b5200"],   // 노랑은 예전 일정 표시용 (선택 칸 없음)
+  ["투명","transparent","transparent","var(--fg,#31333f)"]
 ];
 // 아이콘: 이름 → 고유 색 번호(PALETTE의 순서)
 const ICON_STYLE = { "작동": 0, "종합": 1, "예과장": 2, "예팀장": 3, "검팀장": 4, "위팀장": 5, "시설2": 6, "방염": 7, "완비": 8, "시설업": 9,
@@ -208,10 +212,11 @@ function badge(icon, cls = "") {
 }
 const tint = hex => [`color-mix(in srgb, ${hex} 19%, #fff)`, `color-mix(in srgb, ${hex} 80%, #000)`];   // 연한 바탕, 진한 글자
 const COLORS = PALETTE.map(([name, hex, bg, fg]) => [name, bg || tint(hex)[0], fg || tint(hex)[1]]);
+const CLEAR = PALETTE.length - 1;                           // "투명" ("없음" 아이콘의 색)
 const pickColor = i => { const c = $("swatches").querySelector(`input[value="${i}"]`); if (c) c.checked = true; };
 // 서버는 색상 번호를 0~9만 저장하므로, 고른 색은 아이콘 뒤에 보이지 않는 글자 하나로 함께 저장합니다.
 const CODE = 0xE000;
-const NEAR = [0,2,0,8,5,7,1,7,1,5,1,4,4,5,6,8,7,9,3,2];     // 새 색 → 예전 10색 중 가까운 번호
+const NEAR = [0,2,0,8,5,7,1,7,1,5,1,4,4,5,6,8,7,9,3,2,5];     // 새 색 → 예전 10색 중 가까운 번호
 const OLD = [0,8,19,18,12,9,14,7,15,17];                    // 예전 10색 번호 → 새 색
 function decode(e) {
   const chars = [...(typeof e.icon === "string" ? e.icon : "")].slice(0, 4);
@@ -321,11 +326,12 @@ function edit(e, key) {
   $("funtil").value = e?.until ?? "";
   $("untilbox").hidden = !$("frepeat").value;
   let color = 0; try { color = +localStorage.getItem(MYCOLOR) || 0; } catch {}
-  pickColor(0); pickColor(e ? e.color : color);              // 새 일정은 지난번 색상
+  $("swatches").querySelectorAll("input").forEach(i => i.checked = false);
+  pickColor(e ? e.color : color);              // 새 일정은 지난번 색상
   $("fdone").setAttribute("aria-pressed", !!e?.done.includes(key));
   let mine = ""; try { mine = localStorage.getItem(MYICON) || ""; } catch {}
   $("icons").querySelectorAll("input").forEach(i => i.checked = i.value === (e ? e.icon : mine));
-  if (!e) pickColor(ICON_STYLE[mine]);         // 새 일정: 자동 선택된 아이콘의 색
+  if (!e) pickColor(mine ? ICON_STYLE[mine] ?? color : CLEAR);   // 새 일정: 자동 선택된 아이콘의 색 ("없음"은 투명)
   $("fdelete").hidden = !e; $("fdelete").textContent = "🗑️"; delete $("fdelete").dataset.sure;
   $("error").textContent = "";
   openPanel("");
@@ -337,15 +343,15 @@ $("icons").append(...[...ICONS, ""].map(icon => {   // "없음"("")은 아이콘
   const label = el("label"), input = el("input");
   input.type = "radio"; input.name = "icon"; input.value = icon;
   input.onchange = () => { if (!editing) store(MYICON, icon); $("error").textContent = ""; $("ftext").focus(); };
-  input.onclick = () => { pickColor(ICON_STYLE[icon]); $("ftext").focus(); };   // 이미 선택된 아이콘을 다시 눌러도 적용
+  input.onclick = () => { pickColor(icon ? ICON_STYLE[icon] : CLEAR); $("ftext").focus(); };   // 이미 선택된 아이콘을 다시 눌러도 적용
   if (startsRow) label.style.gridColumnStart = 1;
   label.append(input, badge(icon)); return label;
 }));
-// 색상 칸은 아이콘과 같은 줄 배치: 아이콘마다 자기 색이 같은 자리에 오고, 마지막 노랑은 "없음" 자리
-const SWATCH_ORDER = [...ICONS.map(icon => ICON_STYLE[icon]), COLORS.length - 1];
+// 색상 칸은 아이콘과 같은 줄 배치·같은 색: 아이콘마다 자기 색이 같은 자리에 오고, 맨 끝 "투명"은 "없음" 자리
+const SWATCH_ORDER = [...ICONS.map(icon => ICON_STYLE[icon]), CLEAR];
 $("swatches").append(...SWATCH_ORDER.map((i, n) => {
-  const [name, bg, fg] = COLORS[i], label = el("label"), input = el("input"), chip = el("span", name);
-  input.type = "radio"; input.name = "color"; input.value = i; chip.style.background = bg; chip.style.color = fg;
+  const [name, hex] = PALETTE[i], label = el("label"), input = el("input"), chip = el("span", name, i === CLEAR ? "none" : "solid");
+  input.type = "radio"; input.name = "color"; input.value = i; if (i !== CLEAR) chip.style.background = hex;
   input.onchange = () => { if (!editing) store(MYCOLOR, i); $("ftext").focus(); };
   if (ICON_ROWS.some(row => row[0] === ICONS[n])) label.style.gridColumnStart = 1;
   label.append(input, chip); return label;
@@ -366,7 +372,8 @@ async function submit(stay) {        // stay: 저장 후 그 날짜를 선택
   if (!title) return $("error").textContent = "내용을 입력하세요.";
   if (!isDate(date) || date < "2026-01-01" || date > "2027-12-31") return $("error").textContent = "2026~2027년 날짜를 선택하세요.";
   if (until && until < date) return $("error").textContent = "반복 종료일은 시작 날짜 이후여야 합니다.";
-  const data = { title, date, repeat, until, color: +$("form").elements.color.value };
+  const chosen = $("swatches").querySelector("input:checked");   // 선택 칸이 없는 예전 색(노랑)은 그대로 유지
+  const data = { title, date, repeat, until, color: chosen ? +chosen.value : editing?.color ?? CLEAR };
   const latest = editing && events.find(e => e.id === editing.id);
   if (editing && !latest) return $("error").textContent = "다른 PC에서 삭제된 일정입니다.";
   const day = !editing || (!repeat && date !== editKey) ? date : editKey;   // 완료 표시를 할 날짜
