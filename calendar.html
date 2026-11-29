@@ -29,14 +29,16 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .day[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent)}
 .due{color:var(--fg)}
 aside{border-top:1px solid var(--line);padding-top:16px}
-.day .chip{width:100%;box-sizing:border-box;border-radius:4px;padding:0 5px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.day .chip{width:100%;box-sizing:border-box;border-radius:4px;padding:0 5px;font-size:12px;flex:none}
 .chip.done{text-decoration:line-through;opacity:.55}
 .day .chip{display:flex;align-items:baseline;gap:4px}
-.day .chip>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:inherit}
+.day .chip>span{flex:1;min-width:0;white-space:pre-wrap;font-size:inherit}   /* 긴 내용도 자르지 않고 줄바꿈 */
 .day .chip .who{flex:none;max-width:none}
 .day .chip.duty{width:auto;max-width:100%;font-weight:700}
 .day .chip.duty>span{flex:none}
-@media (max-width:600px){.day .chip.duty{flex-wrap:wrap;white-space:normal}}
+@media (max-width:600px){.day .chip{flex-wrap:wrap}.day .chip:not(.duty)>span:not(.who){flex-basis:100%}}
+.day .more{align-self:stretch;border-radius:4px;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer}
+.day .more:hover{background:var(--field)}
 .events .open .who,#results .who{margin-right:6px}
 .day .chip .who{margin-right:0}
 #icons span{font-size:16px;line-height:20px;padding:0 1px}
@@ -457,6 +459,7 @@ $("old").onclick = async () => {
   $("old").disabled = false; oldButton();
 };
 
+const expanded = new Set();        // "+N개 더"를 눌러 펼친 날짜
 function render() {
   const first = parse(month + "-01");
   $("title").textContent = `${month.slice(0, 4)}년 ${+month.slice(5)}월`;
@@ -484,10 +487,16 @@ function render() {
     };
     top.append(...own.filter(isDuty).map(e => chipOf(e, " duty")));   // "당직"은 날짜 숫자 옆
     const rest = own.filter(e => !isDuty(e));
-    b.append(...rest.slice(0, 3).map(e => chipOf(e)));
-    if (rest.length > 3) b.append(el("span", `+${rest.length - 3}개 더`));
-    b.onclick = () => select(key);
+    const open = expanded.has(key);
+    b.append(...(open ? rest : rest.slice(0, 3)).map(e => chipOf(e)));
+    if (rest.length > 3) b.append(el("span", open ? "접기" : `+${rest.length - 3}개 더`, "more"));
+    b.onclick = ev => {
+      if (!ev.target.closest(".more")) return select(key);
+      expanded.has(key) ? expanded.delete(key) : expanded.add(key);    // 그 날짜만 펼치기/접기
+      selected = key; render();
+    };
     b.ondblclick = ev => {           // 일정 위를 두 번 누르면 수정, 빈 곳이면 새 일정
+      if (ev.target.closest(".more")) return;
       const id = ev.target.closest(".chip")?.dataset.id;
       edit(events.find(e => e.id === id) ?? null, key);
     };
