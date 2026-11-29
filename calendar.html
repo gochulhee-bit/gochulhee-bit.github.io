@@ -34,7 +34,7 @@ aside{border-top:1px solid var(--line);padding-top:16px}
 .day .chip .who{flex:none;max-width:none}
 .events .open .who,#results .who{margin-right:6px}
 .day .chip .who{margin-right:0}
-#icons span{font-size:18px;line-height:1.4;padding:0 1px}
+#icons span{font-size:13px;line-height:15px;padding:0 1px}
 .tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .tools input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:4px 10px;width:150px}
 #filter{display:flex;flex-wrap:wrap;gap:4px 14px}
@@ -49,7 +49,7 @@ aside .events{margin-bottom:8px}
 .events button{padding:1px 10px;text-align:left}
 .events .open{flex:1;min-width:0;overflow-wrap:anywhere;border-color:transparent}
 #results{margin:0 0 12px;max-height:220px;overflow:auto}
-dialog{position:absolute;z-index:30;inset:auto;margin:0;padding:0;width:304px;max-height:calc(100vh - 16px);overflow:auto;box-sizing:border-box;border:1px solid var(--line);background:var(--bg,#fff);color:var(--fg);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+dialog{position:absolute;z-index:30;inset:auto;margin:0;padding:0;width:256px;max-height:calc(100vh - 16px);overflow:auto;box-sizing:border-box;border:1px solid var(--line);background:var(--bg,#fff);color:var(--fg);box-shadow:0 6px 24px rgba(0,0,0,.25)}
 dialog button{padding:0}
 .top{display:flex;align-items:center;background:var(--bar,#f7f7f8);border-bottom:1px solid var(--line)}
 .top h2{flex:1;margin:0;padding-left:34px;text-align:center;font-size:14px;font-weight:500}
@@ -75,15 +75,19 @@ dialog button{padding:0}
 .word{background:var(--c)!important}
 .day .chip .who.word{font-size:10px;line-height:15px;padding:0 3px;margin-right:3px}
 .events .open .who.word,#results .who.word{font-size:11px;line-height:17px;padding:0 5px}
-#icons span.word{font-size:12px;line-height:20px;padding:2px 6px}
+#icons span.word{font-size:10.5px;line-height:15px;padding:0 2px}
 #icons input:checked+span.word{box-shadow:0 0 0 2px var(--accent)}
-#swatches span{font-size:12px;line-height:20px;padding:2px 6px}
+#swatches span{font-size:10.5px;line-height:15px;padding:0 2px}
 #swatches span.solid{color:#fff;font-weight:700}
 #swatches input:checked+span{border-color:transparent;box-shadow:0 0 0 2px var(--accent)}
-#swatches span.none{padding:0 6px;border:2px dashed var(--line)}
+#swatches span.none{padding:0 2px;border:1px dashed var(--line)}
 #swatches input:checked+span.none{border:2px solid var(--fg)}
-#icons span.none{font-size:12px;line-height:20px;padding:0 6px;border:2px dashed var(--line)}
-#icons input:checked+span.none{border:2px solid var(--fg)}
+#icons span.none{font-size:10.5px;line-height:15px;padding:0 2px;border:1px dashed var(--line)}
+#icons input:checked+span.none{border:1px solid var(--fg)}
+#swatches input:checked+span.none{border-width:1px}
+.pick .swatches{gap:3px}
+.pick .swatches span{border-width:1px;border-radius:4px}
+.pick{padding-block:5px}
 #error:not(:empty){padding-block:6px}
 .events .open{white-space:pre-line}
 aside h2{font-size:20px;margin:0 0 8px}
