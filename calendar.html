@@ -188,6 +188,9 @@ const MYCOLOR = "calendar.color";
 const WORDS = { "종합": "w1", "작동": "w2", "완비": "w3", "검계": "w4", "화조1": "w5", "화조2": "w6", "화조3": "w7", "화조4": "w8", "검팀장": "w9" };   // 글자 아이콘
 const ICONS = [...Object.keys(WORDS), "🚒"];   // 그 밖의 예전 그림 아이콘은 기존 일정에 그대로 표시됩니다
 const COLORS = [["파랑","#dcebff","#0b4f8a"],["초록","#dcf4e1","#1b6b32"],["노랑","#fff2c2","#6b5200"],["빨강","#ffdede","#a11d25"],["보라","#ece2ff","#52309a"],["회색","#e9eaee","#31333f"],["주황","#ffe3c7","#8a3f00"],["분홍","#ffdcec","#98185c"],["청록","#d3f1f1","#0b6366"],["갈색","#ecdfd3","#5e3d1e"]];
+// 아이콘을 누르면 자동으로 고르는 일정 색상 (COLORS의 순서 번호). 새 아이콘을 추가하면 여기에도 적습니다.
+const ICON_COLORS = { "종합": 3, "작동": 0, "완비": 1, "검계": 4, "화조1": 6, "화조2": 8, "화조3": 7, "화조4": 9, "검팀장": 5, "🚒": 3 };
+const pickColor = i => { const c = $("swatches").querySelectorAll("input")[i]; if (c) c.checked = true; };
 const isDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(parse(s)) && iso(parse(s)) === s;
 function clean(list) {               // 저장·백업 자료 중 올바른 일정만
   return (Array.isArray(list) ? list : []).filter(e => e && typeof e.id === "string" && typeof e.title === "string" && e.title && isDate(e.date)).map(e => ({
@@ -293,6 +296,7 @@ function edit(e, key) {
   $("fdone").setAttribute("aria-pressed", !!e?.done.includes(key));
   let mine = ""; try { mine = localStorage.getItem(MYICON) || ""; } catch {}
   $("icons").querySelectorAll("input").forEach(i => i.checked = i.value === (e ? e.icon : mine));
+  if (!e) pickColor(ICON_COLORS[mine]);    // 새 일정: 자동 선택된 아이콘의 색
   $("fdelete").hidden = !e; $("fdelete").textContent = "🗑️"; delete $("fdelete").dataset.sure;
   $("error").textContent = "";
   openPanel("");
@@ -303,6 +307,7 @@ $("icons").append(...[...ICONS, ""].map(icon => {   // "없음"("")은 아이콘
   const label = el("label"), input = el("input");
   input.type = "radio"; input.name = "icon"; input.value = icon;
   input.onchange = () => { if (!editing) store(MYICON, icon); $("error").textContent = ""; $("ftext").focus(); };
+  input.onclick = () => { pickColor(ICON_COLORS[icon]); $("ftext").focus(); };   // 이미 선택된 아이콘을 다시 눌러도 적용
   label.append(input, el("span", icon || "없음", WORDS[icon] ? `word ${WORDS[icon]}` : icon ? "" : "none")); return label;
 }));
 $("swatches").append(...COLORS.map(([name, bg, fg], i) => {
