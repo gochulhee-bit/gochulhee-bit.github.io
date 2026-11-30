@@ -127,7 +127,7 @@ body nav a[href]{padding:2px 14px;font-size:14px;line-height:22px}
       <p id="status" class="small" role="status"></p>
       <ul class="events" id="results" hidden></ul>
       <div class="grid" id="grid"></div>
-      <p class="small">"점검 11/5"는 그날이 제출기한인 점검종료일입니다.<br>위쪽 아이콘을 누르면 그 아이콘의 일정만 보이고, 초기화를 누르면 모든 일정이 보입니다.<br>날짜를 두 번 누르면 바로 입력합니다. Enter 또는 바깥을 누르면 저장, Esc는 취소입니다. 입력칸에서 Ctrl+; 는 오늘 날짜, Ctrl+Shift+; 는 현재 시간을 넣습니다. 일정을 두 번 누르면 수정합니다. 일정은 서버에 저장되어 누구나 보고 고칠 수 있으니 개인정보는 적지 마세요. 아이콘은 입력한 사람의 표시입니다.</p>
+      <p class="small">"점검 11/5"는 그날이 제출기한인 점검종료일입니다.<br>위쪽 아이콘을 누르면 선택한 아이콘의 일정만 보입니다. 여러 개를 함께 선택할 수 있고, 다시 누르면 해제됩니다. 초기화를 누르면 모든 일정이 보입니다.<br>날짜를 두 번 누르면 바로 입력합니다. Enter 또는 바깥을 누르면 저장, Esc는 취소입니다. 입력칸에서 Ctrl+; 는 오늘 날짜, Ctrl+Shift+; 는 현재 시간을 넣습니다. 일정을 두 번 누르면 수정합니다. 일정은 서버에 저장되어 누구나 보고 고칠 수 있으니 개인정보는 적지 마세요. 아이콘은 입력한 사람의 표시입니다.</p>
     </section>
     <aside id="detail" aria-live="polite"></aside>
   </div>
@@ -295,8 +295,8 @@ function occurs(e, key) {
   if (e.repeat === "week") return (parse(key) - parse(e.date)) % (7 * 86400000) === 0;
   return e.repeat === "month" ? key.slice(8) === e.date.slice(8) : key.slice(5) === e.date.slice(5);
 }
-let only = "";                       // 선택한 아이콘 (비어 있으면 모든 일정)
-const shown = e => !only || e.icon === only;
+const only = new Set();              // 선택한 아이콘들 (비어 있으면 모든 일정)
+const shown = e => !only.size || only.has(e.icon);
 const eventsOn = key => events.filter(e => shown(e) && occurs(e, key));
 // 내용이 "당직"뿐이면(따옴표·띄어쓰기는 무시) 아이콘과 상관없이 날짜 바로 옆에 주황색 바탕으로 표시
 const isDuty = e => e.title.replace(/["'“”‘’\s]/g, "") === "당직";
@@ -390,7 +390,7 @@ async function submit(stay) {        // stay: 저장 후 그 날짜를 선택
     const stored = events.find(e => e.id === item.id);
     say(stored && (stored.color !== item.color || stored.icon !== icon)
       ? "아이콘이 저장되지 않았습니다. Cloudflare 서버 코드를 새 파일로 바꿔 주세요." : "");
-    if (stored && !shown(stored)) say(`저장했습니다. 지금은 ${only} 일정만 표시 중입니다. 초기화를 누르면 모두 보입니다.`);
+    if (stored && !shown(stored)) say(`저장했습니다. 지금은 ${[...only].join(", ")} 일정만 표시 중입니다. 초기화를 누르면 모두 보입니다.`);
     closeEditor();
     if (stay) { selected = day; month = day.slice(0, 7); render(); }
   } catch (error) { $("error").textContent = error.message; $("save").disabled = false; }
@@ -428,15 +428,16 @@ function search() {
   if (!found.length) $("results").append(el("li", "검색 결과가 없습니다."));
 }
 $("search").oninput = search;
-function filterBy(icon) {            // 아이콘을 누르면 그 아이콘의 일정만, 빈 값이면 모두
-  only = icon; say("");
-  $("filter").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.icon === only));
+function filterBy(icon) {            // 아이콘은 누를 때마다 선택/해제(여러 개 가능), 빈 값이면 모두 해제
+  if (!icon) only.clear(); else if (!only.delete(icon)) only.add(icon);
+  say("");
+  $("filter").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", only.has(b.dataset.icon)));
   render(); search();
 }
 $("filter").append(...ICON_ROWS.map(row => {
   const group = el("div", null, "group");
   group.append(...row.map(icon => {
-    const b = el("button"); b.type = "button"; b.dataset.icon = icon; b.title = `${icon} 일정만 보기`;
+    const b = el("button"); b.type = "button"; b.dataset.icon = icon; b.title = `${icon} 일정 보기 (여러 개 선택 가능, 다시 누르면 해제)`;
     b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", false);
     b.append(badge(icon));
     b.onclick = () => filterBy(icon); return b;
@@ -520,7 +521,7 @@ function detail() {
     const ul = el("ul", null, "events");
     own.forEach(e => ul.append(eventRow(e, selected, (e.repeat ? "🔁 " : "") + e.title)));
     box.push(ul);
-  } else box.push(el("p", only ? `${only} 아이콘으로 등록한 일정이 없습니다.` : "등록한 일정이 없습니다.", "small"));
+  } else box.push(el("p", only.size ? `${[...only].join(", ")} 아이콘으로 등록한 일정이 없습니다.` : "등록한 일정이 없습니다.", "small"));
   const addButton = el("button", "＋ 일정 추가"); addButton.type = "button"; addButton.onclick = () => edit(null, selected);
   box.push(addButton);
   box.push(el("h3", "제출해야 하는 보고서"));
