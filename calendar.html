@@ -105,6 +105,7 @@ aside ul{margin:0;padding-left:18px}
 }
 /* 왼쪽 아래 페이지 버튼: 세 페이지 모두 같은 크기 */
 body nav a[href]{padding:2px 14px;font-size:14px;line-height:22px}
+@media (max-width:600px){.day .chip .who.word{flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;font-size:9px;padding:0 1px;margin-right:0}}   /* 긴 이름은 좁은 칸에서 "예방/과장"처럼 두 줄로 */
 </style></head><body>
 <main>
   <h1>📅 달력</h1>
@@ -197,14 +198,18 @@ const ICON_STYLE = { "작동": 0, "종합": 1, "예과장": 2, "예팀장": 3, "
 const ICON_ROWS = [["작동","종합"], ["예과장","예팀장","검팀장","위팀장"], ["시설2","방염","완비","시설업"], ["시설1","예계","검계","위험물"], ["화조1","화조2","화조3","화조4"], ["🚒"]];
 const ICONS = ICON_ROWS.flat();      // 그 밖의 예전 그림 아이콘은 기존 일정에 그대로 표시됩니다
 const isWord = icon => icon in ICON_STYLE && icon !== "🚒";   // 색 바탕에 흰 글자로 보이는 아이콘
+// 화면에 보이는 이름. 저장되는 값(위의 이름)은 그대로여서 기존 일정에도 새 이름이 보입니다. (서버는 아이콘을 4글자까지만 저장합니다)
+const LABEL = { "예과장": "예방과장", "예팀장": "예방팀장", "위팀장": "위험물팀장" };
+const labelOf = icon => LABEL[icon] || icon;
 function badge(icon, cls = "") {
-  const node = el("span", icon || "없음", cls);
+  const node = el("span", labelOf(icon) || "없음", cls);
   if (isWord(icon)) {
     const [, hex, , ink] = PALETTE[ICON_STYLE[icon]];
     node.classList.add("word"); node.style.setProperty("--c", hex);
     if (ink) { node.classList.add("light"); node.style.setProperty("--ink", ink); }
   }
   else if (!icon) node.classList.add("none");
+  if (LABEL[icon]) node.replaceChildren(LABEL[icon].slice(0, -2), document.createElement("wbr"), LABEL[icon].slice(-2));
   return node;
 }
 const tint = hex => [`color-mix(in srgb, ${hex} 19%, #fff)`, `color-mix(in srgb, ${hex} 80%, #000)`];   // 연한 바탕, 진한 글자
@@ -377,7 +382,7 @@ async function submit(stay) {        // stay: 저장 후 그 날짜를 선택
     const stored = events.find(e => e.id === item.id);
     say(stored && (stored.color !== item.color || stored.icon !== icon)
       ? "아이콘이 저장되지 않았습니다. Cloudflare 서버 코드를 새 파일로 바꿔 주세요." : "");
-    if (stored && !shown(stored)) say(`저장했습니다. 지금은 ${[...only].join(", ")} 일정만 표시 중입니다. 초기화를 누르면 모두 보입니다.`);
+    if (stored && !shown(stored)) say(`저장했습니다. 지금은 ${[...only].map(labelOf).join(", ")} 일정만 표시 중입니다. 초기화를 누르면 모두 보입니다.`);
     closeEditor();
     if (stay) { selected = day; month = day.slice(0, 7); render(); }
   } catch (error) { $("error").textContent = error.message; $("save").disabled = false; }
@@ -424,7 +429,7 @@ function filterBy(icon) {            // 아이콘은 누를 때마다 선택/해
 $("filter").append(...ICON_ROWS.map(row => {
   const group = el("div", null, "group");
   group.append(...row.map(icon => {
-    const b = el("button"); b.type = "button"; b.dataset.icon = icon; b.title = `${icon} 일정 보기 (여러 개 선택 가능, 다시 누르면 해제)`;
+    const b = el("button"); b.type = "button"; b.dataset.icon = icon; b.title = `${labelOf(icon)} 일정 보기 (여러 개 선택 가능, 다시 누르면 해제)`;
     b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", false);
     b.append(badge(icon));
     b.onclick = () => filterBy(icon); return b;
@@ -502,7 +507,7 @@ function detail() {
     const ul = el("ul", null, "events");
     own.forEach(e => ul.append(eventRow(e, selected, (e.repeat ? "🔁 " : "") + e.title)));
     box.push(ul);
-  } else box.push(el("p", only.size ? `${[...only].join(", ")} 아이콘으로 등록한 일정이 없습니다.` : "등록한 일정이 없습니다.", "small"));
+  } else box.push(el("p", only.size ? `${[...only].map(labelOf).join(", ")} 아이콘으로 등록한 일정이 없습니다.` : "등록한 일정이 없습니다.", "small"));
   const addButton = el("button", "＋ 일정 추가"); addButton.type = "button"; addButton.onclick = () => edit(null, selected);
   box.push(addButton);
   $("detail").replaceChildren(...box);
