@@ -11,12 +11,14 @@ padding:5px 14px;background:var(--bg,#fff);border:1px solid var(--line,#d6d6d9);
 @media (max-width:480px){#clock2{font-size:min(16px,3.8vw)}}
 @media screen and (max-width:1000px){#clock2{bottom:calc(72px + env(safe-area-inset-bottom,0px))}   /* 좁은 화면: 왼쪽 아래 페이지 버튼 위 */
 body{padding-bottom:56px!important}}
-#weather{position:fixed;z-index:19;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));box-sizing:border-box;
-white-space:nowrap;font:700 20px/28px "Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:var(--fg,#31333f);text-decoration:none;
-padding:5px 14px;background:var(--bg,#fff);border:1px solid var(--line,#d6d6d9);border-radius:10px}
+#weather{position:fixed;z-index:19;top:calc(3px + env(safe-area-inset-top,0px));left:calc(50% + 190px);box-sizing:border-box;
+white-space:nowrap;font:700 18px/28px "Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:var(--fg,#31333f);text-decoration:none;
+padding:0 12px;background:var(--bg,#fff);border:1px solid var(--line,#d6d6d9);border-radius:10px}
 #weather[hidden]{display:none}
-@media screen and (max-width:1000px){#weather{bottom:calc(124px + env(safe-area-inset-bottom,0px));font-size:16px}   /* 좁은 화면: 아래 시계 위 오른쪽 */
-body:has(#weather:not([hidden])){padding-bottom:108px!important}}
+@media screen and (max-width:1100px){body:has(#weather:not([hidden])) h1:first-of-type{margin-top:36px!important}}
+@media screen and (max-width:800px){#weather{position:absolute;top:calc(34px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:16px;line-height:22px}   /* 좁은 화면: 시계 아래 */
+body:has(#weather:not([hidden])) h1:first-of-type{margin-top:52px!important}
+body:has(#weather:not([hidden])):not(:has(h1)){padding-top:26px}}
 @media print{#clock,#clock2,#weather{display:none}}`;
   document.head.append(style);
   const clock = document.createElement("div");
@@ -24,7 +26,7 @@ body:has(#weather:not([hidden])){padding-bottom:108px!important}}
   const bottom = document.createElement("div");      // 맨 아래 시계
   bottom.id = "clock2";
   const two = n => String(n).padStart(2, "0");
-  const weather = document.createElement("a");   // 오른쪽 아래에 고정. 날씨를 누르면 자료 출처(Open-Meteo, CC BY 4.0)
+  const weather = document.createElement("a");   // 위쪽 시계 옆 별도 칸. 날씨를 누르면 자료 출처(Open-Meteo, CC BY 4.0)
   weather.id = "weather"; weather.hidden = true;
   weather.href = "https://open-meteo.com/"; weather.target = "_blank"; weather.rel = "noopener";
   // 서울 서대문구 연희동 날씨(그림)와 현재 기온: 10분마다 새로 받습니다. 30분 넘게 못 받으면 오래된 값은 숨깁니다.
