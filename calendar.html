@@ -41,13 +41,14 @@ aside{border-top:1px solid var(--line);padding-top:16px}
 .events .open .who,#results .who{margin-right:6px}
 .day .chip .who{margin-right:0}
 #icons span{font-size:16px;line-height:20px;padding:0 1px}
-.tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tools{margin-left:auto;display:flex;gap:6px;align-items:stretch;min-width:0}
 .bar input[type=search]{font:inherit;border:1px solid var(--line);border-radius:8px;padding:4px 10px;width:150px}
-#filter{display:contents}                 /* 묶음들이 초기화 버튼과 한 흐름으로 줄바꿈 */
-.bar .tools{gap:4px 14px}
+#filter{display:flex;flex-direction:column;gap:4px;min-width:0}   /* 아이콘 두 줄, 양옆에 두 줄 높이의 초기화 */
+#filter .frow{display:flex;flex-wrap:wrap;gap:4px 14px}
+.tools .reset{flex:none;padding-left:10px;padding-right:10px}
+.bar .tools{gap:4px 10px}
 #filter .group{display:flex;gap:4px}
-#filter .rowbreak{flex-basis:100%;height:0;margin-top:-4px}   /* 넓은 화면에서 아이콘을 두 줄로 */
-@media (max-width:600px){#filter .rowbreak{display:none}}
+@media (max-width:600px){.tools{flex-wrap:wrap;align-items:center}#filter,#filter .frow{display:contents}}   /* 휴대폰에서는 한 흐름으로 줄바꿈 */
 #filter button{display:flex;align-items:center;justify-content:center;min-width:36px;height:32px;padding:0 4px;font-size:18px;line-height:1}
 #filter button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);background:var(--press,#e2e4ea)}
 #filter .word{font-size:12px;line-height:20px;padding:0 5px}
@@ -123,8 +124,8 @@ body nav a[href]{padding:2px 14px;font-size:14px;line-height:22px}
           <button type="button" class="reset">초기화</button>
           <div id="filter" role="group" aria-label="아이콘별 일정 보기"></div>
           <button type="button" class="reset">초기화</button>
-          <button type="button" id="old" hidden></button>
         </div>
+        <button type="button" id="old" hidden></button>
       </div>
       <p id="status" class="small" role="status"></p>
       <ul class="events" id="results" hidden></ul>
@@ -428,7 +429,7 @@ function filterBy(icon) {            // 아이콘은 누를 때마다 선택/해
   $("filter").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", only.has(b.dataset.icon)));
   render(); search();
 }
-$("filter").append(...ICON_ROWS.map(row => {
+const groups = ICON_ROWS.map(row => {
   const group = el("div", null, "group");
   group.append(...row.map(icon => {
     const b = el("button"); b.type = "button"; b.dataset.icon = icon; b.title = `${labelOf(icon)} 일정 보기 (여러 개 선택 가능, 다시 누르면 해제)`;
@@ -437,8 +438,10 @@ $("filter").append(...ICON_ROWS.map(row => {
     b.onclick = () => filterBy(icon); return b;
   }));
   return group;
-}));
-$("filter").children[2].after(el("div", null, "rowbreak"));   // 셋째 묶음(팀장) 다음에서 줄바꿈
+});
+[[0, 3], [3]].forEach(([from, to], i, all) => {          // 앞의 세 묶음은 첫째 줄, 나머지는 둘째 줄
+  const row = el("div", null, "frow"); row.append(...groups.slice(from, to)); $("filter").append(row);
+});
 document.querySelectorAll(".reset").forEach(b => b.onclick = () => { $("search").value = ""; filterBy(""); });
 async function upload(list) {        // 여러 일정을 서버에 하나씩 저장
   let done = 0;
