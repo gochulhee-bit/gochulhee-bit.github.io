@@ -27,7 +27,6 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .day.off{background:var(--off,#fff6f6)}
 .day.today b{background:var(--accent);color:#fff;border-radius:6px;padding:0 6px}
 .day[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent)}
-.due{color:var(--fg)}
 aside{border-top:1px solid var(--line);padding-top:16px}
 .day .chip{width:100%;box-sizing:border-box;border-radius:4px;padding:0 5px;font-size:12px;flex:none}
 .chip.done{text-decoration:line-through;opacity:.55}
@@ -127,7 +126,7 @@ body nav a[href]{padding:2px 14px;font-size:14px;line-height:22px}
       <p id="status" class="small" role="status"></p>
       <ul class="events" id="results" hidden></ul>
       <div class="grid" id="grid"></div>
-      <p class="small">"점검 11/5"는 그날이 제출기한인 점검종료일입니다.<br>위쪽 아이콘을 누르면 선택한 아이콘의 일정만 보입니다. 여러 개를 함께 선택할 수 있고, 다시 누르면 해제됩니다. 초기화를 누르면 모든 일정이 보입니다.<br>날짜를 두 번 누르면 바로 입력합니다. Enter 또는 바깥을 누르면 저장, Esc는 취소입니다. 입력칸에서 Ctrl+; 는 오늘 날짜, Ctrl+Shift+; 는 현재 시간을 넣습니다. 일정을 두 번 누르면 수정합니다. 일정은 서버에 저장되어 누구나 보고 고칠 수 있으니 개인정보는 적지 마세요. 아이콘은 입력한 사람의 표시입니다.</p>
+      <p class="small">위쪽 아이콘을 누르면 선택한 아이콘의 일정만 보입니다. 여러 개를 함께 선택할 수 있고, 다시 누르면 해제됩니다. 초기화를 누르면 모든 일정이 보입니다.<br>날짜를 두 번 누르면 바로 입력합니다. Enter 또는 바깥을 누르면 저장, Esc는 취소입니다. 입력칸에서 Ctrl+; 는 오늘 날짜, Ctrl+Shift+; 는 현재 시간을 넣습니다. 일정을 두 번 누르면 수정합니다. 일정은 서버에 저장되어 누구나 보고 고칠 수 있으니 개인정보는 적지 마세요. 아이콘은 입력한 사람의 표시입니다.</p>
     </section>
     <aside id="detail" aria-live="polite"></aside>
   </div>
@@ -168,18 +167,6 @@ const parse = s => new Date(s + "T00:00:00Z");
 const iso = d => d.toISOString().slice(0, 10);
 const add = (d, n) => new Date(d.getTime() + n * 86400000);
 const isBiz = d => d.getUTCDay() % 6 !== 0 && !HOLIDAYS[iso(d)];
-function shiftBiz(d, n) {
-  const step = Math.sign(n);
-  for (let left = Math.abs(n); left > 0;) { d = add(d, step); if (isBiz(d)) left--; }
-  return d;
-}
-function dueDates(d) {               // d가 제출기한인 점검종료일들 (자체점검 페이지와 같은 계산)
-  if (!isBiz(d) || iso(d) < "2026-02-01") return [];
-  const first = shiftBiz(d, -15), list = [first];
-  for (let x = add(first, 1); !isBiz(x); x = add(x, 1)) list.push(x);
-  return list;
-}
-const md = d => `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
 const withDay = d => `${iso(d)} (${"일월화수목금토"[d.getUTCDay()]})`;
 
 
@@ -475,12 +462,6 @@ function render() {
     top.append(el("b", d.getUTCDate(), holiday || week === 0 ? "sun" : week === 6 ? "sat" : ""));
     b.append(top);
     if (holiday) b.append(el("span", holiday, "sun"));
-    const dates = dueDates(d);
-    if (dates.length) {
-      const line = el("span", null, "due");
-      line.append(el("span", "점검 ", "long"), dates.length > 1 ? `${md(dates[0])}~${md(dates.at(-1))}` : md(dates[0]));
-      b.append(line);
-    }
     const own = eventsOn(key);
     const chipOf = (e, cls = "") => {
       const chip = el("span", null, "chip" + cls + (e.done.includes(key) ? " done" : ""));
