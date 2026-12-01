@@ -513,7 +513,7 @@ function select(key) {               // 달력을 다시 그리지 않아야 두
   detail();
 }
 function detail() {
-  const d = parse(selected), dates = dueDates(d), box = [el("h2", withDay(d))];
+  const d = parse(selected), box = [el("h2", withDay(d))];
   if (HOLIDAYS[selected]) box.push(el("p", HOLIDAYS[selected], "sun"));
   box.push(el("h3", "일정"));
   const own = eventsOn(selected);
@@ -524,21 +524,6 @@ function detail() {
   } else box.push(el("p", only.size ? `${[...only].join(", ")} 아이콘으로 등록한 일정이 없습니다.` : "등록한 일정이 없습니다.", "small"));
   const addButton = el("button", "＋ 일정 추가"); addButton.type = "button"; addButton.onclick = () => edit(null, selected);
   box.push(addButton);
-  box.push(el("h3", "제출해야 하는 보고서"));
-  if (!dates.length) box.push(el("p", isBiz(d) ? "계산 범위 밖의 날짜입니다." : "주말·공휴일이라 제출 대상이 없습니다."));
-  else {
-    box.push(el("p", `${dates.map(withDay).join(", ")} 점검분`));
-  }
-  box.push(el("h3", "이 날 시작하는 이행기간"));
-  if (selected > "2027-11-30") box.push(el("p", "휴일 자료 범위 밖이라 계산하지 않습니다."));
-  else {
-    const ul = el("ul");
-    for (const days of [10, 20]) {
-      const end = add(d, days - 1);
-      ul.append(el("li", `${days}일: ${iso(end)}까지, 결과보고 ${withDay(shiftBiz(end, 10))}`));
-    }
-    box.push(ul);
-  }
   $("detail").replaceChildren(...box);
 }
 function move(step) {
