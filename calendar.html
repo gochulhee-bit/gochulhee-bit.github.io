@@ -84,6 +84,7 @@ dialog button{padding:0}
 .word{display:inline-block;border-radius:4px;color:#fff!important;font-weight:700;white-space:nowrap}
 .word{background:var(--c)!important;color:var(--ink,#fff)!important}
 .word.light{box-shadow:inset 0 0 0 1px rgba(0,0,0,.45)}
+.word wbr{display:none}                     /* 줄바꿈은 휴대폰의 달력 칸에서만 */
 .day .chip .who.word{font-size:10px;line-height:15px;padding:0 3px;margin-right:3px}
 .events .open .who.word,#results .who.word{font-size:11px;line-height:17px;padding:0 5px}
 #icons span.word{font-size:12.5px;line-height:20px;padding:0 2px}
@@ -108,7 +109,7 @@ aside ul{margin:0;padding-left:18px}
 }
 /* 왼쪽 아래 페이지 버튼: 세 페이지 모두 같은 크기 */
 body nav a[href]{padding:2px 14px;font-size:14px;line-height:22px}
-@media (max-width:600px){.day .chip .who.word{flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;font-size:9px;padding:0 1px;margin-right:0}}   /* 긴 이름은 좁은 칸에서 "예방/과장"처럼 두 줄로 */
+@media (max-width:600px){.day .chip .who.word{flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;font-size:9px;padding:0 1px;margin-right:0}.day .chip .who.word wbr{display:inline}}   /* 긴 이름은 좁은 칸에서 "예방/과장"처럼 두 줄로 */
 </style></head><body>
 <main>
   <h1>📅 달력</h1>
