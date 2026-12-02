@@ -312,7 +312,7 @@ function status() {
 }
 ta.addEventListener("input", () => {
   noteText = ta.value; saveNote = "저장 안 됨"; status();
-  clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTimer = 0; queueSave(); }, 800);
+  clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTimer = 0; queueSave(); }, 500);
 });
 ["keyup", "click", "select", "focus"].forEach(ev => ta.addEventListener(ev, status));
 function insert(text) { ta.focus(); if (!document.execCommand("insertText", false, text)) { ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input")); } }
@@ -321,6 +321,20 @@ ta.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); saveNow(); }
   else if (e.key === "F5") { e.preventDefault(); stamp(); }
 });
+// 창을 닫거나 다른 탭으로 가기 직전에도 입력한 내용을 바로 저장합니다.
+function flushOnLeave() {
+  if (!password || $("app").hidden) return;
+  if (saveTimer) {
+    clearTimeout(saveTimer); saveTimer = 0;
+    if (!pending) {   // 저장 중인 것이 없을 때만 직접 보냅니다(닫히는 중에도 전송되도록 keepalive)
+      const body = JSON.stringify({ password, rev, items: [...items, ...toChunks(noteText)] });
+      try { fetch(BASE + "/memo/save", { method: "POST", keepalive: body.length < 60000, headers: { "Content-Type": "application/json" }, body }); } catch {}
+    } else queueSave();
+  }
+}
+addEventListener("pagehide", flushOnLeave);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && saveTimer) { clearTimeout(saveTimer); saveTimer = 0; queueSave(); } });
+addEventListener("beforeunload", e => { if (pending || saveTimer) { e.preventDefault(); e.returnValue = ""; } });
 let clearArmed = 0;
 const MENUS = () => ({
   "파일": [["지금 저장", "Ctrl+S", saveNow], ["모두 지우기" + (clearArmed ? " — 한 번 더 누르면 지웁니다" : ""), "", () => {
