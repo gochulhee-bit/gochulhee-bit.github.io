@@ -25,6 +25,8 @@ body:has(#weather:not([hidden])):not(:has(h1)){padding-top:26px}}
   clock.id = "clock";
   const bottom = document.createElement("div");      // 맨 아래 시계
   bottom.id = "clock2";
+  const bottomTime = document.createElement("span"), bottomWeather = document.createElement("span");   // 맨 아래: 시계 + 날씨
+  bottom.append(bottomTime, bottomWeather);
   const two = n => String(n).padStart(2, "0");
   const weather = document.createElement("a");   // 위쪽 시계 옆 별도 칸. 날씨를 누르면 자료 출처(Open-Meteo, CC BY 4.0)
   weather.id = "weather"; weather.hidden = true;
@@ -45,13 +47,13 @@ body:has(#weather:not([hidden])):not(:has(h1)){padding-top:26px}}
       if (!Number.isFinite(t)) throw new Error("값 없음");
       weather.textContent = `${icon} ${t.toFixed(1)}°C`;
       weather.title = `연희동 ${name} · 자료: Open-Meteo.com`; weather.setAttribute("aria-label", `연희동 날씨 ${name}, 현재 ${t.toFixed(1)}도`);
-      weather.hidden = false; got = Date.now();
-    } catch { if (Date.now() - got > 1800000) weather.hidden = true; }
+      weather.hidden = false; got = Date.now(); bottomWeather.textContent = `   ${icon} ${t.toFixed(1)}°C`;
+    } catch { if (Date.now() - got > 1800000) { weather.hidden = true; bottomWeather.textContent = ""; } }
     setTimeout(load, weather.hidden ? 60000 : 600000);
   }
   function tick() {
     const d = new Date(Date.now() + 9 * 3600000);        // UTC+9로 옮긴 뒤 UTC 값으로 읽습니다
-    clock.textContent = bottom.textContent = `${d.getUTCFullYear()}년 ${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 (${"일월화수목금토"[d.getUTCDay()]}) ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}  ${two(d.getUTCSeconds())}초`;
+    clock.textContent = bottomTime.textContent = `${d.getUTCFullYear()}년 ${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 (${"일월화수목금토"[d.getUTCDay()]}) ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}  ${two(d.getUTCSeconds())}초`;
     setTimeout(tick, 1000 - (Date.now() % 1000) + 5);    // 초가 바뀌는 순간에 맞춰 갱신
   }
   addEventListener("DOMContentLoaded", () => { document.body.append(clock, bottom, weather); tick(); load(); });
