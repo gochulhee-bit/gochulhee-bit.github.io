@@ -15,10 +15,11 @@ body{padding-bottom:56px!important}}
 white-space:nowrap;font:700 18px/28px "Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:var(--fg,#31333f);text-decoration:none;
 padding:0 12px;background:var(--bg,#fff);border:1px solid var(--line,#d6d6d9);border-radius:10px}
 #weather[hidden],#weather2[hidden]{display:none}
-#weather2{position:fixed;z-index:19;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:calc(50% + 170px);box-sizing:border-box;
+#weather2{position:fixed;z-index:19;bottom:calc(21px + env(safe-area-inset-bottom,0px));left:calc(50% + 190px);box-sizing:border-box;
 white-space:nowrap;font:700 18px/28px "Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:var(--fg,#31333f);pointer-events:none;
-padding:5px 12px;background:var(--bg,#fff);border:1px solid var(--line,#d6d6d9);border-radius:10px}
-@media screen and (max-width:1000px){#weather2{bottom:calc(122px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:16px;line-height:24px}}   /* 좁은 화면: 시계 위 */
+padding:0 12px;background:var(--bg,#fff);border:1px solid var(--line,#d6d6d9);border-radius:10px}   /* 위쪽 날씨와 같은 모양·같은 자리(시계 오른쪽) */
+@media screen and (max-width:1000px){#weather2{bottom:calc(77px + env(safe-area-inset-bottom,0px))}}
+@media screen and (max-width:800px){#weather2{bottom:calc(122px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:16px;line-height:22px}}   /* 좁은 화면: 시계 위 */
 @media screen and (max-width:1100px){body:has(#weather:not([hidden])) h1:first-of-type{margin-top:36px!important}}
 @media screen and (max-width:800px){#weather{top:calc(34px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:16px;line-height:22px}   /* 좁은 화면: 시계 아래 */
 body:has(#weather:not([hidden])) h1:first-of-type{margin-top:52px!important}
