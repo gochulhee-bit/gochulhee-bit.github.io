@@ -203,7 +203,7 @@ const ICON_ROWS = [["작동","종합"], ["예과장","예팀장","검팀장","�
 const ICONS = ICON_ROWS.flat();      // 그 밖의 예전 그림 아이콘은 기존 일정에 그대로 표시됩니다
 const isWord = icon => icon in ICON_STYLE && icon !== "🚒";   // 색 바탕에 흰 글자로 보이는 아이콘
 // 화면에 보이는 이름. 저장되는 값(위의 이름)은 그대로여서 기존 일정에도 새 이름이 보입니다. (서버는 아이콘을 4글자까지만 저장합니다)
-const LABEL = { "예과장": "예방과장", "예팀장": "예방팀장", "위팀장": "위험물팀장", "예계": "예방계획" };
+const LABEL = { "예과장": "예방과장", "예팀장": "예방팀장", "위팀장": "위험물팀장", "예계": "예방계획", "화조1": "화조1조장", "화조2": "화조1조원", "화조3": "화조2조장", "화조4": "화조2조원" };
 const labelOf = icon => LABEL[icon] || icon;
 function badge(icon, cls = "") {
   const node = el("span", labelOf(icon) || "없음", cls);
