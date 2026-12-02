@@ -463,18 +463,29 @@ $("old").onclick = async () => {
 
 // 연속된 영업일에 같은 아이콘(직원)의 일정이 이어지면 같은 순서(자리)에 놓아 눈에 잘 띄게 합니다.
 function arrange(month) {
+  // 같은 사람(아이콘)이 영업일에 이어서 쉬는 구간을 "연속 휴가"로 묶고, 가장 긴 구간부터 위쪽 자리를 줍니다.
   const first = parse(month + "-01"), last = parse(month + "-31");
-  const result = {}; let prev = {};                       // prev: 직전 영업일의 아이콘 → 자리
-  for (let d = add(first, -7); d <= last; d = add(d, 1)) {
+  const days = [];                                        // 일정이 있거나 영업일인 날만(쉬는 날은 건너뜀)
+  for (let d = add(first, -45); d <= add(last, 45); d = add(d, 1)) {
     const key = iso(d), list = eventsOn(key).filter(e => !isDuty(e));
-    if (!isBiz(d) && !list.length) continue;              // 쉬는 날은 건너뜀
-    const slot = new Map(), used = new Set();
-    list.forEach(e => { const n = prev[e.icon]; if (n !== undefined && !used.has(n)) { slot.set(e, n); used.add(n); } });
-    let next = 0;
-    list.forEach(e => { if (!slot.has(e)) { while (used.has(next)) next++; slot.set(e, next); used.add(next); } });
-    prev = {}; list.forEach(e => { if (prev[e.icon] === undefined) prev[e.icon] = slot.get(e); });
-    if (key.startsWith(month)) result[key] = list.map(e => [e, slot.get(e)]);
+    if (isBiz(d) || list.length) days.push({ d, key, list, runOf: new Map() });
   }
+  const runs = [], active = new Map();                    // active: 아이콘 → 직전 영업일까지 이어진 구간
+  days.forEach((day, i) => {
+    const seen = new Map();
+    day.list.forEach(e => {
+      const nth = seen.get(e.icon) || 0; seen.set(e.icon, nth + 1);
+      const k = e.icon + "#" + nth, r = active.get(k);
+      if (r && r.end === i - 1) { r.end = i; r.last = day.d; r.idx.push(i); day.runOf.set(e, r); }
+      else { const nr = { icon: e.icon, start: i, end: i, first: day.d, last: day.d, idx: [i] }; runs.push(nr); active.set(k, nr); day.runOf.set(e, nr); }
+    });
+  });
+  const span = r => (r.last - r.first) / 86400000 + 1;   // 달력상 일수(주말 포함)
+  runs.sort((a, b) => span(b) - span(a) || b.idx.length - a.idx.length || a.start - b.start || ICONS.indexOf(a.icon) - ICONS.indexOf(b.icon));
+  const taken = days.map(() => new Set());
+  runs.forEach(r => { let n = 0; while (r.idx.some(i => taken[i].has(n))) n++; r.slot = n; r.idx.forEach(i => taken[i].add(n)); });
+  const result = {};
+  days.forEach(day => { if (day.key.startsWith(month)) result[day.key] = day.list.map(e => [e, day.runOf.get(e).slot]); });
   return result;
 }
 // 당직 표시 순서: 당직관(과장·팀장) → 당직조장(화조1·2조장) → 당직조원(화조1·2조원, 그 밖의 아이콘)
