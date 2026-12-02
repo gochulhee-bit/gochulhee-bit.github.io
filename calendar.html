@@ -37,6 +37,7 @@ aside{border-top:1px solid var(--line);padding-top:16px}
 .day .chip.duty{width:auto;max-width:100%;font-weight:700}
 .day .chip.duty>span{flex:none}
 @media (max-width:600px){.day .chip{flex-wrap:wrap}.day .chip:not(.duty)>span:not(.who){flex-basis:100%}}
+.day .chip.spacer{visibility:hidden}
 .day .more{align-self:stretch;border-radius:4px;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer}
 .day .more:hover{background:var(--field)}
 .events .open .who,#results .who{margin-right:6px}
@@ -460,9 +461,25 @@ $("old").onclick = async () => {
   $("old").disabled = false; oldButton();
 };
 
+// 연속된 영업일에 같은 아이콘(직원)의 일정이 이어지면 같은 순서(자리)에 놓아 눈에 잘 띄게 합니다.
+function arrange(month) {
+  const first = parse(month + "-01"), last = parse(month + "-31");
+  const result = {}; let prev = {};                       // prev: 직전 영업일의 아이콘 → 자리
+  for (let d = add(first, -7); d <= last; d = add(d, 1)) {
+    const key = iso(d), list = eventsOn(key).filter(e => !isDuty(e));
+    if (!isBiz(d) && !list.length) continue;              // 쉬는 날은 건너뜀
+    const slot = new Map(), used = new Set();
+    list.forEach(e => { const n = prev[e.icon]; if (n !== undefined && !used.has(n)) { slot.set(e, n); used.add(n); } });
+    let next = 0;
+    list.forEach(e => { if (!slot.has(e)) { while (used.has(next)) next++; slot.set(e, next); used.add(next); } });
+    prev = {}; list.forEach(e => { if (prev[e.icon] === undefined) prev[e.icon] = slot.get(e); });
+    if (key.startsWith(month)) result[key] = list.map(e => [e, slot.get(e)]);
+  }
+  return result;
+}
 const expanded = new Set();        // "+N개 더"를 눌러 펼친 날짜
 function render() {
-  const first = parse(month + "-01");
+  const first = parse(month + "-01"), arranged = arrange(month);
   $("title").textContent = `${month.slice(0, 4)}년 ${+month.slice(5)}월`;
   $("prev").disabled = month <= MIN; $("next").disabled = month >= MAX;
   const cells = [..."일월화수목금토"].map((w, i) => el("div", w, "head" + (i === 0 ? " sun" : i === 6 ? " sat" : "")));
@@ -481,11 +498,14 @@ function render() {
       chip.append(iconTag(e), el("span", e.title)); chip.dataset.id = e.id; paint(chip, e); return chip;
     };
     top.append(...own.filter(isDuty).map(e => chipOf(e, " duty")));   // "당직"은 날짜 숫자 옆
-    const rest = own.filter(e => !isDuty(e));
     const pinned = key === todayIso();         // 오늘 날짜는 항상 전부 표시
-    const open = pinned || expanded.has(key);
-    b.append(...(open ? rest : rest.slice(0, 3)).map(e => chipOf(e)));
-    if (rest.length > 3 && !pinned) b.append(el("span", open ? "접기" : `+${rest.length - 3}개 더`, "more"));
+    const placed = [];                         // 같은 직원이 이어지는 날은 같은 자리에, 빈 자리는 공백으로
+    (arranged[key] || []).forEach(([e, n]) => { while (placed.length < n) placed.push(null); placed[n] = e; });
+    const total = placed.filter(Boolean).length, open = pinned || expanded.has(key);
+    const visible = open ? placed : placed.slice(0, 3);
+    b.append(...visible.map(e => e ? chipOf(e) : el("span", "\u00a0", "chip spacer")));
+    const hidden = total - visible.filter(Boolean).length;
+    if (!pinned && (hidden > 0 || (open && total > 3))) b.append(el("span", open ? "접기" : `+${hidden}개 더`, "more"));
     b.onclick = ev => {
       if (!ev.target.closest(".more")) return select(key);
       expanded.has(key) ? expanded.delete(key) : expanded.add(key);    // 그 날짜만 펼치기/접기
