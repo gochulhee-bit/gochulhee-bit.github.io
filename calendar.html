@@ -477,6 +477,9 @@ function arrange(month) {
   }
   return result;
 }
+// 당직 표시 순서: 당직관(과장·팀장) → 당직조장(화조1·2조장) → 당직조원(화조1·2조원, 그 밖의 아이콘)
+const DUTY_ORDER = ["예과장", "예팀장", "검팀장", "위팀장", "화조1", "화조3", "화조2", "화조4"];
+const dutyRank = e => { const i = DUTY_ORDER.indexOf(e.icon); return i >= 0 ? i : DUTY_ORDER.length + Math.max(0, ICONS.indexOf(e.icon)); };
 const expanded = new Set();        // "+N개 더"를 눌러 펼친 날짜
 function render() {
   const first = parse(month + "-01"), arranged = arrange(month);
@@ -497,7 +500,7 @@ function render() {
       const chip = el("span", null, "chip" + cls + (e.done.includes(key) ? " done" : ""));
       chip.append(iconTag(e), el("span", e.title)); chip.dataset.id = e.id; paint(chip, e); return chip;
     };
-    top.append(...own.filter(isDuty).map(e => chipOf(e, " duty")));   // "당직"은 날짜 숫자 옆
+    top.append(...own.filter(isDuty).sort((a, b) => dutyRank(a) - dutyRank(b)).map(e => chipOf(e, " duty")));   // "당직"은 날짜 숫자 옆
     const pinned = key === todayIso();         // 오늘 날짜는 항상 전부 표시
     const placed = [];                         // 같은 직원이 이어지는 날은 같은 자리에, 빈 자리는 공백으로
     (arranged[key] || []).forEach(([e, n]) => { while (placed.length < n) placed.push(null); placed[n] = e; });
