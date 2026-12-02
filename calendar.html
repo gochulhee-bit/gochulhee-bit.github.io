@@ -297,7 +297,7 @@ const only = new Set();              // 선택한 아이콘들 (비어 있으면
 const shown = e => !only.size || only.has(e.icon);
 const eventsOn = key => events.filter(e => shown(e) && occurs(e, key));
 // 내용이 "당직"뿐이면(따옴표·띄어쓰기는 무시) 아이콘과 상관없이 날짜 바로 옆에 주황색 바탕으로 표시
-const isDuty = e => e.title.replace(/["'“”‘’\s]/g, "") === "당직";
+const isDuty = e => e.title.replace(/^\s*\[[^\]]*\]/, "").replace(/["'“”‘’\s]/g, "") === "당직";   // 앞의 [이름]은 무시
 const paint = (node, e) => {
   const [bg, fg] = isDuty(e) ? ["#ff8a00", "#111"] : COLORS[e.color].slice(1);
   node.style.background = bg; node.style.color = fg;
