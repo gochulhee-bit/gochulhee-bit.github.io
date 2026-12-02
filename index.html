@@ -170,7 +170,7 @@ body nav a[href]{padding:2px 14px;font-size:14px;line-height:22px}
   <p class="small">파일 내용은 이 브라우저에만 저장되며 서버로 전송하지 않습니다. 공용 PC에서는 사용 후 모두 삭제하세요.</p>
   </div>
   <div class="filters">
-    <label for="kind">점검구분<select id="kind"><option value="">전체</option><option>작동</option><option>종합</option><option>최초</option></select></label>
+    <label for="kind">점검구분<select id="kind"><option value="">전체</option><option>작동</option><option value="종합,최초">종합,최초</option><option>종합</option><option>최초</option></select></label>
     <label for="gu">관할구<select id="gu"><option value="">전체</option></select></label>
   </div>
   </div>
@@ -470,7 +470,7 @@ function renderList() {
   const days = info ? info.dates.map(iso) : [];
   fillDistricts(records.filter(r => days.includes(r.end)));   // 점검종료일 먼저, 그다음 관할구
   const kind = $("kind").value, gu = $("gu").value;
-  matches = records.filter(r => days.includes(r.end) && (!kind || kindOf(r.kind) === kind) && (!gu || r.gu === gu))
+  matches = records.filter(r => days.includes(r.end) && (!kind || kind.split(",").includes(kindOf(r.kind))) && (!gu || r.gu === gu))
     .sort((a, b) => a.gu.localeCompare(b.gu, "ko") || a.name.localeCompare(b.name, "ko"));
   const who = `${current.date === kst().slice(0, 10) ? "오늘" : current.date} 제출 대상`;
   $("found").textContent = !info ? "주말·공휴일이므로 제출 대상이 없습니다."
