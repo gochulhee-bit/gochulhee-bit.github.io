@@ -481,9 +481,10 @@ function render() {
     };
     top.append(...own.filter(isDuty).map(e => chipOf(e, " duty")));   // "당직"은 날짜 숫자 옆
     const rest = own.filter(e => !isDuty(e));
-    const open = expanded.has(key);
+    const pinned = key === todayIso();         // 오늘 날짜는 항상 전부 표시
+    const open = pinned || expanded.has(key);
     b.append(...(open ? rest : rest.slice(0, 3)).map(e => chipOf(e)));
-    if (rest.length > 3) b.append(el("span", open ? "접기" : `+${rest.length - 3}개 더`, "more"));
+    if (rest.length > 3 && !pinned) b.append(el("span", open ? "접기" : `+${rest.length - 3}개 더`, "more"));
     b.onclick = ev => {
       if (!ev.target.closest(".more")) return select(key);
       expanded.has(key) ? expanded.delete(key) : expanded.add(key);    // 그 날짜만 펼치기/접기
