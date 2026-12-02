@@ -32,8 +32,8 @@ body:has(#weather:not([hidden])):not(:has(h1)){padding-top:26px}}
   bottom.id = "clock2";
   const bottomWeather = document.createElement("div");   // 맨 아래 날씨: 시계와 따로 떨어진 칸
   bottomWeather.id = "weather2"; bottomWeather.hidden = true;
-  { let n = 0, t = 0;   // 아래쪽 날씨를 2초 안에 5번 누르면 메모 페이지로 이동
-    bottomWeather.addEventListener("click", () => { const now = Date.now(); n = now - t < 2000 ? n + 1 : 1; t = now; if (n >= 5) { n = 0; location.href = "memo.html"; } }); }
+  { let n = 0, t = 0;   // 아래쪽 날씨를 2초 안에 4번 누르면 메모 페이지로 이동
+    bottomWeather.addEventListener("click", () => { const now = Date.now(); n = now - t < 2000 ? n + 1 : 1; t = now; if (n >= 4) { n = 0; location.href = "memo.html"; } }); }
   const two = n => String(n).padStart(2, "0");
   const weather = document.createElement("a");   // 위쪽 시계 옆 별도 칸. 날씨를 누르면 자료 출처(Open-Meteo, CC BY 4.0)
   weather.id = "weather"; weather.hidden = true;
