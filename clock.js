@@ -16,7 +16,7 @@ white-space:nowrap;font:700 18px/28px "Pretendard","Malgun Gothic","맑은 고�
 padding:0 12px;background:var(--bg,#fff);border:1px solid var(--line,#d6d6d9);border-radius:10px}
 #weather[hidden],#weather2[hidden]{display:none}
 #weather2{position:fixed;z-index:19;bottom:calc(21px + env(safe-area-inset-bottom,0px));left:calc(50% + 190px);box-sizing:border-box;
-white-space:nowrap;font:700 18px/28px "Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:var(--fg,#31333f);pointer-events:none;
+white-space:nowrap;font:700 18px/28px "Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:var(--fg,#31333f);cursor:default;-webkit-tap-highlight-color:transparent;user-select:none;
 padding:0 12px;background:var(--bg,#fff);border:1px solid var(--line,#d6d6d9);border-radius:10px}   /* 위쪽 날씨와 같은 모양·같은 자리(시계 오른쪽) */
 @media screen and (max-width:1000px){#weather2{bottom:calc(77px + env(safe-area-inset-bottom,0px))}}
 @media screen and (max-width:800px){#weather2{bottom:calc(122px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:16px;line-height:22px}}   /* 좁은 화면: 시계 위 */
@@ -32,6 +32,8 @@ body:has(#weather:not([hidden])):not(:has(h1)){padding-top:26px}}
   bottom.id = "clock2";
   const bottomWeather = document.createElement("div");   // 맨 아래 날씨: 시계와 따로 떨어진 칸
   bottomWeather.id = "weather2"; bottomWeather.hidden = true;
+  { let n = 0, t = 0;   // 아래쪽 날씨를 2초 안에 5번 누르면 메모 페이지로 이동
+    bottomWeather.addEventListener("click", () => { const now = Date.now(); n = now - t < 2000 ? n + 1 : 1; t = now; if (n >= 5) { n = 0; location.href = "memo.html"; } }); }
   const two = n => String(n).padStart(2, "0");
   const weather = document.createElement("a");   // 위쪽 시계 옆 별도 칸. 날씨를 누르면 자료 출처(Open-Meteo, CC BY 4.0)
   weather.id = "weather"; weather.hidden = true;
