@@ -1,0 +1,150 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="theme.js?v=3"></script><script src="clock.js?v=11"></script><script src="keys.js"></script><title>★★★★★</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--fg:#31333f;--muted:#8b8d96;--line:#d6d6d9;--field:#f0f2f6;--accent:#ff4b4b}
+body{margin:0;background:var(--bg,#fff);color:var(--fg);font:15px/1.6 "Source Sans 3","Noto Sans KR",sans-serif}
+[hidden]{display:none!important}
+main{max-width:720px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) 90px max(16px,env(safe-area-inset-left))}
+nav{display:flex;gap:8px;margin-bottom:12px}
+nav a{padding:4px 14px;border:1px solid var(--line);border-radius:8px;color:var(--fg);text-decoration:none;font-size:14px}
+h1{font-size:32px;margin:0 0 16px}
+button{border:1px solid var(--line);background:var(--bg,#fff);color:var(--fg);border-radius:8px;padding:6px 18px;font:inherit;cursor:pointer}
+button.primary{border-color:var(--accent);background:var(--accent);color:#fff;font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+input,textarea{box-sizing:border-box;background:var(--field);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+input:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.small{font-size:12.5px;color:var(--muted)}
+#msg{min-height:1.6em;font-weight:700;color:var(--alert-fg,#b83a40)}
+#lock form{display:flex;gap:8px;flex-wrap:wrap;max-width:420px}
+#lock input{flex:1;min-width:0}
+.top{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px}
+.tabs button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:700}
+#add{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#text{flex:1 1 240px;min-width:0}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{border:1px solid var(--tline,#e6e7ea);border-radius:10px;padding:9px 12px;display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:start}
+li.today{background:var(--field)}
+li input[type=checkbox]{width:18px;height:18px;margin:3px 0 0;accent-color:var(--accent)}
+.t{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
+li.done .t{color:var(--muted);text-decoration:line-through}
+.when{grid-column:2;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.when.late{color:var(--alert-fg,#b83a40);font-weight:700}
+li textarea{grid-column:2/4;width:100%;min-height:70px}
+.del{border:0;background:none;padding:0 6px;color:var(--muted);font-size:18px;line-height:1.4}
+.empty{color:var(--muted);text-align:center;padding:26px 0;border:1px dashed var(--line);border-radius:10px}
+.pages,main>nav{position:fixed;z-index:20;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));margin:0;padding:6px;background:var(--bg,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+</style></head><body>
+<main>
+  <nav><a href="index.html">자체점검</a><a href="calendar.html">달력</a><a href="form.html">양식</a><a href="postpone.html">연기</a></nav>
+  <h1>🔒 메모</h1>
+  <section id="lock">
+    <form id="login">
+      <input type="password" id="pw" placeholder="비밀번호" autocomplete="current-password" required>
+      <button class="primary" id="open">열기</button>
+    </form>
+    <p class="small">비밀번호를 아는 사람만 볼 수 있습니다. 이 창을 닫으면 다시 잠깁니다.</p>
+  </section>
+  <section id="app" hidden>
+    <div class="top">
+      <div class="tabs" role="group" aria-label="보기"><button type="button" id="t-memo" aria-pressed="true">메모</button><button type="button" id="t-plan" aria-pressed="false">개인 일정</button></div>
+      <button type="button" id="relock">잠금</button>
+    </div>
+    <form id="add"><input id="text" type="text" maxlength="2000" autocomplete="off" required placeholder="내용을 입력하고 Enter"><input id="date" type="date" hidden><button class="primary">추가</button></form>
+    <ul id="list"></ul>
+    <p class="small">글을 누르면 고칠 수 있습니다(Ctrl+Enter 저장, Esc 취소). 메모는 서버에 암호 없이 저장되므로 주민번호·비밀번호 같은 중요한 정보는 적지 마세요.</p>
+  </section>
+  <p id="msg" role="status"></p>
+</main>
+<script>
+const API_URL = "https://selfchek-api.toorang2.workers.dev";
+const BASE = API_URL.replace(/\/+$/, "");
+const $ = id => document.getElementById(id);
+const say = text => $("msg").textContent = text;
+let password = "", rev = 0, items = [], kind = "memo", saving = Promise.resolve();
+const today = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);   // 한국 날짜
+const fmt = s => { const [y, m, d] = s.split("-").map(Number); return `${y}년 ${m}월 ${d}일 (${"일월화수목금토"[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]})`; };
+const newId = () => (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "").slice(0, 20) : String(Date.now()) + Math.random().toString(36).slice(2, 8));
+
+async function call(path, body) {
+  const res = await fetch(BASE + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password, ...body }) }).catch(() => null);
+  if (!res) return { status: 0, data: { ok: false, error: "서버에 접속하지 못했습니다. 인터넷 연결을 확인하세요." } };
+  return { status: res.status, data: await res.json().catch(() => ({ ok: false, error: "응답을 읽지 못했습니다." })) };
+}
+
+function lock(text = "") {
+  password = ""; items = []; rev = 0;
+  try { sessionStorage.removeItem("memo-pw"); } catch {}
+  $("app").hidden = true; $("lock").hidden = false; $("pw").value = ""; say(text); $("pw").focus();
+}
+
+async function unlock(pw) {
+  password = pw; say("불러오는 중…");
+  const { data } = await call("/memo/load", {});
+  if (!data.ok) { password = ""; try { sessionStorage.removeItem("memo-pw"); } catch {}; say(data.error); return false; }
+  rev = data.rev; items = data.items; say("");
+  try { sessionStorage.setItem("memo-pw", pw); } catch {}
+  $("lock").hidden = true; $("app").hidden = false; render(); return true;
+}
+
+// 바뀔 때마다 전체 목록을 저장합니다. 다른 곳에서 먼저 고쳤으면(409) 그쪽 내용을 불러옵니다.
+function save() {
+  const snapshot = items.slice();
+  saving = saving.then(async () => {
+    const { status, data } = await call("/memo/save", { rev, items: snapshot });
+    if (data.ok) { rev = data.rev; say(""); return; }
+    if (data.conflict) { rev = data.rev; items = data.items; render(); }
+    if (status === 403) return lock(data.error);
+    say(data.error);
+  });
+}
+
+function render() {
+  const list = $("list"); list.replaceChildren();
+  const rows = items.filter(i => i.kind === kind).sort((a, b) => kind === "plan"
+    ? (a.done - b.done) || (a.date || "9").localeCompare(b.date || "9") || a.created - b.created : b.created - a.created);
+  if (!rows.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = kind === "plan" ? "등록한 개인 일정이 없습니다." : "아직 메모가 없습니다."; list.append(p); return; }
+  for (const it of rows) list.append(row(it));
+}
+
+function row(it) {
+  const li = document.createElement("li"), late = !it.done && it.date && it.date < today();
+  li.className = (it.done ? "done " : "") + (it.date === today() ? "today" : "");
+  const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = it.done; cb.setAttribute("aria-label", "완료");
+  cb.onchange = () => { it.done = cb.checked; save(); render(); };
+  const t = document.createElement("div"); t.className = "t"; t.textContent = it.text; t.title = "눌러서 수정";
+  t.onclick = () => edit(it, t);
+  const del = document.createElement("button"); del.type = "button"; del.className = "del"; del.textContent = "×"; del.setAttribute("aria-label", "삭제");
+  del.onclick = () => {
+    if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = "삭제?"; setTimeout(() => { delete del.dataset.sure; del.textContent = "×"; }, 2500); return; }
+    items = items.filter(x => x !== it); save(); render();
+  };
+  li.append(cb, t, del);
+  if (it.date) { const w = document.createElement("div"); w.className = "when" + (late ? " late" : ""); w.textContent = fmt(it.date) + (late ? " · 지남" : it.date === today() ? " · 오늘" : ""); li.append(w); }
+  return li;
+}
+
+function edit(it, node) {
+  const ta = document.createElement("textarea"); ta.value = it.text; ta.maxLength = 2000; node.replaceWith(ta); ta.focus();
+  let finished = false;
+  const done = ok => { if (finished) return; finished = true; const v = ta.value.trim(); if (ok && v && v !== it.text) { it.text = v; save(); } render(); };
+  ta.onkeydown = e => { if (e.key === "Escape") done(false); else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) done(true); };
+  ta.onblur = () => done(true);
+}
+
+function setKind(k) {
+  kind = k; $("t-memo").setAttribute("aria-pressed", k === "memo"); $("t-plan").setAttribute("aria-pressed", k === "plan");
+  $("date").hidden = k !== "plan"; $("date").required = k === "plan"; if (k === "plan" && !$("date").value) $("date").value = today();
+  $("text").placeholder = k === "plan" ? "일정 내용을 입력하고 Enter" : "내용을 입력하고 Enter"; render();
+}
+$("t-memo").onclick = () => setKind("memo"); $("t-plan").onclick = () => setKind("plan");
+$("relock").onclick = () => lock();
+$("login").onsubmit = async e => { e.preventDefault(); $("open").disabled = true; await unlock($("pw").value); $("open").disabled = false; };
+$("add").onsubmit = e => {
+  e.preventDefault(); const v = $("text").value.trim(); if (!v) return;
+  items.push({ id: newId(), kind, text: v, date: kind === "plan" ? $("date").value : "", done: false, created: Date.now() });
+  $("text").value = ""; save(); render();
+};
+try { const pw = sessionStorage.getItem("memo-pw"); if (pw) unlock(pw); } catch {}
+</script></body></html>
