@@ -14,19 +14,23 @@ body{padding-bottom:56px!important}}
 #weather{position:absolute;z-index:19;top:calc(3px + env(safe-area-inset-top,0px));left:calc(50% + 190px);box-sizing:border-box;
 white-space:nowrap;font:700 18px/28px "Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:var(--fg,#31333f);text-decoration:none;
 padding:0 12px;background:var(--bg,#fff);border:1px solid var(--line,#d6d6d9);border-radius:10px}
-#weather[hidden]{display:none}
+#weather[hidden],#weather2[hidden]{display:none}
+#weather2{position:fixed;z-index:19;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:calc(50% + 170px);box-sizing:border-box;
+white-space:nowrap;font:700 18px/28px "Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:var(--fg,#31333f);pointer-events:none;
+padding:5px 12px;background:var(--bg,#fff);border:1px solid var(--line,#d6d6d9);border-radius:10px}
+@media screen and (max-width:1000px){#weather2{bottom:calc(122px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:16px;line-height:24px}}   /* 좁은 화면: 시계 위 */
 @media screen and (max-width:1100px){body:has(#weather:not([hidden])) h1:first-of-type{margin-top:36px!important}}
 @media screen and (max-width:800px){#weather{top:calc(34px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:16px;line-height:22px}   /* 좁은 화면: 시계 아래 */
 body:has(#weather:not([hidden])) h1:first-of-type{margin-top:52px!important}
 body:has(#weather:not([hidden])):not(:has(h1)){padding-top:26px}}
-@media print{#clock,#clock2,#weather{display:none}}`;
+@media print{#clock,#clock2,#weather,#weather2{display:none}}`;
   document.head.append(style);
   const clock = document.createElement("div");
   clock.id = "clock";
   const bottom = document.createElement("div");      // 맨 아래 시계
   bottom.id = "clock2";
-  const bottomTime = document.createElement("span"), bottomWeather = document.createElement("span");   // 맨 아래: 시계 + 날씨
-  bottom.append(bottomTime, bottomWeather);
+  const bottomWeather = document.createElement("div");   // 맨 아래 날씨: 시계와 따로 떨어진 칸
+  bottomWeather.id = "weather2"; bottomWeather.hidden = true;
   const two = n => String(n).padStart(2, "0");
   const weather = document.createElement("a");   // 위쪽 시계 옆 별도 칸. 날씨를 누르면 자료 출처(Open-Meteo, CC BY 4.0)
   weather.id = "weather"; weather.hidden = true;
@@ -47,14 +51,14 @@ body:has(#weather:not([hidden])):not(:has(h1)){padding-top:26px}}
       if (!Number.isFinite(t)) throw new Error("값 없음");
       weather.textContent = `${icon} ${t.toFixed(1)}°C`;
       weather.title = `연희동 ${name} · 자료: Open-Meteo.com`; weather.setAttribute("aria-label", `연희동 날씨 ${name}, 현재 ${t.toFixed(1)}도`);
-      weather.hidden = false; got = Date.now(); bottomWeather.textContent = `   ${icon} ${t.toFixed(1)}°C`;
-    } catch { if (Date.now() - got > 1800000) { weather.hidden = true; bottomWeather.textContent = ""; } }
+      weather.hidden = false; got = Date.now(); bottomWeather.textContent = weather.textContent; bottomWeather.hidden = false;
+    } catch { if (Date.now() - got > 1800000) { weather.hidden = true; bottomWeather.hidden = true; } }
     setTimeout(load, weather.hidden ? 60000 : 600000);
   }
   function tick() {
     const d = new Date(Date.now() + 9 * 3600000);        // UTC+9로 옮긴 뒤 UTC 값으로 읽습니다
-    clock.textContent = bottomTime.textContent = `${d.getUTCFullYear()}년 ${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 (${"일월화수목금토"[d.getUTCDay()]}) ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}  ${two(d.getUTCSeconds())}초`;
+    clock.textContent = bottom.textContent = `${d.getUTCFullYear()}년 ${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 (${"일월화수목금토"[d.getUTCDay()]}) ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}  ${two(d.getUTCSeconds())}초`;
     setTimeout(tick, 1000 - (Date.now() % 1000) + 5);    // 초가 바뀌는 순간에 맞춰 갱신
   }
-  addEventListener("DOMContentLoaded", () => { document.body.append(clock, bottom, weather); tick(); load(); });
+  addEventListener("DOMContentLoaded", () => { document.body.append(clock, bottom, weather, bottomWeather); tick(); load(); });
 })();
