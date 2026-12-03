@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1"><script src="theme.js?v=3"></script><script src="keys.js"></script>
 <title>점검인력배치신고 정리</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500&display=swap" rel="stylesheet">
@@ -106,9 +106,15 @@ tr.done .dbtn{background:#e8eef0;color:#1d2a30;border-color:#e8eef0}
 td.no,th.no{color:var(--mute);text-align:right;font-family:"Space Grotesk",sans-serif}
 #aview .scroll{max-height:520px}
 .mini{background:transparent;color:var(--ink);border:1px solid var(--line)}
+/* 홈페이지 공통 페이지 버튼 (왼쪽 아래) */
+nav.pages{position:fixed;z-index:20;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;margin:0;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+nav.pages a{padding:2px 14px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px;line-height:22px}
+nav.pages a[aria-current]{border-color:#ff4b4b;color:#ff4b4b;font-weight:700}
+body{padding-bottom:80px}
 </style>
 </head>
 <body>
+<nav class="pages"><a href="./">자체점검</a><a href="baechi.html" aria-current="page">배치</a><a href="calendar.html">달력</a><a href="form.html">양식</a><a href="postpone.html">연기</a></nav>
 <div class="band">
   <h1>기존 파일에 새 행만 추가</h1>
   <p class="lead">기존 파일(A)은 한 번만 올리면 됩니다. 추가 파일(B, C, D…)을 넣고 ‘새 행 찾기’를 누르면 A에 없는 행이 자동으로 붙고, 갱신된 파일이 다음번의 기존 파일이 됩니다.</p>
