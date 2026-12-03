@@ -123,18 +123,18 @@ td.no,th.no{color:var(--mute);text-align:right;font-family:"Space Grotesk",sans-
 
   <div class="grid">
     <div class="card">
-      <div class="step" id="stepA">
+      <div class="step" id="stepA" hidden>
         <h2><span class="n">1</span>기존 파일 (A)</h2>
         <div class="saved" id="savedA" hidden></div>
         <label class="drop" id="dropA"><input type="file" id="inA" accept=".xlsx"><b id="dropAt">기존 엑셀 파일 1개 선택</b><br><span id="dropAs">한 번만 올리면 이 브라우저에 보관됩니다</span></label>
       </div>
       <div class="step">
-        <h2><span class="n sn">2</span>파일추가</h2>
+        <h2><span class="n sn">1</span>파일추가</h2>
         <label class="drop" id="dropB"><input type="file" id="inB" multiple accept=".csv,.xlsx,.xls"><b>점검인력_배치신고_조회.csv 파일추가</b><br>여러 개를 한꺼번에 끌어다 놓아도 됩니다</label>
         <ul class="files" id="listB"></ul>
       </div>
       <div class="step">
-        <h2><span class="n sn">3</span>필터</h2>
+        <h2><span class="n sn">2</span>필터</h2>
         <input type="checkbox" id="useF" checked hidden>
         <div id="fbox">
           <select id="addrCol" hidden></select><select id="typeCol" hidden></select>
@@ -154,7 +154,7 @@ td.no,th.no{color:var(--mute);text-align:right;font-family:"Space Grotesk",sans-
       <div id="aview"></div>
       <div class="msg" id="dlmsg"></div>
       <p class="hint">중복 판단은 A와 추가 파일에 <b>같은 이름으로 있는 열</b>의 값이 모두 같은지로 합니다. A에 없는 열은 무시합니다.</p>
-      <p class="safe">파일은 서버로 올라가지 않습니다. 기존 파일(A)은 <b>이 컴퓨터의 이 브라우저</b>에만 보관되므로, 다른 컴퓨터에서는 다시 올려야 합니다. 브라우저 기록을 지우면 사라질 수 있으니 처리 후 ‘갱신된 파일 받기’로 가끔 백업해 두세요. <button type="button" class="mini" id="showStepA">기존 파일 바꾸기·받기</button></p>
+      <p class="safe">파일은 서버로 올라가지 않습니다. 기존 파일(A)은 <b>이 컴퓨터의 이 브라우저</b>에만 보관되므로, 다른 컴퓨터에서는 다시 올려야 합니다. 브라우저 기록을 지우면 사라질 수 있으니 처리 후 ‘갱신된 파일 받기’로 가끔 백업해 두세요. <button type="button" class="mini" id="showStepA">기존 파일 올리기</button></p>
     </div>
   </div>
 </div>
@@ -225,7 +225,7 @@ function buildTypes(){
 function ready(){
   const ok=S.A&&S.B.some(f=>f.rows&&f.rows.length);
   $('run').disabled=!ok;
-  if(!ok){$('msg').className='msg';$('msg').textContent=!S.A?'A 파일을 넣어 주세요.':'추가 파일을 넣어 주세요.'}
+  if(!ok){$('msg').className='msg';$('msg').textContent=!S.A?'아래쪽 ‘기존 파일 올리기’로 기존 파일(A)을 먼저 올려 주세요.':'추가 파일을 넣어 주세요.'}
   else if(!$('msg').classList.contains('err'))$('msg').textContent='';
 }
 
@@ -319,9 +319,9 @@ function applyKeys(){
 async function showA(){
   applyKeys();
   renderA();
-  const stored=!!S.A;$('stepA').hidden=stored&&!S.showA;
+  const stored=!!S.A;$('stepA').hidden=!S.showA;
   document.querySelectorAll('.sn').forEach((e,i)=>e.textContent=$('stepA').hidden?i+1:i+2);
-  $('showStepA').hidden=!stored;$('showStepA').textContent=S.showA?'기존 파일 칸 숨기기':'기존 파일 바꾸기·받기';
+  $('showStepA').hidden=false;$('showStepA').textContent=S.showA?'기존 파일 칸 숨기기':stored?'기존 파일 바꾸기·받기':'기존 파일 올리기';
   const box=$('savedA');
   if(!S.A){box.hidden=true;$('dropAt').textContent='기존 엑셀 파일 1개 선택';$('dropAs').textContent='한 번만 올리면 이 브라우저에 보관됩니다';ready();return}
   const prev=await kvGet('Aprev');
@@ -357,7 +357,7 @@ $('savedA').addEventListener('click',async e=>{
     else{b.dataset.sure='1';b.textContent='한 번 더 누르면 지워집니다';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='보관본 지우기'}},4000)}
   }
 });
-(async()=>{S.doneKeys=new Set((await kvGet('doneKeys'))||[]);const s=await kvGet('A');if(s&&s.buf){try{const info=await inspectA(s.buf);S.A={...s,...info,stored:true};await showA()}catch(e){}}})();
+(async()=>{S.doneKeys=new Set((await kvGet('doneKeys'))||[]);const s=await kvGet('A');if(s&&s.buf){try{const info=await inspectA(s.buf);S.A={...s,...info,stored:true};await showA()}catch(e){}}if(!S.A)await showA()})();
 
 async function loadB(list){
   list=list.filter(f=>/\.(csv|xlsx|xls)$/i.test(f.name));if(!list.length)return;
