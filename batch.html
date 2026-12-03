@@ -213,7 +213,7 @@ function fillSelect(sel,want){
   if(hit)sel.value=hit;
   return hit;
 }
-const DEF_DROP=['배치일련번호','점검시작일','적합여부','관계인전달일','주용도명'];
+const DEF_DROP=['배치일련번호','배치통보일','점검시작일','적합여부','관계인전달일','주용도명'];
 const guOf=s=>String(s??'').split(/\s+/).find(t=>/^[가-힣]+구$/.test(t))||'';
 const allB=()=>{const a=[];S.B.forEach(f=>(f.rows||[]).forEach(o=>a.push(o)));return a};
 function counts(fn){const m=new Map();for(const o of allB()){const v=fn(o);m.set(v,(m.get(v)||0)+1)}return[...m].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'ko'))}
