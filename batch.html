@@ -108,7 +108,13 @@ td.no,th.no{color:var(--mute);text-align:right;font-family:"Space Grotesk",sans-
 #aview .scroll{max-height:520px}
 .mini{background:transparent;color:var(--ink);border:1px solid var(--zline)}
 /* ---- 사이트 공통 메뉴·시계와 어울리게 ---- */
-.band{padding-top:56px;padding-bottom:100px}
+.band{padding-top:52px;padding-bottom:96px}
+@media(min-width:1200px){
+  .band{max-width:1800px}
+  h1{font-size:34px}
+  .grid{grid-template-columns:minmax(0,4fr) minmax(0,9fr);gap:24px;margin-top:18px;align-items:start}
+  #aview .scroll,.scroll{max-height:max(300px,calc(100vh - 400px))}   /* 1920x1080에서 스크롤 없이 한 화면 */
+}
 .pages{position:fixed;z-index:20;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;margin:0;padding:6px;background:var(--card);border:1px solid var(--zline);border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .pages a{padding:4px 14px;border:1px solid var(--zline);border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.6}
 .pages a[aria-current]{border-color:#ff4b4b;color:#ff4b4b;font-weight:700;background:transparent}
