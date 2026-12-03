@@ -282,7 +282,7 @@ function renderA(){
   const v=$('aview');
   if(!S.A||!S.A.header){v.innerHTML='';return}
   const {header,data}=S.A,n=Math.min(S.newN||0,data.length),start=data.length-n;
-  const cols=header.map((h,i)=>[h,i]).filter(([h])=>h);
+  const cols=header.map((h,i)=>[h,i]).filter(([h])=>h&&key(h)!=='배치통보일');   // 화면에는 '배치통보일' 열을 보여주지 않음
   const tc=header.findIndex(h=>key(h).includes('점검구분'));
   const tcount={};if(tc>=0)data.forEach(r=>{const k=kindOf(r[tc]);if(k)tcount[k]=(tcount[k]||0)+1});
   const done=S.A.done,dn=done.filter(Boolean).length;
@@ -476,7 +476,7 @@ async function save(name,wb){
   }
 }
 function onlyBook(){
-  const {ah,add,bmap}=S.res;const hdr=ah.filter(Boolean);
+  const {ah,add,bmap}=S.res;const hdr=ah.filter(h=>h&&key(h)!=='배치통보일');
   const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet('Sheet1');ws.addRow(hdr);
   const rows=add.map(o=>hdr.map(h=>{const b=bmap[key(h)];return b?o[b]:''}));
   rows.forEach(r=>ws.addRow(r.map(toVal)));
