@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 사무용 도구 — 차분하고 정확하게
-   IDEA: 기존 장부(A)에 새 행만 덧붙이는 처리표
+   IDEA: 점검인력배치신고완료 장부에 새 행만 덧붙이는 처리표
    PICTURE: 단계별 행 수 깔때기 + 추가될 행 미리보기
    COLOUR and TYPE: 얼음색 바탕, 잉크색 글자, 핑크 강조 / Noto Sans KR + Space Grotesk 숫자
    LAYOUT: 왼쪽 입력, 오른쪽 결과; 900px 이하에서 세로로 */
@@ -124,15 +124,15 @@ td.no,th.no{color:var(--mute);text-align:right;font-family:"Space Grotesk",sans-
 <body>
 <nav class="pages"><a href="./">자체점검</a><a href="batch.html" aria-current="page">배치</a><a href="calendar.html">달력</a><a href="form.html">양식</a><a href="postpone.html">연기</a></nav>
 <div class="band">
-  <h1>기존 파일에 새 행만 추가</h1>
-  <p class="lead">기존 파일(A)은 한 번만 올리면 됩니다. 추가 파일(B, C, D…)을 넣고 ‘새 행 찾기’를 누르면 A에 없는 행이 자동으로 붙고, 갱신된 파일이 다음번의 기존 파일이 됩니다.</p>
+  <h1>점검인력 배치 확인</h1>
+  <p class="lead">이 홈페이지는 <b>점검인력이 배치되었는지 확인</b>하는 홈페이지입니다. ‘점검인력배치신고완료’ 파일은 한 번만 올리면 됩니다. 점검인력 배치신고 조회 파일을 넣고 ‘새 행 찾기’를 누르면 ‘점검인력배치신고완료’에 없는 건이 자동으로 붙고, 갱신된 파일이 다음번의 ‘점검인력배치신고완료’ 파일이 됩니다.</p>
 
   <div class="grid">
     <div class="card">
       <div class="step" id="stepA" hidden>
-        <h2><span class="n">1</span>기존 파일 (A)</h2>
+        <h2><span class="n">1</span>점검인력배치신고완료</h2>
         <div class="saved" id="savedA" hidden></div>
-        <label class="drop" id="dropA"><input type="file" id="inA" accept=".xlsx"><b id="dropAt">기존 엑셀 파일 1개 선택</b><br><span id="dropAs">한 번만 올리면 이 브라우저에 보관됩니다</span></label>
+        <label class="drop" id="dropA"><input type="file" id="inA" accept=".xlsx"><b id="dropAt">점검인력배치신고완료 엑셀 파일 1개 선택</b><br><span id="dropAs">한 번만 올리면 이 브라우저에 보관됩니다</span></label>
       </div>
       <div class="step">
         <h2><span class="n sn">1</span>파일추가</h2>
@@ -150,17 +150,17 @@ td.no,th.no{color:var(--mute);text-align:right;font-family:"Space Grotesk",sans-
         </div>
       </div>
       <button class="acc" id="run" disabled>새 행 찾기</button>
-      <div class="msg" id="msg">A 파일과 추가 파일을 모두 넣어 주세요.</div>
+      <div class="msg" id="msg">점검인력배치신고완료 파일과 추가 파일을 모두 넣어 주세요.</div>
     </div>
 
     <div class="card">
       <h2>처리 결과</h2>
-      <div id="result"><p class="empty">‘새 행 찾기’를 누르면 A에 추가될 행 수와 미리보기가 여기에 나옵니다.</p></div>
+      <div id="result"><p class="empty">‘새 행 찾기’를 누르면 점검인력배치신고완료에 추가될 행 수와 미리보기가 여기에 나옵니다.</p></div>
       <div class="dl" id="dl"></div>
       <div id="aview"></div>
       <div class="msg" id="dlmsg"></div>
-      <p class="hint">중복 판단은 A와 추가 파일에 <b>같은 이름으로 있는 열</b>의 값이 모두 같은지로 합니다. A에 없는 열은 무시합니다.</p>
-      <p class="safe">파일은 서버로 올라가지 않습니다. 기존 파일(A)은 <b>이 컴퓨터의 이 브라우저</b>에만 보관되므로, 다른 컴퓨터에서는 다시 올려야 합니다. 브라우저 기록을 지우면 사라질 수 있으니 처리 후 ‘갱신된 파일 받기’로 가끔 백업해 두세요. <button type="button" class="mini" id="showStepA">기존 파일 올리기</button></p>
+      <p class="hint">중복 판단은 점검인력배치신고완료와 추가 파일에 <b>같은 이름으로 있는 열</b>의 값이 모두 같은지로 합니다. 점검인력배치신고완료에 없는 열은 무시합니다.</p>
+      <p class="safe">파일은 서버로 올라가지 않습니다. 점검인력배치신고완료 파일은 <b>이 컴퓨터의 이 브라우저</b>에만 보관되므로, 다른 컴퓨터에서는 다시 올려야 합니다. 브라우저 기록을 지우면 사라질 수 있으니 처리 후 ‘갱신된 파일 받기’로 가끔 백업해 두세요. <button type="button" class="mini" id="showStepA">점검인력배치신고완료 올리기</button></p>
     </div>
   </div>
 </div>
@@ -231,7 +231,7 @@ function buildTypes(){
 function ready(){
   const ok=S.A&&S.B.some(f=>f.rows&&f.rows.length);
   $('run').disabled=!ok;
-  if(!ok){$('msg').className='msg';$('msg').textContent=!S.A?'아래쪽 ‘기존 파일 올리기’로 기존 파일(A)을 먼저 올려 주세요.':'추가 파일을 넣어 주세요.'}
+  if(!ok){$('msg').className='msg';$('msg').textContent=!S.A?'아래쪽 ‘점검인력배치신고완료 올리기’로 점검인력배치신고완료 파일을 먼저 올려 주세요.':'추가 파일을 넣어 주세요.'}
   else if(!$('msg').classList.contains('err'))$('msg').textContent='';
 }
 
@@ -290,7 +290,7 @@ function renderA(){
   let idx=S.view==='new'?all.slice(start):S.view==='todo'?all.filter(i=>!done[i]):all;
   if(S.kind&&tc>=0)idx=idx.filter(i=>kindOf(data[i][tc])===S.kind);
   const body=idx.map(i=>`<tr data-i="${i}" class="${tc>=0?'r-'+(kindOf(data[i][tc])||'etc'):''}${i>=start?' new':''}${done[i]?' done':''}"><td class="no">${i+1}</td><td class="dc"><button type="button" class="dbtn" aria-pressed="${!!done[i]}">${done[i]?'✓ 입력완료':'입력완료'}</button></td>${cols.map(([,c])=>c===tc?`<td>${badge(data[i][c])}</td>`:`<td>${esc(data[i][c]??'')}</td>`).join('')}</tr>`).join('');
-  v.innerHTML=`<div class="tt" style="margin-top:22px"><h2 style="margin:0">기존 파일 내용</h2><span class="hint" style="margin:0">전체 ${data.length.toLocaleString()}행${n?` = 기존 ${start.toLocaleString()} + <b style="color:var(--acc)">추가 ${n.toLocaleString()}</b>`:''}</span></div>
+  v.innerHTML=`<div class="tt" style="margin-top:22px"><h2 style="margin:0">점검인력배치신고완료 내용</h2><span class="hint" style="margin:0">전체 ${data.length.toLocaleString()}행${n?` = 기존 ${start.toLocaleString()} + <b style="color:var(--acc)">추가 ${n.toLocaleString()}</b>`:''}</span></div>
     <div class="seg"><button type="button" data-v="all" class="${S.view!=='new'?'on':''}">전체 보기</button><button type="button" data-v="todo" class="${S.view==='todo'?'on':''}">미완료만 (<span id="todoN">${(data.length-dn).toLocaleString()}</span>)</button><button type="button" data-v="new" class="${S.view==='new'?'on':''}" ${n?'':'disabled'}>추가된 행만 (${n.toLocaleString()})</button></div>
     ${tc>=0?`<div class="seg kseg"><button type="button" data-k="" class="${!S.kind?'on':''}">점검구분 전체</button>${KINDS.map(k=>`<button type="button" data-k="${k.c}" class="kf-${k.c}${S.kind===k.c?' on':''}">${k.t} ${(tcount[k.c]||0).toLocaleString()}</button>`).join('')}</div>`:''}
     <p class="hint">입력완료 <b id="doneN">${dn.toLocaleString()}</b> / ${data.length.toLocaleString()}행 · <span id="doneSt">자동 저장됩니다</span></p>
@@ -327,14 +327,14 @@ async function showA(){
   renderA();
   const stored=!!S.A;$('stepA').hidden=!S.showA;
   document.querySelectorAll('.sn').forEach((e,i)=>e.textContent=$('stepA').hidden?i+1:i+2);
-  $('showStepA').hidden=false;$('showStepA').textContent=S.showA?'기존 파일 칸 숨기기':stored?'기존 파일 바꾸기·받기':'기존 파일 올리기';
+  $('showStepA').hidden=false;$('showStepA').textContent=S.showA?'칸 숨기기':stored?'점검인력배치신고완료 바꾸기·받기':'점검인력배치신고완료 올리기';
   const box=$('savedA');
-  if(!S.A){box.hidden=true;$('dropAt').textContent='기존 엑셀 파일 1개 선택';$('dropAs').textContent='한 번만 올리면 이 브라우저에 보관됩니다';ready();return}
+  if(!S.A){box.hidden=true;$('dropAt').textContent='점검인력배치신고완료 엑셀 파일 1개 선택';$('dropAs').textContent='한 번만 올리면 이 브라우저에 보관됩니다';ready();return}
   const prev=await kvGet('Aprev');
   box.hidden=false;
   box.innerHTML=`<b>${esc(S.A.name)}</b><span class="meta">${S.A.rows.toLocaleString()}행 · ${S.A.cols}열 · ${esc(fmtT(S.A.at))} ${esc(S.A.note||'')}${S.A.stored===false?' · <span style="color:var(--acc)">이 브라우저에 보관하지 못함</span>':''}</span>
-    <div class="acts"><button type="button" class="mini" id="aDl">A 파일 받기</button>${prev?`<button type="button" class="mini" id="aUndo">직전 상태로 되돌리기</button>`:''}<button type="button" class="mini" id="aDel">보관본 지우기</button></div>`;
-  $('dropAt').textContent='다른 기존 파일로 바꾸기';$('dropAs').textContent='새 파일을 넣으면 보관본이 교체됩니다';
+    <div class="acts"><button type="button" class="mini" id="aDl">점검인력배치신고완료 받기</button>${prev?`<button type="button" class="mini" id="aUndo">직전 상태로 되돌리기</button>`:''}<button type="button" class="mini" id="aDel">보관본 지우기</button></div>`;
+  $('dropAt').textContent='다른 점검인력배치신고완료 파일로 바꾸기';$('dropAs').textContent='새 파일을 넣으면 보관본이 교체됩니다';
   ready();
 }
 async function setA(name,buf,note,keepPrev){
@@ -347,11 +347,11 @@ async function setA(name,buf,note,keepPrev){
 }
 async function loadA(list){
   const f=list.find(f=>/\.xlsx$/i.test(f.name));
-  if(!f){$('msg').className='msg err';$('msg').textContent='A 파일은 .xlsx 형식이어야 합니다.';return}
+  if(!f){$('msg').className='msg err';$('msg').textContent='점검인력배치신고완료 파일은 .xlsx 형식이어야 합니다.';return}
   S.newN=0;S.view='all';$('result').innerHTML='';$('dl').innerHTML='';
   S.showA=false;
   try{await setA(f.name,await f.arrayBuffer(),'· 직접 올림',false);$('msg').className='msg';$('msg').textContent=''}
-  catch(e){$('msg').className='msg err';$('msg').textContent='A 파일을 읽지 못했습니다: '+(e.message||e)}
+  catch(e){$('msg').className='msg err';$('msg').textContent='점검인력배치신고완료 파일을 읽지 못했습니다: '+(e.message||e)}
   $('inA').value='';ready();
 }
 $('savedA').addEventListener('click',async e=>{
@@ -408,11 +408,11 @@ async function run(){
     const ws=wb.worksheets[0];
     const ah=[];ws.getRow(1).eachCell({includeEmpty:true},(c,i)=>ah[i-1]=cellStr(c.value).trim());
     for(let i=0;i<ah.length;i++)if(ah[i]==null)ah[i]='';
-    if(!ah.some(Boolean))throw new Error('A 파일 첫 줄에 열 제목이 없습니다.');
+    if(!ah.some(Boolean))throw new Error('점검인력배치신고완료 파일 첫 줄에 열 제목이 없습니다.');
     // 열 이름 맞추기 (띄어쓰기 차이는 같은 열로 봄)
     const bmap={};H.forEach(h=>{if(!(key(h)in bmap))bmap[key(h)]=h});
     const shared=ah.map((h,i)=>[i,h&&bmap[key(h)]]).filter(([,b])=>b);
-    if(!shared.length)throw new Error('A와 추가 파일에 같은 이름의 열이 하나도 없습니다.');
+    if(!shared.length)throw new Error('점검인력배치신고완료와 추가 파일에 같은 이름의 열이 하나도 없습니다.');
     const ex=new Set();let aRows=0;
     ws.eachRow((row,rn)=>{if(rn===1)return;aRows++;ex.add(JSON.stringify(shared.map(([i])=>norm(cellStr(row.getCell(i+1).value)))))});
     const add=[];let dup=0;
@@ -430,16 +430,16 @@ async function run(){
 
     const steps=[['추가 파일 전체 행',all.length],['중복 제거 후',uniq.length]];
     if(fdesc)steps.push(['필터 후',rows.length]);
-    steps.push(['A에 이미 있음',dup],['A에 새로 추가',add.length]);
+    steps.push(['점검인력배치신고완료에 이미 있음',dup],['점검인력배치신고완료에 새로 추가',add.length]);
     const max=Math.max(1,all.length),last=steps.length-1;
     const ph=ah.map((h,i)=>[h,bmap[key(h)]]).filter(([h])=>h);
-    $('result').innerHTML=`<p class="hint" style="margin:0 0 12px">기존 A: ${aRows.toLocaleString()}행 → ${add.length?`<b>${(aRows+add.length).toLocaleString()}행으로 갱신됨</b>`:'변동 없음'}</p>
+    $('result').innerHTML=`<p class="hint" style="margin:0 0 12px">점검인력배치신고완료: 기존 ${aRows.toLocaleString()}행 → ${add.length?`<b>${(aRows+add.length).toLocaleString()}행으로 갱신됨</b>`:'변동 없음'}</p>
       <div class="funnel">${steps.map((s,i)=>`<div class="fr${i===last?' new':''}"><span>${s[0]}</span><div class="t"><div class="b" style="width:${(s[1]/max*100).toFixed(1)}%"></div></div><span class="v">${s[1].toLocaleString()}</span></div>`).join('')}</div>
       ${fdesc?`<p class="hint">필터: ${esc(fdesc)}</p>`:''}
-      ${missA.length?`<p class="hint">추가 파일에 없는 A의 열(${esc(missA.join(', '))})은 빈칸으로 들어갑니다.</p>`:''}
+      ${missA.length?`<p class="hint">추가 파일에 없는 점검인력배치신고완료의 열(${esc(missA.join(', '))})은 빈칸으로 들어갑니다.</p>`:''}
 `;
     $('dl').innerHTML=add.length?`<button type="button" data-k="a">갱신된 ${esc(S.A.name)} 받기</button><button type="button" data-k="only">추가된 행만 받기</button>`:'';
-    $('msg').textContent=!add.length?'추가할 새 행이 없습니다.':S.A.stored===false?`${add.length}행을 추가했지만 이 브라우저에 보관하지 못했습니다. 꼭 파일로 받아 두세요.`:`${add.length}행을 기존 파일에 추가했습니다. 다음부터는 이 파일이 기준이 됩니다.`;
+    $('msg').textContent=!add.length?'추가할 새 행이 없습니다.':S.A.stored===false?`${add.length}행을 추가했지만 이 브라우저에 보관하지 못했습니다. 꼭 파일로 받아 두세요.`:`${add.length}행을 점검인력배치신고완료에 추가했습니다. 다음부터는 이 파일이 기준이 됩니다.`;
     if(S.A.stored===false)$('msg').className='msg err';
   }catch(e){$('msg').className='msg err';$('msg').textContent='오류: '+(e.message||e)}
   btn.disabled=false;
