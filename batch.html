@@ -415,9 +415,7 @@ async function run(){
       S.res={wb:wb0,name:S.A.name,add:[],ah:H,shared:[],bmap:{}};
       const st0=[['추가 파일 전체 행',all.length],['중복 제거 후',uniq.length]];if(fdesc)st0.push(['필터 후',rows.length]);st0.push(['점검인력배치신고완료 첫 파일로 저장',rows.length]);
       const mx=Math.max(1,all.length),l0=st0.length-1;
-      $('result').innerHTML=`<p class="hint" style="margin:0 0 12px">점검인력배치신고완료 파일이 없어서 <b>걸러낸 ${rows.length.toLocaleString()}행으로 처음 파일을 만들었습니다.</b></p>
-        <div class="funnel">${st0.map((x,i)=>`<div class="fr${i===l0?' new':''}"><span>${x[0]}</span><div class="t"><div class="b" style="width:${(x[1]/mx*100).toFixed(1)}%"></div></div><span class="v">${x[1].toLocaleString()}</span></div>`).join('')}</div>
-        ${fdesc?`<p class="hint">필터: ${esc(fdesc)}</p>`:''}`;
+      $('result').innerHTML='';
       $('dl').innerHTML=`<button type="button" data-k="a">${esc(S.A.name)} 받기</button>`;
       $('msg').className='msg';$('msg').textContent=S.A.stored===false?`처음 파일을 만들었지만 이 브라우저에 보관하지 못했습니다. 꼭 파일로 받아 두세요.`:`${rows.length.toLocaleString()}행으로 점검인력배치신고완료를 처음 만들었습니다. 다음부터는 이 파일이 기준이 됩니다.`;
       if(S.A.stored===false)$('msg').className='msg err';
@@ -454,7 +452,6 @@ async function run(){
     const max=Math.max(1,all.length),last=steps.length-1;
     const ph=ah.map((h,i)=>[h,bmap[key(h)]]).filter(([h])=>h);
     $('result').innerHTML=`<p class="hint" style="margin:0 0 12px">점검인력배치신고완료: 기존 ${aRows.toLocaleString()}행 → ${add.length?`<b>${(aRows+add.length).toLocaleString()}행으로 갱신됨</b>`:'변동 없음'}</p>
-      <div class="funnel">${steps.map((s,i)=>`<div class="fr${i===last?' new':''}"><span>${s[0]}</span><div class="t"><div class="b" style="width:${(s[1]/max*100).toFixed(1)}%"></div></div><span class="v">${s[1].toLocaleString()}</span></div>`).join('')}</div>
       ${fdesc?`<p class="hint">필터: ${esc(fdesc)}</p>`:''}
       ${missA.length?`<p class="hint">추가 파일에 없는 점검인력배치신고완료의 열(${esc(missA.join(', '))})은 빈칸으로 들어갑니다.</p>`:''}
 `;
