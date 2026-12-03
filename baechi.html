@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>점검인력배치신고 정리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 사무용 도구 — 차분하고 정확하게
+   IDEA: 기존 장부(A)에 새 행만 덧붙이는 처리표
+   PICTURE: 단계별 행 수 깔때기 + 추가될 행 미리보기
+   COLOUR and TYPE: 얼음색 바탕, 잉크색 글자, 핑크 강조 / Noto Sans KR + Space Grotesk 숫자
+   LAYOUT: 왼쪽 입력, 오른쪽 결과; 900px 이하에서 세로로 */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e4f3f8);--card:light-dark(#ffffff,#0b2f3d);--line:light-dark(#b9d9e4,#1d4a5a);--mute:light-dark(#3f6573,#9cc3d1);--acc:#ff2e7e;--bar:light-dark(#06222e,#9fd8ea)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.1;margin:0 0 8px;text-wrap:balance;font-weight:700}
+.lead{color:var(--mute);margin:0;max-width:68ch}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;margin-top:28px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:14px;padding:22px}
+h2{font-size:19px;margin:0 0 12px;font-weight:700}
+.step+.step{margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
+.n{font-family:"Space Grotesk",sans-serif;color:var(--acc);margin-right:6px}
+.drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:20px;text-align:center;cursor:pointer;color:var(--mute)}
+.drop.over,.drop:focus-within{border-color:var(--acc);color:var(--ink)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop b{color:var(--ink)}
+.files{list-style:none;padding:0;margin:10px 0 0;font-size:14px}
+.files li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line)}
+.files span:last-child{white-space:nowrap;color:var(--mute)}
+label.f{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+select,input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+select:focus,input:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media(max-width:600px){.row2{grid-template-columns:minmax(0,1fr)}}
+.sw{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:500}
+.sw input{width:20px;height:20px;accent-color:var(--acc)}
+#fbox[hidden]{display:none}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 20px;min-height:44px;cursor:pointer;background:var(--ink);color:var(--bg)}
+button.acc{background:var(--acc);color:#fff;width:100%;font-size:17px;margin-top:22px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.funnel{display:grid;gap:12px;margin:6px 0 4px}
+.fr{display:grid;grid-template-columns:10em minmax(0,1fr) 5em;align-items:center;gap:10px;font-size:14px}
+.fr .t{height:26px;background:var(--line);border-radius:6px;overflow:hidden}
+.fr .b{height:100%;background:var(--bar);border-radius:6px;transition:width .5s}
+.fr.new .b{background:var(--acc)}
+.fr.new span{font-weight:700}
+.fr .v{font-family:"Space Grotesk",sans-serif;text-align:right;white-space:nowrap;font-size:16px}
+@media(max-width:480px){.fr{grid-template-columns:8em minmax(0,1fr) 4em}}
+@media(prefers-reduced-motion:reduce){.fr .b{transition:none}}
+.empty{color:var(--mute);padding:30px 0;text-align:center}
+.dl{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.msg{font-size:14px;margin-top:12px;min-height:1.4em}
+.msg.err{color:var(--acc);font-weight:500}
+.scroll{overflow-x:auto;margin-top:12px;max-height:420px;overflow-y:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;font-size:13px;width:max-content;min-width:100%}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;max-width:28em;overflow:hidden;text-overflow:ellipsis}
+th{position:sticky;top:0;background:var(--card);font-weight:700}
+.safe{font-size:13px;color:var(--mute);margin-top:16px}
+.mini{padding:4px 10px;min-height:32px;font-size:13px}
+.cols{display:flex;flex-wrap:wrap;gap:6px}
+.cols label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer;min-height:36px}
+.cols input{accent-color:var(--acc)}
+.cols.del label:has(input:checked){background:var(--acc);border-color:var(--acc);color:#fff;text-decoration:line-through}
+.cols.pick label:has(input:checked){background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.cols small{opacity:.75;font-family:"Space Grotesk",sans-serif}
+.tt{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
+.tt .f{font-size:14px;color:var(--mute)}
+.step[hidden]{display:none}.step[hidden]+.step{margin-top:0;padding-top:0;border-top:0}
+.saved{background:var(--bg);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.saved b{display:block;font-size:16px;overflow-wrap:anywhere}
+.saved .meta{font-size:14px;color:var(--mute)}
+.saved .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.saved:not([hidden])+.drop{padding:10px;font-size:14px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.seg button{background:transparent;color:var(--ink);border:1px solid var(--line);padding:6px 14px;min-height:36px;font-size:14px}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+tr.r-op td{background:light-dark(#eef6ff,#0f2c45)}
+tr.r-full td{background:light-dark(#f4efff,#251c40)}
+tr.r-first td{background:light-dark(#fff6e6,#33270f)}
+tr.r-op td.no{box-shadow:inset 5px 0 #3d8fd6}
+tr.r-full td.no{box-shadow:inset 5px 0 #8a68d6}
+tr.r-first td.no{box-shadow:inset 5px 0 #e09a2e}
+tr.new td.no{background:var(--acc);color:#fff;font-weight:700}
+.kseg button.kf-op.on{background:#3d8fd6;border-color:#3d8fd6;color:#fff}
+.kseg button.kf-full.on{background:#8a68d6;border-color:#8a68d6;color:#fff}
+.kseg button.kf-first.on{background:#e09a2e;border-color:#e09a2e;color:#fff}
+tr.done td{background:light-dark(#3d4a50,#000)!important;color:#e8eef0}
+tr.done td.no{color:#aab8be}
+tr.new.done td.no{background:var(--acc)!important;color:#fff}
+td.dc{padding:3px 8px}
+.kb{display:inline-block;padding:2px 10px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap;border:1.5px solid}
+.k-op{background:light-dark(#dbeeff,#123a5c);color:light-dark(#0b4f8a,#bfe0ff);border-color:light-dark(#7db7e8,#3f7fb8)}
+.k-first{background:light-dark(#fff0d6,#4a3510);color:light-dark(#8a4b00,#ffd99a);border-color:light-dark(#f0b860,#a8752a)}
+.k-full{background:light-dark(#ece3ff,#33245a);color:light-dark(#4b2a8f,#dccbff);border-color:light-dark(#b39ae8,#7a5fc0)}
+tr.done .kb{filter:saturate(.6)}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:14px;font-family:"Space Grotesk","Noto Sans KR",sans-serif}
+.legend .sep{width:10px}
+.dbtn{background:transparent;color:var(--ink);border:1px solid var(--line);padding:3px 10px;min-height:30px;font-size:13px;font-weight:500;border-radius:999px}
+tr.done .dbtn{background:#e8eef0;color:#1d2a30;border-color:#e8eef0}
+td.no,th.no{color:var(--mute);text-align:right;font-family:"Space Grotesk",sans-serif}
+#aview .scroll{max-height:520px}
+.mini{background:transparent;color:var(--ink);border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="band">
+  <h1>기존 파일에 새 행만 추가</h1>
+  <p class="lead">기존 파일(A)은 한 번만 올리면 됩니다. 추가 파일(B, C, D…)을 넣고 ‘새 행 찾기’를 누르면 A에 없는 행이 자동으로 붙고, 갱신된 파일이 다음번의 기존 파일이 됩니다.</p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="step" id="stepA">
+        <h2><span class="n">1</span>기존 파일 (A)</h2>
+        <div class="saved" id="savedA" hidden></div>
+        <label class="drop" id="dropA"><input type="file" id="inA" accept=".xlsx"><b id="dropAt">기존 엑셀 파일 1개 선택</b><br><span id="dropAs">한 번만 올리면 이 브라우저에 보관됩니다</span></label>
+      </div>
+      <div class="step">
+        <h2><span class="n sn">2</span>파일추가</h2>
+        <label class="drop" id="dropB"><input type="file" id="inB" multiple accept=".csv,.xlsx,.xls"><b>점검인력_배치신고_조회.csv 파일추가</b><br>여러 개를 한꺼번에 끌어다 놓아도 됩니다</label>
+        <ul class="files" id="listB"></ul>
+      </div>
+      <div class="step">
+        <h2><span class="n sn">3</span>필터</h2>
+        <input type="checkbox" id="useF" checked hidden>
+        <div id="fbox">
+          <select id="addrCol" hidden></select><select id="typeCol" hidden></select>
+          <label class="f" for="guSel">관할구</label><select id="guSel"><option value="">추가 파일을 넣으면 목록이 나타납니다</option></select>
+          <div class="tt"><span class="f">점검구분 선택</span><span><button type="button" class="mini" id="tAll">전체 선택</button> <button type="button" class="mini" id="tNone">전체 해제</button></span></div>
+          <div class="cols pick" id="types"><span class="hint">추가 파일을 넣으면 점검구분 목록이 나타납니다.</span></div>
+        </div>
+      </div>
+      <button class="acc" id="run" disabled>새 행 찾기</button>
+      <div class="msg" id="msg">A 파일과 추가 파일을 모두 넣어 주세요.</div>
+    </div>
+
+    <div class="card">
+      <h2>처리 결과</h2>
+      <div id="result"><p class="empty">‘새 행 찾기’를 누르면 A에 추가될 행 수와 미리보기가 여기에 나옵니다.</p></div>
+      <div class="dl" id="dl"></div>
+      <div id="aview"></div>
+      <div class="msg" id="dlmsg"></div>
+      <p class="hint">중복 판단은 A와 추가 파일에 <b>같은 이름으로 있는 열</b>의 값이 모두 같은지로 합니다. A에 없는 열은 무시합니다.</p>
+      <p class="safe">파일은 서버로 올라가지 않습니다. 기존 파일(A)은 <b>이 컴퓨터의 이 브라우저</b>에만 보관되므로, 다른 컴퓨터에서는 다시 올려야 합니다. 브라우저 기록을 지우면 사라질 수 있으니 처리 후 ‘갱신된 파일 받기’로 가끔 백업해 두세요. <button type="button" class="mini" id="showStepA">기존 파일 바꾸기·받기</button></p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={A:null,B:[],bHeader:[],res:null};
+
+const NUM=/^-?(0|[1-9]\d{0,14})(\.\d+)?$/;
+const norm=v=>{let s=v==null?'':String(v).trim();if(NUM.test(s))s=String(Number(s));return s};
+const toVal=v=>{const s=v==null?'':String(v).trim();if(s==='')return null;return NUM.test(s)?Number(s):s};
+const terms=q=>q.split('|').map(t=>t.trim()).filter(Boolean);
+const has=(v,ts)=>{const s=String(v??'');return ts.some(t=>s.includes(t))};
+const p2=n=>String(n).padStart(2,'0');
+const key=h=>h.replace(/\s/g,'');
+function cellStr(v){
+  if(v==null)return'';
+  if(v instanceof Date){const d=`${v.getUTCFullYear()}-${p2(v.getUTCMonth()+1)}-${p2(v.getUTCDate())}`;const t=v.getUTCHours()||v.getUTCMinutes()||v.getUTCSeconds();return t?`${d} ${p2(v.getUTCHours())}:${p2(v.getUTCMinutes())}:${p2(v.getUTCSeconds())}`:d}
+  if(typeof v==='object'){if(v.richText)return v.richText.map(r=>r.text).join('');if('result'in v)return cellStr(v.result);if('text'in v)return String(v.text);return''}
+  return String(v);
+}
+
+async function readTable(f){
+  const buf=await f.arrayBuffer();let wb;
+  if(/\.csv$/i.test(f.name)){
+    let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){text=new TextDecoder('euc-kr').decode(buf)}
+    wb=XLSX.read(text.replace(/^﻿/,''),{type:'string',raw:true});
+  }else wb=XLSX.read(buf,{type:'array'});
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  const a=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});
+  if(!a.length)return{header:[],rows:[]};
+  const header=a[0].map(h=>String(h).trim());
+  const rows=a.slice(1).filter(r=>r.some(c=>String(c).trim()!=='')).map(r=>{const o={};header.forEach((h,i)=>o[h]=r[i]??'');return o});
+  return{header,rows};
+}
+
+function setDrop(lbl,inp,fn){
+  lbl.addEventListener('dragover',e=>{e.preventDefault();lbl.classList.add('over')});
+  lbl.addEventListener('dragleave',()=>lbl.classList.remove('over'));
+  lbl.addEventListener('drop',e=>{e.preventDefault();lbl.classList.remove('over');fn([...e.dataTransfer.files])});
+  inp.addEventListener('change',()=>fn([...inp.files]));
+}
+function fillSelect(sel,want){
+  sel.innerHTML=S.bHeader.map(h=>`<option>${esc(h)}</option>`).join('');
+  const hit=S.bHeader.find(h=>key(h)===want)||S.bHeader.find(h=>key(h).includes(want));
+  if(hit)sel.value=hit;
+  return hit;
+}
+const DEF_DROP=['배치일련번호','점검시작일','적합여부','관계인전달일','주용도명'];
+const guOf=s=>String(s??'').split(/\s+/).find(t=>/^[가-힣]+구$/.test(t))||'';
+const allB=()=>{const a=[];S.B.forEach(f=>(f.rows||[]).forEach(o=>a.push(o)));return a};
+function counts(fn){const m=new Map();for(const o of allB()){const v=fn(o);m.set(v,(m.get(v)||0)+1)}return[...m].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'ko'))}
+function buildGu(){
+  const c=$('addrCol').value,prev=$('guSel').value;
+  const list=counts(o=>guOf(o[c])).filter(([g])=>g);
+  $('guSel').innerHTML=`<option value="">전체 (구 제한 없음)</option>`+list.map(([g,n])=>`<option value="${esc(g)}">${esc(g)} (${n.toLocaleString()})</option>`).join('');
+  const want=prev||'서대문구';if(list.some(([g])=>g===want))$('guSel').value=want;
+}
+function buildTypes(){
+  const c=$('typeCol').value;
+  const list=counts(o=>String(o[c]??'').trim());
+  $('types').innerHTML=list.length?list.map(([v,n])=>`<label><input type="checkbox" value="${esc(v)}" ${/작동|최초/.test(v)?'checked':''}>${esc(v||'(빈칸)')} <small>${n.toLocaleString()}</small></label>`).join(''):'<span class="hint">값이 없습니다.</span>';
+}
+function ready(){
+  const ok=S.A&&S.B.some(f=>f.rows&&f.rows.length);
+  $('run').disabled=!ok;
+  if(!ok){$('msg').className='msg';$('msg').textContent=!S.A?'A 파일을 넣어 주세요.':'추가 파일을 넣어 주세요.'}
+  else if(!$('msg').classList.contains('err'))$('msg').textContent='';
+}
+
+// ── 브라우저 보관함 (IndexedDB) ──
+let dbP=null;
+function idb(){
+  if(!dbP)dbP=new Promise((res,rej)=>{try{const r=indexedDB.open('jeomgeom-a',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+  return dbP;
+}
+async function kvGet(k){try{const d=await idb();return await new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}catch(e){return null}}
+async function kvSet(k,v){try{const d=await idb();await new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');v==null?t.objectStore('kv').delete(k):t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)});return true}catch(e){return false}}
+
+// ── 입력완료 표시: 엑셀 파일 안에 회색 배경으로 저장 ──
+const DONE='FF7F7F7F';
+const isDone=c=>{const f=c.fill;return!!(f&&f.fgColor&&f.fgColor.argb===DONE)};
+const DONE_FILL={type:'pattern',pattern:'solid',fgColor:{argb:DONE},bgColor:{argb:DONE}};
+const NO_FILL={type:'pattern',pattern:'none'};
+let doneTimer=null,donePending=false,doneJob=Promise.resolve();
+function queueDone(){donePending=true;clearTimeout(doneTimer);doneTimer=setTimeout(()=>{flushDone()},700)}
+function flushDone(){
+  clearTimeout(doneTimer);
+  if(!donePending||!S.A)return doneJob;
+  donePending=false;
+  const A=S.A;
+  doneJob=doneJob.then(async()=>{
+    const wb=new ExcelJS.Workbook();await wb.xlsx.load(A.buf.slice(0));const ws=wb.worksheets[0];
+    const nc=A.header.length;
+    A.rns.forEach((rn,i)=>{const row=ws.getRow(rn);for(let c=1;c<=nc;c++){const cell=row.getCell(c);if(A.done[i])cell.fill=DONE_FILL;else if(isDone(cell))cell.fill=NO_FILL}});
+    const nb=await wb.xlsx.writeBuffer();A.buf=nb instanceof ArrayBuffer?nb:nb.buffer.slice(nb.byteOffset,nb.byteOffset+nb.byteLength);
+    if(S.A===A)A.stored=await kvSet('A',{name:A.name,buf:A.buf,at:A.at,note:A.note});
+    const st=$('doneSt');if(st)st.textContent=A.stored===false?'보관 실패 — 파일로 받아 두세요':'저장됨';
+  }).catch(e=>{const st=$('doneSt');if(st)st.textContent='저장 오류: '+(e.message||e)});
+  return doneJob;
+}
+async function inspectA(buf){
+  const wb=new ExcelJS.Workbook();await wb.xlsx.load(buf.slice(0));const ws=wb.worksheets[0];
+  const header=[];ws.getRow(1).eachCell({includeEmpty:true},(c,i)=>header[i-1]=cellStr(c.value).trim());
+  for(let i=0;i<header.length;i++)if(header[i]==null)header[i]='';
+  const data=[],rns=[],done=[];ws.eachRow((row,rn)=>{if(rn===1)return;const r=header.map((h,i)=>cellStr(row.getCell(i+1).value));if(r.some(v=>v.trim()!=='')){data.push(r);rns.push(rn);done.push(isDone(row.getCell(1)))}});
+  return{rows:data.length,cols:header.filter(Boolean).length,header,data,rns,done};
+}
+const fmtT=t=>{const d=new Date(t);return `${d.getMonth()+1}월 ${d.getDate()}일 ${p2(d.getHours())}:${p2(d.getMinutes())}`};
+S.newN=0;S.view='all';
+const KINDS=[{t:'작동',c:'op'},{t:'종합',c:'full'},{t:'최초',c:'first'}];S.kind='';
+const kindOf=v=>{const s=String(v??'');const k=KINDS.find(k=>s.includes(k.t));return k?k.c:''};
+const badge=v=>{const s=String(v??'').trim();if(!s)return'';const k=kindOf(s);return k?`<span class="kb k-${k}">${esc(s)}</span>`:esc(s)};
+function renderA(){
+  const v=$('aview');
+  if(!S.A||!S.A.header){v.innerHTML='';return}
+  const {header,data}=S.A,n=Math.min(S.newN||0,data.length),start=data.length-n;
+  const cols=header.map((h,i)=>[h,i]).filter(([h])=>h);
+  const tc=header.findIndex(h=>key(h).includes('점검구분'));
+  const tcount={};if(tc>=0)data.forEach(r=>{const k=kindOf(r[tc]);if(k)tcount[k]=(tcount[k]||0)+1});
+  const done=S.A.done,dn=done.filter(Boolean).length;
+  const all=data.map((r,i)=>i);
+  let idx=S.view==='new'?all.slice(start):S.view==='todo'?all.filter(i=>!done[i]):all;
+  if(S.kind&&tc>=0)idx=idx.filter(i=>kindOf(data[i][tc])===S.kind);
+  const body=idx.map(i=>`<tr data-i="${i}" class="${tc>=0?'r-'+(kindOf(data[i][tc])||'etc'):''}${i>=start?' new':''}${done[i]?' done':''}"><td class="no">${i+1}</td><td class="dc"><button type="button" class="dbtn" aria-pressed="${!!done[i]}">${done[i]?'✓ 입력완료':'입력완료'}</button></td>${cols.map(([,c])=>c===tc?`<td>${badge(data[i][c])}</td>`:`<td>${esc(data[i][c]??'')}</td>`).join('')}</tr>`).join('');
+  v.innerHTML=`<div class="tt" style="margin-top:22px"><h2 style="margin:0">기존 파일 내용</h2><span class="hint" style="margin:0">전체 ${data.length.toLocaleString()}행${n?` = 기존 ${start.toLocaleString()} + <b style="color:var(--acc)">추가 ${n.toLocaleString()}</b>`:''}</span></div>
+    <div class="seg"><button type="button" data-v="all" class="${S.view!=='new'?'on':''}">전체 보기</button><button type="button" data-v="todo" class="${S.view==='todo'?'on':''}">미완료만 (<span id="todoN">${(data.length-dn).toLocaleString()}</span>)</button><button type="button" data-v="new" class="${S.view==='new'?'on':''}" ${n?'':'disabled'}>추가된 행만 (${n.toLocaleString()})</button></div>
+    ${tc>=0?`<div class="seg kseg"><button type="button" data-k="" class="${!S.kind?'on':''}">점검구분 전체</button>${KINDS.map(k=>`<button type="button" data-k="${k.c}" class="kf-${k.c}${S.kind===k.c?' on':''}">${k.t} ${(tcount[k.c]||0).toLocaleString()}</button>`).join('')}</div>`:''}
+    <p class="hint">입력완료 <b id="doneN">${dn.toLocaleString()}</b> / ${data.length.toLocaleString()}행 · <span id="doneSt">자동 저장됩니다</span></p>
+    <div class="scroll"><table><thead><tr><th class="no">#</th><th>입력완료</th>${cols.map(([h])=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body||`<tr><td colspan="${cols.length+2}">행이 없습니다.</td></tr>`}</tbody></table></div>
+    ${n?'<p class="hint">번호 칸이 분홍색인 행이 이번에 추가된 행입니다. 맨 아래에 붙어 있습니다.</p>':''}`;
+  if(n&&S.view!=='new'){const sc=v.querySelector('.scroll');const first=v.querySelector('tr.new');if(sc&&first)sc.scrollTop+=first.getBoundingClientRect().top-sc.getBoundingClientRect().top-40}
+}
+$('showStepA').addEventListener('click',()=>{S.showA=!S.showA;showA();if(S.showA)$('stepA').scrollIntoView({behavior:'smooth',block:'start'})});
+$('aview').addEventListener('click',e=>{
+  const d=e.target.closest('.dbtn');
+  if(d&&S.A){
+    const tr=d.closest('tr'),i=+tr.dataset.i,on=!S.A.done[i];S.A.done[i]=on;
+    tr.classList.toggle('done',on);d.setAttribute('aria-pressed',on);d.textContent=on?'✓ 입력완료':'입력완료';
+    const dn=S.A.done.filter(Boolean).length;$('doneN').textContent=dn.toLocaleString();$('todoN').textContent=(S.A.data.length-dn).toLocaleString();
+    const k=rowKey(S.A,i);if(on)S.doneKeys.add(k);else S.doneKeys.delete(k);saveKeys();
+    $('doneSt').textContent='저장 중…';queueDone();return;
+  }
+  const kb=e.target.closest('button[data-k]');if(kb){S.kind=kb.dataset.k;renderA();return}
+  const b=e.target.closest('button[data-v]');if(!b||b.disabled)return;S.view=b.dataset.v;renderA();
+});
+// 입력완료한 행을 내용 기준으로도 기억 (A를 새로 올려도 유지)
+S.doneKeys=new Set();
+const rowKey=(A,i)=>JSON.stringify(A.header.map((h,c)=>h?norm(A.data[i][c]):'').filter((v,c)=>A.header[c]));
+const saveKeys=()=>kvSet('doneKeys',[...S.doneKeys]);
+function applyKeys(){
+  const A=S.A;if(!A||!A.data||A._k)return;A._k=true;
+  let fill=false,keys=false;
+  A.data.forEach((r,i)=>{const k=rowKey(A,i);if(S.doneKeys.has(k)){if(!A.done[i]){A.done[i]=true;fill=true}}else if(A.done[i]){S.doneKeys.add(k);keys=true}});
+  if(keys)saveKeys();
+  if(fill)queueDone();
+}
+async function showA(){
+  applyKeys();
+  renderA();
+  const stored=!!S.A;$('stepA').hidden=stored&&!S.showA;
+  document.querySelectorAll('.sn').forEach((e,i)=>e.textContent=$('stepA').hidden?i+1:i+2);
+  $('showStepA').hidden=!stored;$('showStepA').textContent=S.showA?'기존 파일 칸 숨기기':'기존 파일 바꾸기·받기';
+  const box=$('savedA');
+  if(!S.A){box.hidden=true;$('dropAt').textContent='기존 엑셀 파일 1개 선택';$('dropAs').textContent='한 번만 올리면 이 브라우저에 보관됩니다';ready();return}
+  const prev=await kvGet('Aprev');
+  box.hidden=false;
+  box.innerHTML=`<b>${esc(S.A.name)}</b><span class="meta">${S.A.rows.toLocaleString()}행 · ${S.A.cols}열 · ${esc(fmtT(S.A.at))} ${esc(S.A.note||'')}${S.A.stored===false?' · <span style="color:var(--acc)">이 브라우저에 보관하지 못함</span>':''}</span>
+    <div class="acts"><button type="button" class="mini" id="aDl">A 파일 받기</button>${prev?`<button type="button" class="mini" id="aUndo">직전 상태로 되돌리기</button>`:''}<button type="button" class="mini" id="aDel">보관본 지우기</button></div>`;
+  $('dropAt').textContent='다른 기존 파일로 바꾸기';$('dropAs').textContent='새 파일을 넣으면 보관본이 교체됩니다';
+  ready();
+}
+async function setA(name,buf,note,keepPrev){
+  const info=await inspectA(buf);
+  if(keepPrev&&S.A)await kvSet('Aprev',{name:S.A.name,buf:S.A.buf,at:S.A.at,note:S.A.note});
+  if(!keepPrev)await kvSet('Aprev',null);
+  S.A={name,buf,at:Date.now(),note,...info};
+  S.A.stored=await kvSet('A',{name,buf,at:S.A.at,note});
+  await showA();
+}
+async function loadA(list){
+  const f=list.find(f=>/\.xlsx$/i.test(f.name));
+  if(!f){$('msg').className='msg err';$('msg').textContent='A 파일은 .xlsx 형식이어야 합니다.';return}
+  S.newN=0;S.view='all';$('result').innerHTML='';$('dl').innerHTML='';
+  S.showA=false;
+  try{await setA(f.name,await f.arrayBuffer(),'· 직접 올림',false);$('msg').className='msg';$('msg').textContent=''}
+  catch(e){$('msg').className='msg err';$('msg').textContent='A 파일을 읽지 못했습니다: '+(e.message||e)}
+  $('inA').value='';ready();
+}
+$('savedA').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||!S.A)return;
+  if(b.id==='aDl'){await flushDone();const wb=new ExcelJS.Workbook();await wb.xlsx.load(S.A.buf.slice(0));await save(S.A.name,wb)}
+  else if(b.id==='aUndo'){S.newN=0;S.view='all';const p=await kvGet('Aprev');if(!p)return;await kvSet('Aprev',null);const info=await inspectA(p.buf);S.A={...p,...info};S.A.stored=await kvSet('A',p);$('dlmsg').textContent='직전 상태로 되돌렸습니다.';$('result').innerHTML='';$('dl').innerHTML='';await showA()}
+  else if(b.id==='aDel'){
+    if(b.dataset.sure){await kvSet('A',null);await kvSet('Aprev',null);S.A=null;await showA()}
+    else{b.dataset.sure='1';b.textContent='한 번 더 누르면 지워집니다';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='보관본 지우기'}},4000)}
+  }
+});
+(async()=>{S.doneKeys=new Set((await kvGet('doneKeys'))||[]);const s=await kvGet('A');if(s&&s.buf){try{const info=await inspectA(s.buf);S.A={...s,...info,stored:true};await showA()}catch(e){}}})();
+
+async function loadB(list){
+  list=list.filter(f=>/\.(csv|xlsx|xls)$/i.test(f.name));if(!list.length)return;
+  $('msg').className='msg';$('msg').textContent='파일 읽는 중…';
+  S.B=[];const hdr=[];
+  for(const f of list){
+    try{const t=await readTable(f);S.B.push({name:f.name,...t});t.header.forEach(h=>{if(h&&!hdr.includes(h))hdr.push(h)})}
+    catch(e){S.B.push({name:f.name,err:String(e.message||e)})}
+  }
+  S.bHeader=hdr;
+  $('listB').innerHTML=S.B.map(f=>`<li><span>${esc(f.name)}</span><span>${f.err?'읽기 실패':f.rows.length.toLocaleString()+'행'}</span></li>`).join('');
+  const okA=fillSelect($('addrCol'),'도로명주소'),okT=fillSelect($('typeCol'),'점검구분');
+  buildGu();buildTypes();
+  const bad=S.B.filter(f=>f.err).length;
+  const warn=[bad?`${bad}개 파일을 읽지 못했습니다.`:'',okA?'':'‘도로명 주소’ 열을 찾지 못했습니다.',okT?'':'‘점검구분’ 열을 찾지 못했습니다.'].filter(Boolean).join(' ');
+  $('msg').className=warn?'msg err':'msg';$('msg').textContent=warn;
+  ready();
+}
+
+async function run(){
+  await flushDone();
+  const btn=$('run');btn.disabled=true;$('dl').innerHTML='';$('dlmsg').textContent='';
+  $('msg').className='msg';$('msg').textContent='비교 중…';
+  try{
+    // 추가 파일 합치기 + 중복 제거
+    const all=allB();
+    const dropped=new Set(S.bHeader.filter(h=>DEF_DROP.includes(key(h))));
+    const H=S.bHeader.filter(h=>!dropped.has(h)),seen=new Set(),uniq=[];
+    for(const o of all){const k=JSON.stringify(H.map(h=>norm(o[h])));if(!seen.has(k)){seen.add(k);uniq.push(o)}}
+    // 필터
+    let rows=uniq,fdesc='';
+    if($('useF').checked){
+      const ac=$('addrCol').value,tc=$('typeCol').value,g=$('guSel').value;
+      const ts=new Set([...$('types').querySelectorAll('input:checked')].map(c=>c.value));
+      if(!ts.size)throw new Error('점검구분을 하나 이상 선택해 주세요.');
+      if(g)rows=rows.filter(o=>guOf(o[ac])===g);
+      rows=rows.filter(o=>ts.has(String(o[tc]??'').trim()));
+      fdesc=`${g||'전체 구'} · ${[...ts].map(v=>v||'(빈칸)').join(', ')}`;
+    }
+    // A 읽기
+    const wb=new ExcelJS.Workbook();await wb.xlsx.load(S.A.buf.slice(0));
+    const ws=wb.worksheets[0];
+    const ah=[];ws.getRow(1).eachCell({includeEmpty:true},(c,i)=>ah[i-1]=cellStr(c.value).trim());
+    for(let i=0;i<ah.length;i++)if(ah[i]==null)ah[i]='';
+    if(!ah.some(Boolean))throw new Error('A 파일 첫 줄에 열 제목이 없습니다.');
+    // 열 이름 맞추기 (띄어쓰기 차이는 같은 열로 봄)
+    const bmap={};H.forEach(h=>{if(!(key(h)in bmap))bmap[key(h)]=h});
+    const shared=ah.map((h,i)=>[i,h&&bmap[key(h)]]).filter(([,b])=>b);
+    if(!shared.length)throw new Error('A와 추가 파일에 같은 이름의 열이 하나도 없습니다.');
+    const ex=new Set();let aRows=0;
+    ws.eachRow((row,rn)=>{if(rn===1)return;aRows++;ex.add(JSON.stringify(shared.map(([i])=>norm(cellStr(row.getCell(i+1).value)))))});
+    const add=[];let dup=0;
+    for(const o of rows){const k=JSON.stringify(shared.map(([,b])=>norm(o[b])));if(ex.has(k)){dup++;continue}ex.add(k);add.push(o)}
+    const lastRow=ws.actualRowCount;
+    for(const o of add){
+      const vals=ah.map(h=>{const b=h&&bmap[key(h)];return b?toVal(o[b]):null});
+      const nr=ws.addRow(vals,lastRow>1?'i':undefined);nr.eachCell({includeEmpty:true},c=>{if(isDone(c))c.fill=NO_FILL});
+    }
+    S.res={wb,name:S.A.name,add,ah,shared,bmap};
+    const missA=ah.filter(h=>h&&!bmap[key(h)]);
+    // 추가된 결과를 새 기존 파일(A)로 자동 보관
+    S.newN=add.length;if(!add.length)renderA();
+    if(add.length){const nb=await wb.xlsx.writeBuffer();await setA(S.A.name,nb instanceof ArrayBuffer?nb:nb.buffer.slice(nb.byteOffset,nb.byteOffset+nb.byteLength),`· ${add.length.toLocaleString()}행 자동 추가`,true)}
+
+    const steps=[['추가 파일 전체 행',all.length],['중복 제거 후',uniq.length]];
+    if(fdesc)steps.push(['필터 후',rows.length]);
+    steps.push(['A에 이미 있음',dup],['A에 새로 추가',add.length]);
+    const max=Math.max(1,all.length),last=steps.length-1;
+    const ph=ah.map((h,i)=>[h,bmap[key(h)]]).filter(([h])=>h);
+    $('result').innerHTML=`<p class="hint" style="margin:0 0 12px">기존 A: ${aRows.toLocaleString()}행 → ${add.length?`<b>${(aRows+add.length).toLocaleString()}행으로 갱신됨</b>`:'변동 없음'}</p>
+      <div class="funnel">${steps.map((s,i)=>`<div class="fr${i===last?' new':''}"><span>${s[0]}</span><div class="t"><div class="b" style="width:${(s[1]/max*100).toFixed(1)}%"></div></div><span class="v">${s[1].toLocaleString()}</span></div>`).join('')}</div>
+      ${fdesc?`<p class="hint">필터: ${esc(fdesc)}</p>`:''}
+      ${missA.length?`<p class="hint">추가 파일에 없는 A의 열(${esc(missA.join(', '))})은 빈칸으로 들어갑니다.</p>`:''}
+`;
+    $('dl').innerHTML=add.length?`<button type="button" data-k="a">갱신된 ${esc(S.A.name)} 받기</button><button type="button" data-k="only">추가된 행만 받기</button>`:'';
+    $('msg').textContent=!add.length?'추가할 새 행이 없습니다.':S.A.stored===false?`${add.length}행을 추가했지만 이 브라우저에 보관하지 못했습니다. 꼭 파일로 받아 두세요.`:`${add.length}행을 기존 파일에 추가했습니다. 다음부터는 이 파일이 기준이 됩니다.`;
+    if(S.A.stored===false)$('msg').className='msg err';
+  }catch(e){$('msg').className='msg err';$('msg').textContent='오류: '+(e.message||e)}
+  btn.disabled=false;
+}
+
+let dlApi;
+async function save(name,wb){
+  const buf=await wb.xlsx.writeBuffer();
+  const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  if(window.claude&&window.claude.use){
+    if(dlApi===undefined)dlApi=await window.claude.use('downloads');
+    if(!dlApi){$('dlmsg').textContent='이 화면에서는 저장할 수 없습니다. claude.ai에서 페이지를 열어 주세요.';return}
+    try{await dlApi.save({filename:name,data:blob});$('dlmsg').textContent=`${name} 저장됨`}
+    catch(e){$('dlmsg').textContent=e&&e.code==='declined'?'저장을 취소했습니다.':'저장하지 못했습니다: '+((e&&e.message)||e)}
+  }else{
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  }
+}
+function onlyBook(){
+  const {ah,add,bmap}=S.res;const hdr=ah.filter(Boolean);
+  const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet('Sheet1');ws.addRow(hdr);
+  const rows=add.map(o=>hdr.map(h=>{const b=bmap[key(h)];return b?o[b]:''}));
+  rows.forEach(r=>ws.addRow(r.map(toVal)));
+  hdr.forEach((h,i)=>{let m=h.length;rows.forEach(r=>{const l=String(r[i]??'').length;if(l>m)m=l});ws.getColumn(i+1).width=Math.min((m+2)*1.8,90)});
+  return wb;
+}
+
+$('dl').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-k]');if(!b||!S.res)return;b.disabled=true;
+  try{
+    if(b.dataset.k==='a'){await flushDone();const wb=new ExcelJS.Workbook();await wb.xlsx.load(S.A.buf.slice(0));await save(S.A.name,wb)}
+    else await save(S.res.name.replace(/\.xlsx$/i,'')+'_추가분.xlsx',onlyBook());
+  }catch(err){$('dlmsg').textContent='파일 생성 오류: '+(err.message||err)}
+  b.disabled=false;
+});
+$('useF').addEventListener('change',()=>{$('fbox').hidden=!$('useF').checked});
+$('addrCol').addEventListener('change',buildGu);
+$('typeCol').addEventListener('change',buildTypes);
+$('tAll').addEventListener('click',()=>$('types').querySelectorAll('input').forEach(c=>c.checked=true));
+$('tNone').addEventListener('click',()=>$('types').querySelectorAll('input').forEach(c=>c.checked=false));
+setDrop($('dropA'),$('inA'),loadA);
+setDrop($('dropB'),$('inB'),loadB);
+$('run').addEventListener('click',run);
+}
+</script>
+</body>
+</html>
