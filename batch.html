@@ -125,7 +125,7 @@ td.no,th.no{color:var(--mute);text-align:right;font-family:"Space Grotesk",sans-
 <nav class="pages"><a href="./">자체점검</a><a href="batch.html" aria-current="page">배치</a><a href="calendar.html">달력</a><a href="form.html">양식</a><a href="postpone.html">연기</a></nav>
 <div class="band">
   <h1>점검인력 배치 확인</h1>
-  <p class="lead">이 홈페이지는 <b>점검인력이 배치되었는지 확인</b>하는 홈페이지입니다. ‘점검인력배치신고완료’ 파일은 한 번만 올리면 됩니다. 점검인력 배치신고 조회 파일을 넣고 ‘새 행 찾기’를 누르면 ‘점검인력배치신고완료’에 없는 건이 자동으로 붙고, 갱신된 파일이 다음번의 ‘점검인력배치신고완료’ 파일이 됩니다.</p>
+  <p class="lead">이 홈페이지는 <b>점검인력이 배치되었는지 확인</b>하는 홈페이지입니다. 점검인력 배치신고 조회 파일을 넣고 ‘새 행 찾기’를 누르세요. 처음에는 ‘점검인력배치신고완료’ 파일이 없어도 되고, 필터로 걸러낸 결과가 처음 ‘점검인력배치신고완료’ 파일이 됩니다. 그다음부터는 ‘점검인력배치신고완료’에 없는 건만 자동으로 붙고, 갱신된 파일이 다음번 기준이 됩니다.</p>
 
   <div class="grid">
     <div class="card">
@@ -150,7 +150,7 @@ td.no,th.no{color:var(--mute);text-align:right;font-family:"Space Grotesk",sans-
         </div>
       </div>
       <button class="acc" id="run" disabled>새 행 찾기</button>
-      <div class="msg" id="msg">점검인력배치신고완료 파일과 추가 파일을 모두 넣어 주세요.</div>
+      <div class="msg" id="msg">추가 파일을 넣어 주세요. (점검인력배치신고완료 파일이 아직 없으면, 걸러낸 결과가 처음 파일이 됩니다.)</div>
     </div>
 
     <div class="card">
@@ -229,9 +229,9 @@ function buildTypes(){
   $('types').innerHTML=list.length?list.map(([v,n])=>`<label><input type="checkbox" value="${esc(v)}" ${/작동|최초/.test(v)?'checked':''}>${esc(v||'(빈칸)')} <small>${n.toLocaleString()}</small></label>`).join(''):'<span class="hint">값이 없습니다.</span>';
 }
 function ready(){
-  const ok=S.A&&S.B.some(f=>f.rows&&f.rows.length);
+  const ok=S.B.some(f=>f.rows&&f.rows.length);
   $('run').disabled=!ok;
-  if(!ok){$('msg').className='msg';$('msg').textContent=!S.A?'아래쪽 ‘점검인력배치신고완료 올리기’로 점검인력배치신고완료 파일을 먼저 올려 주세요.':'추가 파일을 넣어 주세요.'}
+  if(!ok){$('msg').className='msg';$('msg').textContent='추가 파일을 넣어 주세요. (점검인력배치신고완료 파일이 아직 없으면, 걸러낸 결과가 처음 점검인력배치신고완료 파일이 됩니다.)'}
   else if(!$('msg').classList.contains('err'))$('msg').textContent='';
 }
 
@@ -402,6 +402,26 @@ async function run(){
       if(g)rows=rows.filter(o=>guOf(o[ac])===g);
       rows=rows.filter(o=>ts.has(String(o[tc]??'').trim()));
       fdesc=`${g||'전체 구'} · ${[...ts].map(v=>v||'(빈칸)').join(', ')}`;
+    }
+    // 점검인력배치신고완료 파일이 아직 없으면: 걸러낸 결과로 처음 파일을 만듭니다.
+    if(!S.A){
+      if(!rows.length)throw new Error('조건에 맞는 행이 없습니다. 필터를 확인해 주세요.');
+      const wb0=new ExcelJS.Workbook(),ws0=wb0.addWorksheet('Sheet1');ws0.addRow(H);
+      rows.forEach(o=>ws0.addRow(H.map(h=>toVal(o[h]))));
+      H.forEach((h,i)=>{let m=h.length;rows.forEach(o=>{const l=String(o[h]??'').length;if(l>m)m=l});ws0.getColumn(i+1).width=Math.min((m+2)*1.8,90)});
+      const nb0=await wb0.xlsx.writeBuffer();
+      S.newN=0;S.view='all';
+      await setA('점검인력배치신고완료.xlsx',nb0 instanceof ArrayBuffer?nb0:nb0.buffer.slice(nb0.byteOffset,nb0.byteOffset+nb0.byteLength),'· 조회 파일을 걸러서 처음 만듦',false);
+      S.res={wb:wb0,name:S.A.name,add:[],ah:H,shared:[],bmap:{}};
+      const st0=[['추가 파일 전체 행',all.length],['중복 제거 후',uniq.length]];if(fdesc)st0.push(['필터 후',rows.length]);st0.push(['점검인력배치신고완료 첫 파일로 저장',rows.length]);
+      const mx=Math.max(1,all.length),l0=st0.length-1;
+      $('result').innerHTML=`<p class="hint" style="margin:0 0 12px">점검인력배치신고완료 파일이 없어서 <b>걸러낸 ${rows.length.toLocaleString()}행으로 처음 파일을 만들었습니다.</b></p>
+        <div class="funnel">${st0.map((x,i)=>`<div class="fr${i===l0?' new':''}"><span>${x[0]}</span><div class="t"><div class="b" style="width:${(x[1]/mx*100).toFixed(1)}%"></div></div><span class="v">${x[1].toLocaleString()}</span></div>`).join('')}</div>
+        ${fdesc?`<p class="hint">필터: ${esc(fdesc)}</p>`:''}`;
+      $('dl').innerHTML=`<button type="button" data-k="a">${esc(S.A.name)} 받기</button>`;
+      $('msg').className='msg';$('msg').textContent=S.A.stored===false?`처음 파일을 만들었지만 이 브라우저에 보관하지 못했습니다. 꼭 파일로 받아 두세요.`:`${rows.length.toLocaleString()}행으로 점검인력배치신고완료를 처음 만들었습니다. 다음부터는 이 파일이 기준이 됩니다.`;
+      if(S.A.stored===false)$('msg').className='msg err';
+      btn.disabled=false;return;
     }
     // A 읽기
     const wb=new ExcelJS.Workbook();await wb.xlsx.load(S.A.buf.slice(0));
