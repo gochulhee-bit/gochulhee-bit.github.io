@@ -1,0 +1,11 @@
+# Cloudflare Pages(jachae.pages.dev) 전용: 자체점검·배치 외 페이지는 첫 화면으로 보냅니다. (GitHub Pages는 이 파일을 쓰지 않습니다)
+/calendar.html / 302
+/calendar / 302
+/form.html / 302
+/form / 302
+/postpone.html / 302
+/postpone / 302
+/memo.html / 302
+/memo / 302
+/viewer.html / 302
+/viewer / 302
