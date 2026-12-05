@@ -13,9 +13,10 @@ chrome.runtime.onConnect.addListener(port => {
     if (active) { port.postMessage({ type: "error", message: "이미 가져오는 중입니다. 잠시 뒤 다시 눌러 주세요." }); return; }
     active = port;
     let tabId = null, keep = false;
+    const origin = port.sender && port.sender.tab ? port.sender.tab : null;
     try {
       port.postMessage({ type: "progress", text: "협회 시스템을 여는 중…" });
-      const tab = await chrome.tabs.create({ url: FP, active: false });
+      const tab = await chrome.tabs.create({ url: FP, active: true })   // 숨은 탭에서는 목록이 다 그려지지 않아 앞에서 실행;
       tabId = tab.id;
       let cur = null;
       for (let k = 0; k < 100; k++) {
@@ -38,7 +39,10 @@ chrome.runtime.onConnect.addListener(port => {
       try { port.postMessage({ type: "error", message: String((e && e.message) || e) }); } catch (x) {}
     } finally {
       active = null;
-      if (tabId !== null && !keep) chrome.tabs.remove(tabId).catch(() => {});
+      if (tabId !== null && !keep) {
+        chrome.tabs.remove(tabId).catch(() => {});
+        if (origin) chrome.tabs.update(origin.id, { active: true }).catch(() => {});   // 원래 보던 탭으로 돌아감
+      }
     }
   });
   port.onDisconnect.addListener(() => { if (active === port) active = null; });

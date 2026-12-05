@@ -42,14 +42,16 @@
     const cellsOf = row => [...row.querySelectorAll(".slick-cell")].map(c => c.innerText.trim());
     const all = new Map();
     const harvest = () => document.querySelectorAll(".slick-row").forEach(r => { const c = cellsOf(r); if (/^\d{8}-\d\d$/.test(c[0])) all.set(c.join("|"), c); });
-    vp.scrollTop = 0; await sleep(300);
-    for (let k = 0; k < 400; k++) {
-      harvest();
-      if (vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 2) break;
-      vp.scrollTop += Math.max(60, vp.clientHeight - 40); await sleep(150);
+    for (let pass = 0; pass < 4 && all.size < total; pass++) {   // 화면에 보이는 줄만 그려지므로 천천히 여러 번 훑음
+      vp.scrollTop = 0; await sleep(500);
+      for (let k = 0; k < 400; k++) {
+        harvest();
+        if (vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 2) break;
+        vp.scrollTop += Math.max(40, Math.floor(vp.clientHeight / 2)); await sleep(250);
+      }
+      await sleep(400); harvest();
     }
-    harvest();
-    if (all.size !== total) throw new Error("조회 " + total + "건 중 " + all.size + "건만 읽혔습니다. 다시 눌러 주세요.");
+    if (all.size !== total) throw new Error("조회 " + total + "건 중 " + all.size + "건만 읽혔습니다. 협회 탭에서 페이지당 목록이 500인지 확인하고 다시 눌러 주세요.");
     const reports = [...all.values()].filter(c => days.includes(c[2]));
     const parse = () => {
       const t = document.body.innerText, a = t.indexOf("점검\n구분\n"), b = t.indexOf("※ 해당 대상물명을 클릭");
@@ -66,7 +68,7 @@
       vp.scrollTop = 0; await sleep(120);
       for (let k = 0; k < 400 && !row; k++) {
         row = [...document.querySelectorAll(".slick-row")].find(r => cellsOf(r).join("|") === rep.join("|"));
-        if (!row) { vp.scrollTop += Math.max(60, vp.clientHeight - 40); await sleep(120); }
+        if (!row) { vp.scrollTop += Math.max(40, Math.floor(vp.clientHeight / 2)); await sleep(200); }
       }
       if (!row) throw new Error(rep[0] + " 행을 찾지 못했습니다.");
       row.querySelector(".slick-cell").click();
