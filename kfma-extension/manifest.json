@@ -1,21 +1,48 @@
 {
   "manifest_version": 3,
   "name": "협회 제출대상 가져오기",
-  "version": "1.0.1",
-  "description": "자체점검 페이지의 '협회 제출대상 가져오기' 버튼을 누르면 협회 관리업종합정보시스템에서 배치신고 조회 결과를 읽어 옵니다. 조회만 하며 자료를 바꾸지 않습니다.",
-  "permissions": ["tabs"],
-  "host_permissions": ["https://fpsm.kfma.kr/*", "https://www.kfma.kr/*"],
-  "background": { "service_worker": "background.js" },
+  "version": "1.0.2",
+  "description": "자체점검 페이지의 버튼으로 협회 배치신고 조회 결과(제출 대상)를 가져옵니다. 조회만 하며 자료를 바꾸지 않습니다.",
+  "host_permissions": [
+    "https://fpsm.kfma.kr/*",
+    "https://www.kfma.kr/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
-      "matches": ["https://gochulhee-bit.github.io/*", "https://jachae.pages.dev/*"],
-      "js": ["page.js"],
+      "matches": [
+        "https://gochulhee-bit.github.io/*",
+        "https://jachae.pages.dev/*"
+      ],
+      "js": [
+        "page.js"
+      ],
       "run_at": "document_start"
     },
     {
-      "matches": ["https://fpsm.kfma.kr/*"],
-      "js": ["kfma.js"],
+      "matches": [
+        "https://fpsm.kfma.kr/*"
+      ],
+      "js": [
+        "kfma.js"
+      ],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "협회 제출대상 가져오기",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  }
 }
