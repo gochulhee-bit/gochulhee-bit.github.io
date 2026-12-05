@@ -269,14 +269,7 @@ function render(s) {
 }
 const input = $("base");
 const inRange = s => s >= input.min && s <= input.max;
-const BASE_KEY = "selfcheck.base.v1";   // 같은 날 새로고침하면 고른 기준 날짜를 유지 (다음 날은 오늘로 시작)
-let savedBase = null;
-try { savedBase = JSON.parse(localStorage.getItem(BASE_KEY) || "null"); } catch {}
-input.value = savedBase && savedBase.on === kst().slice(0, 10) && inRange(savedBase.date) ? savedBase.date
-  : inRange(today) ? today : input.max;
-document.addEventListener("datechange", () => {
-  try { localStorage.setItem(BASE_KEY, JSON.stringify({ date: current.date, on: kst().slice(0, 10) })); } catch {}
-});
+input.value = inRange(today) ? today : input.max;
 input.addEventListener("click", () => { try { input.showPicker(); } catch {} });
 input.addEventListener("change", () => {
   if (inRange(input.value)) render(input.value);
