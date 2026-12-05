@@ -63,6 +63,9 @@ button:hover,button:focus-visible{border-color:var(--accent);color:var(--accent)
 .query b{font-size:15px;font-variant-numeric:tabular-nums}
 .query ol{margin:8px 0 0;padding-left:20px}
 .query a{color:var(--link,#0b62a8)}
+.auto{margin-bottom:10px;border-color:var(--accent)}
+.auto .bm{display:inline-block;background:var(--accent);color:#fff;border-radius:8px;padding:2px 10px;text-decoration:none;font-weight:700;cursor:grab}
+.auto button{margin-top:2px}
 #copy{margin-left:8px;padding-block:1px}
 
 .layout>*{min-width:0}
@@ -116,6 +119,7 @@ main{padding-bottom:76px}
 @media (min-width:1100px){.side hr{margin:9px 0 7px}.side h2{margin:0 0 6px;font-size:20px}.side p{margin-block:5px}.side .due{padding-block:5px}.side details{margin-block:4px}}
 /* 왼쪽 아래 페이지 버튼: 세 페이지 모두 같은 크기 */
 body nav a[href]{padding:2px 14px;font-size:14px;line-height:22px}
+@media (min-width:1100px){.query.auto ol{display:block}}
 </style>
 
 <main>
@@ -149,7 +153,17 @@ body nav a[href]{padding:2px 14px;font-size:14px;line-height:22px}
   </div>
   <section class="finder">
   <h2>📂 엑셀로 제출 대상 찾기</h2>
-  <div class="query">
+  <div class="query auto">
+    <div><b>⚡ 협회 시스템에서 자동으로 가져오기</b></div>
+    <ol>
+      <li>이 버튼을 북마크 바로 끌어다 놓기(처음 한 번만): <a class="bm" id="bm" href="#" draggable="true">협회 제출대상 가져오기</a> <button type="button" id="bmcopy">코드 복사</button></li>
+      <li><button type="button" id="cfgcopy">조회 정보 복사</button> 를 누르기</li>
+      <li>협회 로그인 → 관리업종합정보시스템 → 소방서확인업무 → 점검인력 배치신고 조회 화면에서 북마크 클릭</li>
+      <li>끝나면 화면에 나오는 <b>자체점검으로 보내기</b> 링크 클릭</li>
+    </ol>
+    <p class="small" id="bmmsg" role="status">신청일자·페이지당 500·배치종료일 확인·대상물 리스트 펼치기를 자동으로 하고, 결과는 아래 표에 들어옵니다. 조회만 하며 협회 시스템의 자료는 바꾸지 않습니다.</p>
+  </div>
+  <details class="query"><summary>엑셀 파일로 직접 하기</summary>
     <div>신청일자 조회기간: <b id="period"></b><button type="button" id="copy">복사</button></div>
     <ol>
       <li><a href="https://www.kfma.kr/" target="_blank" rel="noopener noreferrer">한국소방시설관리협회</a> 접속 후 로그인</li>
@@ -159,7 +173,7 @@ body nav a[href]{padding:2px 14px;font-size:14px;line-height:22px}
       <li>페이지당 목록을 5에서 500으로 변경</li>
       <li>엑셀 다운로드 후 아래에서 파일 선택</li>
     </ol>
-  </div>
+  </details>
   <div class="controls">
   <div>
   <label class="label" for="file">점검 목록 파일 (.csv 또는 .xlsx, 최대 3개)</label>
@@ -177,7 +191,7 @@ body nav a[href]{padding:2px 14px;font-size:14px;line-height:22px}
   <p id="found" role="status">파일을 선택하면 제출 대상이 표시됩니다.</p>
   <p class="small" id="xnote"></p>
   <div class="table" id="xtable" hidden><table>
-    <thead><tr><th>접수</th><th>점검종료일</th><th>점검구분</th><th>대상물명</th><th>도로명 주소</th><th>업체명</th><th>업체 연락처</th></tr></thead>
+    <thead><tr><th>접수</th><th>점검종료일</th><th>점검구분</th><th>주용도</th><th>대상물명</th><th>주소</th><th>업체명</th><th>업체 연락처</th></tr></thead>
     <tbody id="xrows"></tbody>
   </table></div>
   <button type="button" id="xsave" hidden>📥 제출 대상 CSV 다운로드</button>
@@ -444,6 +458,7 @@ const MAX_FILES = 3, STORE = "selfcheck.files.v1";
 let files = [], records = null, matches = [];
 const kindOf = k => ["최초", "종합", "작동"].find(x => k.includes(x)) || "";
 const fields = r => [r.end, r.kind, r.name, r.address, r.company, r.phone];
+const shown = r => [r.end, r.kind, r.use || "", r.name, r.address, r.company, r.phone];
 const RECEIVED = "selfcheck.received.v1";
 let received = new Set();
 try { received = new Set(JSON.parse(localStorage.getItem(RECEIVED) || "[]")); } catch {}
@@ -486,7 +501,7 @@ function renderList() {
   const nth = new Map();             // 내용이 똑같은 행도 따로 표시
   $("xrows").replaceChildren(...matches.map(r => {
     const tr = document.createElement("tr");
-    fields(r).forEach(v => tr.insertCell().textContent = v);
+    shown(r).forEach(v => tr.insertCell().textContent = v);
     const id = JSON.stringify([r.end, r.kind, r.name, r.address, r.company, r.phone]);
     nth.set(id, (nth.get(id) || 0) + 1);
     receiveCell(tr, `${id}#${nth.get(id)}`);
@@ -588,7 +603,7 @@ $("gu").addEventListener("change", () => saveFilter("gu"));
 $("xsave").onclick = () => {
   const cell = v => `"${(/^[=+\-@\t\r]/.test(v) ? "'" + v : v).replaceAll('"', '""')}"`;
   save(`due_${current.date}.csv`, "\ufeff" +
-    [["점검종료일","점검구분","대상물명","도로명 주소","업체명","업체 연락처"], ...matches.map(fields)]
+    [["점검종료일","점검구분","주용도","대상물명","주소","업체명","업체 연락처"], ...matches.map(shown)]
       .map(r => r.map(cell).join(",")).join("\r\n"));
 };
 document.addEventListener("datechange", renderList);
@@ -607,5 +622,142 @@ $("copy").onclick = async () => {
 document.addEventListener("datechange", renderPeriod);
 renderPeriod();
 restore();
+
+// ---- 협회 시스템 자동 가져오기: 북마크릿(협회 화면에서 실행) + 결과 받기 ----
+// 이 함수는 협회 시스템(fpsm.kfma.kr) 화면에서 실행됩니다. 이 페이지의 변수는 쓸 수 없습니다.
+async function kfmaBookmark() {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  if (!/(^|\.)kfma\.kr$/.test(location.hostname)) { alert("협회 시스템의 '점검인력 배치신고 조회' 화면에서 눌러 주세요."); return; }
+  let cfg = "";
+  try { cfg = await navigator.clipboard.readText(); } catch (e) {}
+  if (!/^KFMA\|/.test(cfg.trim())) cfg = prompt("자체점검 페이지의 [조회 정보 복사]를 누른 뒤 여기에 붙여넣으세요.", "") || "";
+  const p = cfg.trim().split("|");
+  if (p[0] !== "KFMA" || p.length < 5) { alert("조회 정보가 없습니다. 자체점검 페이지에서 [조회 정보 복사]를 먼저 눌러 주세요."); return; }
+  const from = p[1], to = p[2], days = p[3].split(","), back = p[4];
+  const ins = [...document.querySelectorAll("input")].filter(i => /^\d{4}\.\d{2}\.\d{2}$/.test(i.value) && !i.disabled && i.offsetParent);
+  const vp = document.querySelector(".slick-viewport");
+  const btn = [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "검색" && b.offsetParent);
+  if (ins.length < 2 || !vp || !btn) { alert("'점검인력 배치신고 조회' 화면이 아닙니다."); return; }
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;z-index:2147483647;top:12px;right:12px;width:340px;max-height:80vh;overflow:auto;background:#fff;color:#222;border:2px solid #ff4b4b;border-radius:10px;padding:12px 14px;font:14px/1.5 sans-serif;box-shadow:0 4px 20px #0005";
+  document.body.append(box);
+  const say = t => { box.textContent = t; };
+  try {
+    say("조회 중… (신청일자 " + from + " ~ " + to + ")");
+    const set = (el, v) => { el.value = v; ["input", "change"].forEach(t => el.dispatchEvent(new Event(t, { bubbles: true }))); };
+    set(ins[0], from); set(ins[1], to);
+    const sel = [...document.querySelectorAll("select")].find(s => [...s.options].some(o => o.value === "500" || o.text.trim() === "500"));
+    if (sel) { sel.value = [...sel.options].find(o => o.value === "500" || o.text.trim() === "500").value; sel.dispatchEvent(new Event("change", { bubbles: true })); }
+    btn.click();
+    await sleep(2500);
+    let total = -1, last = "", same = 0;
+    for (let k = 0; k < 60; k++) {                       // 조회건수와 목록이 3번 연속 같을 때까지 기다림
+      const m = document.body.innerText.match(/조회건수\s*:\s*(\d+)\s*건/);
+      const now = m ? m[1] + "/" + document.querySelectorAll(".slick-row").length : "";
+      same = now && now === last ? same + 1 : 0; last = now;
+      if (m && same >= 2 && (+m[1] === 0 || document.querySelectorAll(".slick-row").length)) { total = +m[1]; break; }
+      await sleep(400);
+    }
+    if (total < 0) throw new Error("조회 결과를 읽지 못했습니다.");
+    const cellsOf = row => [...row.querySelectorAll(".slick-cell")].map(c => c.innerText.trim());
+    const all = new Map();
+    const harvest = () => document.querySelectorAll(".slick-row").forEach(r => { const c = cellsOf(r); if (/^\d{8}-\d\d$/.test(c[0])) all.set(c.join("|"), c); });
+    vp.scrollTop = 0; await sleep(300);
+    for (let k = 0; k < 200; k++) {
+      harvest();
+      if (vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 2) break;
+      vp.scrollTop += Math.max(60, vp.clientHeight - 40); await sleep(150);
+    }
+    harvest();
+    const dayList = days.map(d => d.replace(/\.$/, ""));
+    const reports = [...all.values()].filter(c => dayList.includes(c[2]));
+    const parse = () => {
+      const t = document.body.innerText, a = t.indexOf("점검\n구분\n"), b = t.indexOf("※ 해당 대상물명을 클릭");
+      if (a < 0 || b < a) return [];
+      const L = t.slice(a + 6, b).split("\n").map(x => x.trim()).filter(Boolean), o = [];
+      for (let i = 0; i + 9 < L.length; i += 10) o.push(L.slice(i, i + 10));
+      return o;
+    };
+    const records = []; let prev = "";
+    for (let n = 0; n < reports.length; n++) {
+      const rep = reports[n];
+      say("대상물 확인 중… " + (n + 1) + " / " + reports.length + " (" + rep[4] + ")");
+      let row = null;
+      vp.scrollTop = 0; await sleep(120);
+      for (let k = 0; k < 200 && !row; k++) {
+        row = [...document.querySelectorAll(".slick-row")].find(r => cellsOf(r).join("|") === rep.join("|"));
+        if (!row) { vp.scrollTop += Math.max(60, vp.clientHeight - 40); await sleep(120); }
+      }
+      if (!row) throw new Error(rep[0] + " 행을 찾지 못했습니다.");
+      row.querySelector(".slick-cell").click();
+      let items = [];
+      for (let k = 0; k < 25; k++) { await sleep(150); items = parse(); if (items.length && JSON.stringify(items) !== prev) break; }
+      if (!items.length) throw new Error(rep[0] + " 대상물 목록을 읽지 못했습니다.");
+      prev = JSON.stringify(items);
+      const want = (rep[4].match(/외\s*(\d+)\s*건/) || [])[1];
+      if (want && items.length !== +want + 1) throw new Error(rep[0] + ": '" + rep[4] + "'인데 대상물 " + items.length + "개만 읽혔습니다.");
+      items.forEach(x => records.push({ end: rep[2].replace(/\./g, "-"), serial: rep[0], company: rep[6], name: x[0], address: x[1], use: x[2], kind: x[9] }));
+    }
+    const payload = { v: 1, period: from + " ~ " + to, days: dayList, reports: reports.length, records };
+    const json = JSON.stringify(payload);
+    const link = back + "#kfma=" + encodeURIComponent(btoa(unescape(encodeURIComponent(json))));
+    box.textContent = "";
+    const h = document.createElement("div");
+    h.style.cssText = "font-weight:700;margin-bottom:6px";
+    h.textContent = "완료: 보고서 " + reports.length + "건, 대상물 " + records.length + "개 (조회 " + total + "건 중 배치종료 " + dayList.join(", ") + ")";
+    const a = document.createElement("a");
+    a.href = link; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = "자체점검으로 보내기 ▶";
+    a.style.cssText = "display:block;background:#ff4b4b;color:#fff;text-align:center;padding:10px;border-radius:8px;text-decoration:none;font-weight:700";
+    const x = document.createElement("button");
+    x.textContent = "닫기"; x.style.cssText = "margin-top:8px"; x.onclick = () => box.remove();
+    box.append(h, a, x);
+  } catch (e) {
+    box.textContent = "";
+    const m = document.createElement("div");
+    m.textContent = "중단: " + (e && e.message || e);
+    const x = document.createElement("button");
+    x.textContent = "닫기"; x.style.cssText = "margin-top:8px"; x.onclick = () => box.remove();
+    box.append(m, x);
+  }
+}
+const bmCode = "javascript:(" + encodeURIComponent(String(kfmaBookmark)) + ")()";
+$("bm").href = bmCode;
+$("bm").addEventListener("click", e => { e.preventDefault(); $("bmmsg").textContent = "클릭이 아니라 북마크 바(즐겨찾기 줄)로 끌어다 놓으세요. 북마크 바가 안 보이면 Ctrl+Shift+B."; });
+$("bmcopy").onclick = async () => {
+  try { await navigator.clipboard.writeText(decodeURIComponent(bmCode)); $("bmcopy").textContent = "복사됨"; $("bmmsg").textContent = "새 북마크를 만들고 주소(URL) 칸에 붙여넣으세요."; }
+  catch { $("bmmsg").textContent = "복사하지 못했습니다. 버튼을 북마크 바로 끌어다 놓으세요."; }
+};
+$("cfgcopy").onclick = async () => {
+  const info = dueToday(current.date);
+  if (!info) { $("bmmsg").textContent = "제출 대상이 없는 날입니다."; return; }
+  const dots = d => iso(d).replaceAll("-", ".");
+  const text = ["KFMA", dots(add(info.dates[0], -7)), dots(info.dates.at(-1)), info.dates.map(dots).join(","), location.origin + location.pathname].join("|");
+  try { await navigator.clipboard.writeText(text); $("cfgcopy").textContent = "복사됨"; $("bmmsg").textContent = `조회 정보를 복사했습니다: 신청일자 ${dots(add(info.dates[0], -7))} ~ ${dots(info.dates.at(-1))}, 배치종료 ${info.dates.map(withDay).join(", ")}`; }
+  catch { $("bmmsg").textContent = "복사하지 못했습니다. 북마크를 누르면 직접 붙여넣는 창이 나옵니다: " + text; }
+};
+document.addEventListener("datechange", () => { $("cfgcopy").textContent = "조회 정보 복사"; });
+function importKfma() {              // 협회에서 보낸 결과(#kfma=…)를 파일처럼 저장
+  const m = location.hash.match(/^#kfma=(.+)$/);
+  if (!m) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  try {
+    const data = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
+    if (!data || data.v !== 1 || !Array.isArray(data.records) || data.records.length > 3000) throw new Error("형식");
+    const str = v => String(v ?? "").slice(0, 300);
+    const list = data.records.map(r => ({
+      name: str(r.name), kind: str(r.kind), end: toDate(str(r.end), false), address: str(r.address),
+      gu: district(str(r.address)), company: str(r.company), phone: "", use: str(r.use)
+    })).filter(r => r.end);
+    const entry = { name: `협회 조회 ${str(data.period)}`, added: kst().slice(5, 16).replace("T", " "), records: list };
+    const same = files.findIndex(f => f.name === entry.name);
+    if (same >= 0) files[same] = entry;
+    else { if (files.length >= MAX_FILES) files.shift(); files.push(entry); }
+    const saved = persist();
+    showFiles();
+    $("filemsg").textContent = `협회에서 가져온 대상물 ${list.length}개를 넣었습니다.` + (saved ? "" : " (브라우저에 저장하지 못해 새로고침하면 사라집니다)");
+  } catch { $("filemsg").textContent = "협회에서 보낸 자료를 읽지 못했습니다. 다시 시도해 주세요."; }
+}
+importKfma();
 </script>
 </body></html>
