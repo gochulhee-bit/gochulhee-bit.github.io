@@ -1,0 +1,92 @@
+// 협회 관리업종합정보시스템 화면에서 실행됩니다. 조회·읽기만 하며 자료를 바꾸거나 제출하지 않습니다.
+(() => {
+  if (window.__kfmaImporter) return;
+  window.__kfmaImporter = true;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const progress = text => { try { chrome.runtime.sendMessage({ type: "progress", text }).catch(() => {}); } catch (e) {} };
+
+  async function scrape({ from, to, days }) {
+    // 로그인 확인 (화면 위쪽에 "님이 로그인하셨습니다"가 보여야 함)
+    let logged = false;
+    for (let k = 0; k < 20 && !logged; k++) {
+      logged = /님이 로그인하셨습니다/.test(document.body.innerText);
+      if (!logged) await sleep(400);
+    }
+    if (!logged) return { status: "login" };
+    let ins = [], vp = null, btn = null;
+    for (let k = 0; k < 40; k++) {
+      ins = [...document.querySelectorAll("input")].filter(i => /^\d{4}\.\d{2}\.\d{2}$/.test(i.value) && !i.disabled && i.offsetParent);
+      vp = document.querySelector(".slick-viewport");
+      btn = [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "검색" && b.offsetParent);
+      if (ins.length >= 2 && vp && btn) break;
+      await sleep(400);
+    }
+    if (ins.length < 2 || !vp || !btn) throw new Error("'점검인력 배치신고 조회' 화면을 찾지 못했습니다.");
+    progress("조회 중… (신청일자 " + from + " ~ " + to + ")");
+    const set = (el, v) => { el.value = v; ["input", "change"].forEach(t => el.dispatchEvent(new Event(t, { bubbles: true }))); };
+    set(ins[0], from); set(ins[1], to);
+    const is500 = o => o.value === "500" || o.text.trim() === "500";
+    const sel = [...document.querySelectorAll("select")].find(s => [...s.options].some(is500));
+    if (sel) { sel.value = [...sel.options].find(is500).value; sel.dispatchEvent(new Event("change", { bubbles: true })); }
+    btn.click();
+    await sleep(2500);
+    let total = -1, last = "", same = 0;
+    for (let k = 0; k < 60; k++) {            // 조회건수와 목록이 3번 연속 같을 때까지 기다림
+      const m = document.body.innerText.match(/조회건수\s*:\s*(\d+)\s*건/);
+      const now = m ? m[1] + "/" + document.querySelectorAll(".slick-row").length : "";
+      same = now && now === last ? same + 1 : 0; last = now;
+      if (m && same >= 2 && (+m[1] === 0 || document.querySelectorAll(".slick-row").length)) { total = +m[1]; break; }
+      await sleep(400);
+    }
+    if (total < 0) throw new Error("조회 결과를 읽지 못했습니다.");
+    const cellsOf = row => [...row.querySelectorAll(".slick-cell")].map(c => c.innerText.trim());
+    const all = new Map();
+    const harvest = () => document.querySelectorAll(".slick-row").forEach(r => { const c = cellsOf(r); if (/^\d{8}-\d\d$/.test(c[0])) all.set(c.join("|"), c); });
+    vp.scrollTop = 0; await sleep(300);
+    for (let k = 0; k < 400; k++) {
+      harvest();
+      if (vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 2) break;
+      vp.scrollTop += Math.max(60, vp.clientHeight - 40); await sleep(150);
+    }
+    harvest();
+    if (all.size !== total) throw new Error("조회 " + total + "건 중 " + all.size + "건만 읽혔습니다. 다시 눌러 주세요.");
+    const reports = [...all.values()].filter(c => days.includes(c[2]));
+    const parse = () => {
+      const t = document.body.innerText, a = t.indexOf("점검\n구분\n"), b = t.indexOf("※ 해당 대상물명을 클릭");
+      if (a < 0 || b < a) return [];
+      const L = t.slice(a + 6, b).split("\n").map(x => x.trim()).filter(Boolean), o = [];
+      for (let i = 0; i + 9 < L.length; i += 10) o.push(L.slice(i, i + 10));
+      return o;
+    };
+    const records = []; let prev = "";
+    for (let n = 0; n < reports.length; n++) {
+      const rep = reports[n];
+      progress("대상물 확인 중… " + (n + 1) + " / " + reports.length + " (" + rep[4] + ")");
+      let row = null;
+      vp.scrollTop = 0; await sleep(120);
+      for (let k = 0; k < 400 && !row; k++) {
+        row = [...document.querySelectorAll(".slick-row")].find(r => cellsOf(r).join("|") === rep.join("|"));
+        if (!row) { vp.scrollTop += Math.max(60, vp.clientHeight - 40); await sleep(120); }
+      }
+      if (!row) throw new Error(rep[0] + " 행을 찾지 못했습니다.");
+      row.querySelector(".slick-cell").click();
+      let items = [];
+      for (let k = 0; k < 25; k++) { await sleep(150); items = parse(); if (items.length && JSON.stringify(items) !== prev) break; }
+      if (!items.length) throw new Error(rep[0] + " 대상물 목록을 읽지 못했습니다.");
+      prev = JSON.stringify(items);
+      const want = (rep[4].match(/외\s*(\d+)\s*건/) || [])[1];
+      if (want && items.length !== +want + 1) throw new Error(rep[0] + ": '" + rep[4] + "'인데 대상물 " + items.length + "개만 읽혔습니다.");
+      items.forEach(x => records.push({ end: rep[2].replace(/\./g, "-"), serial: rep[0], company: rep[6], name: x[0], address: x[1], use: x[2], kind: x[9] }));
+    }
+    return { status: "ok", payload: { v: 1, period: from + " ~ " + to, days, total, reports: reports.length, records } };
+  }
+
+  chrome.runtime.onMessage.addListener((msg, _sender, send) => {
+    if (!msg) return;
+    if (msg.cmd === "ping") { send(true); return; }
+    if (msg.cmd === "scrape") {
+      scrape(msg).then(send).catch(e => send({ status: "error", message: String((e && e.message) || e) }));
+      return true;
+    }
+  });
+})();
