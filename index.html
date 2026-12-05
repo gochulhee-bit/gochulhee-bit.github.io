@@ -64,6 +64,10 @@ button:hover,button:focus-visible{border-color:var(--accent);color:var(--accent)
 .query ol{margin:8px 0 0;padding-left:20px}
 .query a{color:var(--link,#0b62a8)}
 .auto{margin-bottom:10px;border-color:var(--accent)}
+.stepbox{border:2px solid var(--accent);border-radius:8px;padding:10px 15px 2px;margin-bottom:12px}
+.stepbox>b{font-size:15px}
+.how{margin:8px 0 6px;font-size:13.5px}
+.excel{margin-bottom:10px}
 .auto .go{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0 4px}
 .auto .go button{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700;padding-inline:16px}
 .auto .go button:disabled{opacity:.5;cursor:wait}
@@ -154,9 +158,16 @@ body nav a[href]{padding:2px 14px;font-size:14px;line-height:22px}
   <p class="small">※ 본 일정은 법정 공휴일 및 사용자 지정 휴일을 포함한 영업일 계산을 준용하였습니다.</p>
   </div>
   <section class="finder">
-  <h2>📂 엑셀로 제출 대상 찾기</h2>
+  <h2>📂 제출 대상 찾기</h2>
+  <div class="stepbox"><b>먼저 점검구분과 관할구를 선택하세요</b>
+    <div class="filters">
+      <label for="kind">점검구분<select id="kind"><option value="">선택하세요</option><option>작동</option><option value="종합,최초">종합,최초</option></select></label>
+      <label for="gu">관할구<select id="gu"><option value="">선택하세요</option></select></label>
+    </div>
+  </div>
+  <p class="how"><b>제출 대상을 확인하는 방법은 2가지입니다.</b> 둘 중 하나로 하세요.</p>
   <div class="query auto">
-    <div><b>⚡ 협회 시스템에서 가져오기</b></div>
+    <div><b>방법 1. 협회 시스템에서 가져오기</b></div>
     <div class="go"><button type="button" id="kfmaGo">협회 제출대상 가져오기</button><span id="kfmaMsg" role="status">협회(fpsm.kfma.kr)에 로그인된 상태에서 눌러 주세요.</span></div>
     <details id="extHelp"><summary>처음 한 번: 크롬 확장프로그램 설치</summary>
       <ol>
@@ -168,32 +179,27 @@ body nav a[href]{padding:2px 14px;font-size:14px;line-height:22px}
       <p class="small">조회만 하며 협회 자료를 바꾸거나 제출하지 않습니다. 협회 로그인 정보는 읽거나 저장하지 않습니다.</p>
     </details>
   </div>
-  <details class="query"><summary>엑셀 파일로 직접 하기</summary>
-    <div>신청일자 조회기간: <b id="period"></b><button type="button" id="copy">복사</button></div>
-    <ol>
-      <li><a href="https://www.kfma.kr/" target="_blank" rel="noopener noreferrer">한국소방시설관리협회</a> 접속 후 로그인</li>
-      <li><a href="https://fpsm.kfma.kr" target="_blank" rel="noopener noreferrer">관리업종합정보시스템</a> 이동</li>
-      <li>소방서확인업무 이동</li>
-      <li>신청일자에 위 조회기간 입력 후 조회</li>
-      <li>페이지당 목록을 5에서 500으로 변경</li>
-      <li>엑셀 다운로드 후 아래에서 파일 선택</li>
-    </ol>
-  </details>
-  <div class="controls">
-  <div>
-  <label class="label" for="file">점검 목록 파일 (.csv 또는 .xlsx, 최대 3개)</label>
-  <input class="upload" type="file" id="file" accept=".csv,.xlsx,.xlsm" multiple>
-  <ul id="files"></ul>
-  <button type="button" id="clear" hidden>모두 삭제</button>
-  <p class="small" id="filemsg" role="status"></p>
-  <p class="small">파일 내용은 이 브라우저에만 저장되며 서버로 전송하지 않습니다. 공용 PC에서는 사용 후 모두 삭제하세요.</p>
+  <div class="query excel">
+    <div><b>방법 2. 엑셀 파일로 직접 하기</b></div>
+    <details><summary>협회 시스템에서 엑셀 받는 방법</summary>
+      <div>신청일자 조회기간: <b id="period"></b><button type="button" id="copy">복사</button></div>
+      <ol>
+        <li><a href="https://www.kfma.kr/" target="_blank" rel="noopener noreferrer">한국소방시설관리협회</a> 접속 후 로그인</li>
+        <li><a href="https://fpsm.kfma.kr" target="_blank" rel="noopener noreferrer">관리업종합정보시스템</a> 이동</li>
+        <li>소방서확인업무 이동</li>
+        <li>신청일자에 위 조회기간 입력 후 조회</li>
+        <li>페이지당 목록을 5에서 500으로 변경</li>
+        <li>엑셀 다운로드 후 아래에서 파일 선택</li>
+      </ol>
+    </details>
+    <label class="label" for="file">점검 목록 파일 (.csv 또는 .xlsx, 최대 3개)</label>
+    <input class="upload" type="file" id="file" accept=".csv,.xlsx,.xlsm" multiple>
+    <ul id="files"></ul>
+    <button type="button" id="clear" hidden>모두 삭제</button>
+    <p class="small" id="filemsg" role="status"></p>
+    <p class="small">파일 내용은 이 브라우저에만 저장되며 서버로 전송하지 않습니다. 공용 PC에서는 사용 후 모두 삭제하세요.</p>
   </div>
-  <div class="filters">
-    <label for="kind">점검구분<select id="kind"><option value="">전체</option><option>작동</option><option value="종합,최초">종합,최초</option></select></label>
-    <label for="gu">관할구<select id="gu"><option value="">전체</option></select></label>
-  </div>
-  </div>
-  <p id="found" role="status">파일을 선택하면 제출 대상이 표시됩니다.</p>
+  <p id="found" role="status">위에서 점검구분·관할구를 고른 뒤, 방법 1 또는 방법 2로 자료를 넣으면 제출 대상이 표시됩니다.</p>
   <p class="small" id="xnote"></p>
   <div class="table" id="xtable" hidden><table>
     <thead><tr><th>접수</th><th>점검종료일</th><th>점검구분</th><th>주용도</th><th>대상물명</th><th>주소</th><th>업체명</th><th>업체 연락처</th></tr></thead>
@@ -527,7 +533,7 @@ function saveFilter(id) {
 }
 function fillDistricts(rows = []) { // 점검종료일로 거른 자료의 도로명 주소에 있는 서울시 구만 표시
   const list = rows.length ? SEOUL_GU.filter(g => rows.some(r => r.gu === g)) : SEOUL_GU;   // 자료가 없으면 서울 전체 구
-  $("gu").replaceChildren(new Option("전체", ""), ...list.map(g => new Option(g, g)));
+  $("gu").replaceChildren(new Option("선택하세요", ""), ...list.map(g => new Option(g, g)));
   $("gu").value = list.includes(filters.gu) ? filters.gu : "";   // 없는 날은 전체로 보이고, 선택은 기억
 }
 // ---- 파일 최대 3개, 이 브라우저에 저장해 새로고침해도 유지 ----
@@ -566,7 +572,7 @@ function showFiles() {
   if (records) return renderList();
   matches = []; fillDistricts(); $("xrows").replaceChildren(); $("xnote").textContent = "";
   $("xtable").hidden = $("xsave").hidden = true;
-  $("found").textContent = "파일을 선택하면 제출 대상이 표시됩니다.";
+  $("found").textContent = "위에서 점검구분·관할구를 고른 뒤, 방법 1 또는 방법 2로 자료를 넣으면 제출 대상이 표시됩니다.";
 }
 let queue = Promise.resolve();
 async function addFiles(chosen) {
@@ -589,6 +595,13 @@ async function addFiles(chosen) {
   $("filemsg").textContent = problems.join(" / ");
   showFiles();
 }
+$("file").addEventListener("click", e => {   // 점검구분·관할구를 먼저 골라야 파일을 넣을 수 있음
+  const missing = [["kind", "점검구분"], ["gu", "관할구"]].filter(([id]) => !$(id).value);
+  if (!missing.length) return;
+  e.preventDefault();
+  $(missing[0][0]).focus();
+  $("filemsg").textContent = (missing.length === 2 ? "점검구분과 관할구를" : missing[0][0] === "gu" ? "관할구를" : "점검구분을") + " 먼저 선택해 주세요. (위쪽 선택 칸)";
+});
 $("file").addEventListener("change", () => {
   const chosen = [...$("file").files];
   $("file").value = "";
@@ -654,7 +667,7 @@ $("kfmaGo").onclick = () => {
   const missing = [["gu", "관할구"], ["kind", "점검구분"]].filter(([id]) => !$(id).value);
   if (missing.length) {
     $(missing[0][0]).focus();
-    return kfmaSay(missing.length === 2 ? "관할구와 점검구분을 먼저 선택해 주세요. (아래 선택 칸)" : missing[0][0] === "gu" ? "관할구를 먼저 선택해 주세요. (아래 선택 칸)" : "점검구분을 먼저 선택해 주세요. (아래 선택 칸)", true);
+    return kfmaSay(missing.length === 2 ? "관할구와 점검구분을 먼저 선택해 주세요. (위쪽 선택 칸)" : missing[0][0] === "gu" ? "관할구를 먼저 선택해 주세요. (위쪽 선택 칸)" : "점검구분을 먼저 선택해 주세요. (위쪽 선택 칸)", true);
   }
   if (!document.documentElement.dataset.kfmaExt) {
     $("extHelp").open = true;
