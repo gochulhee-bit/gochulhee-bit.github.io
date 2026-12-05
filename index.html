@@ -66,6 +66,10 @@ button:hover,button:focus-visible{border-color:var(--accent);color:var(--accent)
 .auto{margin-bottom:10px;border-color:var(--accent)}
 .stepbox{border:2px solid var(--accent);border-radius:8px;padding:10px 15px 2px;margin-bottom:12px}
 .stepbox>b{font-size:15px}
+.filters.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.filters input[type=date]{display:block;width:100%;margin-top:4px;background:var(--field);color:var(--fg);border:1px solid transparent;border-radius:8px;padding:6px 8px;font:13px var(--font);box-sizing:border-box}
+.filters input[type=date]:focus-visible{border-color:var(--accent)}
+@media (max-width:600px){.filters.three{grid-template-columns:minmax(0,1fr)}}
 .how{margin:8px 0 6px;font-size:13.5px}
 .excel{margin-bottom:10px}
 .auto .go{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0 4px}
@@ -159,8 +163,9 @@ body nav a[href]{padding:2px 14px;font-size:14px;line-height:22px}
   </div>
   <section class="finder">
   <h2>📂 제출 대상 찾기</h2>
-  <div class="stepbox"><b>먼저 점검구분과 관할구를 선택하세요</b>
-    <div class="filters">
+  <div class="stepbox"><b>먼저 기준 날짜, 점검구분, 관할구를 선택하세요</b>
+    <div class="filters three">
+      <label for="base2">기준 날짜<input type="date" id="base2" min="2026-02-01" max="2027-11-30"></label>
       <label for="kind">점검구분<select id="kind"><option value="">선택하세요</option><option>작동</option><option value="종합,최초">종합,최초</option></select></label>
       <label for="gu">관할구<select id="gu"><option value="">선택하세요</option></select></label>
     </div>
@@ -199,7 +204,7 @@ body nav a[href]{padding:2px 14px;font-size:14px;line-height:22px}
     <p class="small" id="filemsg" role="status"></p>
     <p class="small">파일 내용은 이 브라우저에만 저장되며 서버로 전송하지 않습니다. 공용 PC에서는 사용 후 모두 삭제하세요.</p>
   </div>
-  <p id="found" role="status">위에서 점검구분·관할구를 고른 뒤, 방법 1 또는 방법 2로 자료를 넣으면 제출 대상이 표시됩니다.</p>
+  <p id="found" role="status">위에서 기준 날짜·점검구분·관할구를 고른 뒤, 방법 1 또는 방법 2로 자료를 넣으면 제출 대상이 표시됩니다.</p>
   <p class="small" id="xnote"></p>
   <div class="table" id="xtable" hidden><table>
     <thead><tr><th>접수</th><th>점검종료일</th><th>점검구분</th><th>주용도</th><th>대상물명</th><th>주소</th><th>업체명</th><th>업체 연락처</th></tr></thead>
@@ -271,6 +276,14 @@ input.addEventListener("change", () => {
   else { input.value = current.date; $("msg").textContent = "2026-02-01부터 2027-11-30까지의 날짜를 선택하세요."; }
 });
 render(input.value);
+const base2 = $("base2");            // 맨 위 선택 칸의 기준 날짜 (왼쪽 날짜 선택과 같은 값)
+base2.value = current.date;
+document.addEventListener("datechange", () => { base2.value = current.date; });
+base2.addEventListener("click", () => { try { base2.showPicker(); } catch {} });
+base2.addEventListener("change", () => {
+  if (!base2.value) { base2.value = current.date; return; }
+  input.value = base2.value; input.dispatchEvent(new Event("change"));
+});
 // 작은 달력의 ◀ ▶ 는 보는 달만 바꾸고, "오늘"은 기준 날짜를 오늘로 되돌립니다
 const turnMonth = n => { const d = parse(`${miniMonth}-01`); d.setUTCMonth(d.getUTCMonth() + n); renderMini(current.date, iso(d).slice(0, 7)); };
 $("mprev").onclick = () => turnMonth(-1);
@@ -572,7 +585,7 @@ function showFiles() {
   if (records) return renderList();
   matches = []; fillDistricts(); $("xrows").replaceChildren(); $("xnote").textContent = "";
   $("xtable").hidden = $("xsave").hidden = true;
-  $("found").textContent = "위에서 점검구분·관할구를 고른 뒤, 방법 1 또는 방법 2로 자료를 넣으면 제출 대상이 표시됩니다.";
+  $("found").textContent = "위에서 기준 날짜·점검구분·관할구를 고른 뒤, 방법 1 또는 방법 2로 자료를 넣으면 제출 대상이 표시됩니다.";
 }
 let queue = Promise.resolve();
 async function addFiles(chosen) {
@@ -595,12 +608,12 @@ async function addFiles(chosen) {
   $("filemsg").textContent = problems.join(" / ");
   showFiles();
 }
-$("file").addEventListener("click", e => {   // 점검구분·관할구를 먼저 골라야 파일을 넣을 수 있음
-  const missing = [["kind", "점검구분"], ["gu", "관할구"]].filter(([id]) => !$(id).value);
+$("file").addEventListener("click", e => {   // 기준 날짜·점검구분·관할구를 먼저 골라야 파일을 넣을 수 있음
+  const missing = missingPick();
   if (!missing.length) return;
   e.preventDefault();
   $(missing[0][0]).focus();
-  $("filemsg").textContent = (missing.length === 2 ? "점검구분과 관할구를" : missing[0][0] === "gu" ? "관할구를" : "점검구분을") + " 먼저 선택해 주세요. (위쪽 선택 칸)";
+  $("filemsg").textContent = needText(missing.map(m => m[1]));
 });
 $("file").addEventListener("change", () => {
   const chosen = [...$("file").files];
@@ -660,15 +673,14 @@ function importKfma(data) {          // 협회에서 읽어 온 결과를 파일
 }
 const kfmaSay = (t, bad) => { $("kfmaMsg").textContent = t; $("kfmaMsg").style.color = bad ? "var(--alert-fg)" : ""; };
 let kfmaBusy = false;
+const needText = names => names.join(", ") + (names.at(-1) === "관할구" ? "를" : "을") + " 먼저 선택해 주세요. (위쪽 선택 칸)";
+const missingPick = () => [["base2", "기준 날짜"], ["kind", "점검구분"], ["gu", "관할구"]].filter(([id]) => !$(id).value);
 $("kfmaGo").onclick = () => {
   if (kfmaBusy) return;
+  const missing = missingPick();
+  if (missing.length) { $(missing[0][0]).focus(); return kfmaSay(needText(missing.map(m => m[1])), true); }
   const info = dueToday(current.date);
-  if (!info) return kfmaSay("제출 대상이 없는 날입니다. 날짜를 다시 골라 주세요.", true);
-  const missing = [["gu", "관할구"], ["kind", "점검구분"]].filter(([id]) => !$(id).value);
-  if (missing.length) {
-    $(missing[0][0]).focus();
-    return kfmaSay(missing.length === 2 ? "관할구와 점검구분을 먼저 선택해 주세요. (위쪽 선택 칸)" : missing[0][0] === "gu" ? "관할구를 먼저 선택해 주세요. (위쪽 선택 칸)" : "점검구분을 먼저 선택해 주세요. (위쪽 선택 칸)", true);
-  }
+  if (!info) { $("base2").focus(); return kfmaSay("기준 날짜가 주말·공휴일이라 제출 대상이 없습니다. 평일로 다시 선택해 주세요.", true); }
   if (!document.documentElement.dataset.kfmaExt) {
     $("extHelp").open = true;
     return kfmaSay("크롬 확장프로그램이 설치되어 있지 않습니다. 아래 설치 방법대로 한 번만 설치해 주세요.", true);
