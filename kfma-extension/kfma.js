@@ -5,6 +5,34 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const progress = text => { try { chrome.runtime.sendMessage({ type: "progress", text }).catch(() => {}); } catch (e) {} };
 
+  // 공지 팝업처럼 화면을 가리는 창만 닫습니다. 조회 화면과 자료는 건드리지 않습니다.
+  const NAMED = /popup|pop-?up|modal|layer|dimm?(ed)?|overlay|notice|banner/i;
+  function closePopups() {
+    const keep = [document.querySelector(".slick-viewport"),
+                  [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "검색")].filter(Boolean);
+    let closed = 0;
+    for (const el of document.querySelectorAll("div,section,aside,dialog,iframe")) {
+      const st = getComputedStyle(el);
+      if (st.display === "none" || st.visibility === "hidden" || +st.opacity === 0) continue;
+      if (st.position !== "fixed" && st.position !== "absolute") continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 100 || r.height < 60) continue;
+      const z = parseInt(st.zIndex, 10) || 0;
+      const named = NAMED.test(el.id + " " + String(el.className || ""));
+      const covers = r.width * r.height > innerWidth * innerHeight * 0.3;
+      if (!((named && z > 0) || (z >= 1000 && covers))) continue;
+      if (keep.some(k => el.contains(k))) continue;               // 조회 화면을 감싼 요소는 그대로 둠
+      if (el.querySelectorAll("input,select").length > 5) continue;
+      const btn = [...el.querySelectorAll("button,a,img,span,input")]
+        .find(b => /^(닫기|닫 기|close|×|✕|✖|x)$/i.test((b.textContent || b.alt || b.title || b.value || "").trim()));
+      if (btn) { try { btn.click(); } catch (e) {} }
+      if (el.isConnected && el.getBoundingClientRect().height > 0) el.style.setProperty("display", "none", "important");
+      closed++;
+    }
+    if (closed) { document.documentElement.style.overflow = ""; document.body.style.overflow = ""; }
+    return closed;
+  }
+
   async function scrape({ from, to, days }) {
     // 로그인 확인 (화면 위쪽에 "님이 로그인하셨습니다"가 보여야 함)
     let logged = false;
@@ -13,12 +41,14 @@
       if (!logged) await sleep(400);
     }
     if (!logged) return { status: "login" };
+    closePopups();
     let ins = [], vp = null, btn = null;
     for (let k = 0; k < 40; k++) {
       ins = [...document.querySelectorAll("input")].filter(i => /^\d{4}\.\d{2}\.\d{2}$/.test(i.value) && !i.disabled && i.offsetParent);
       vp = document.querySelector(".slick-viewport");
       btn = [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "검색" && b.offsetParent);
       if (ins.length >= 2 && vp && btn) break;
+      closePopups();
       await sleep(400);
     }
     if (ins.length < 2 || !vp || !btn) throw new Error("'점검인력 배치신고 조회' 화면을 찾지 못했습니다.");
@@ -30,8 +60,10 @@
     if (sel) { sel.value = [...sel.options].find(is500).value; sel.dispatchEvent(new Event("change", { bubbles: true })); }
     btn.click();
     await sleep(2500);
+    closePopups();
     let total = -1, last = "", same = 0;
     for (let k = 0; k < 60; k++) {            // 조회건수와 목록이 3번 연속 같을 때까지 기다림
+      if (k % 5 === 4) closePopups();
       const m = document.body.innerText.match(/조회건수\s*:\s*(\d+)\s*건/);
       const now = m ? m[1] + "/" + document.querySelectorAll(".slick-row").length : "";
       same = now && now === last ? same + 1 : 0; last = now;
@@ -63,6 +95,7 @@
     const records = []; let prev = "";
     for (let n = 0; n < reports.length; n++) {
       const rep = reports[n];
+      closePopups();
       progress("대상물 확인 중… " + (n + 1) + " / " + reports.length + " (" + rep[4] + ")");
       let row = null;
       vp.scrollTop = 0; await sleep(120);
@@ -82,6 +115,12 @@
     }
     return { status: "ok", payload: { v: 1, period: from + " ~ " + to, days, total, reports: reports.length, records } };
   }
+
+  // 로그인한 채로 협회 화면이 열리면 알려 줍니다 (로그인 기다리는 중에 씀)
+  const hello = () => {
+    try { chrome.runtime.sendMessage({ type: "hello", loggedIn: /로그인하셨습니다/.test(document.body.innerText) }).catch(() => {}); } catch (e) {}
+  };
+  hello(); setTimeout(hello, 2500); setTimeout(hello, 6000);
 
   chrome.runtime.onMessage.addListener((msg, _sender, send) => {
     if (!msg) return;

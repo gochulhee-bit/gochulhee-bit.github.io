@@ -694,7 +694,7 @@ window.addEventListener("message", e => {
   if (e.source !== window || e.origin !== location.origin || !e.data) return;
   const d = e.data, end = () => { kfmaBusy = false; $("kfmaGo").disabled = false; };
   if (d.type === "kfma-progress") kfmaSay(String(d.text));
-  else if (d.type === "kfma-login") { end(); kfmaSay("협회에 로그인되어 있지 않습니다. 열린 협회 창에서 로그인한 뒤 다시 눌러 주세요.", true); }
+  else if (d.type === "kfma-login") { end(); kfmaSay("로그인을 확인하지 못했습니다. 열린 협회 창에서 로그인한 뒤 버튼을 다시 눌러 주세요.", true); }
   else if (d.type === "kfma-error") { end(); kfmaSay("가져오지 못했습니다: " + String(d.message), true); }
   else if (d.type === "kfma-done") {
     end();
