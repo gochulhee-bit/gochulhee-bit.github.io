@@ -33,6 +33,45 @@
     return closed;
   }
 
+  // '점검대상물 정보'에서 칸 하나를 읽습니다 (읽기만 합니다)
+  function infoValue(label) {
+    const lab = [...document.querySelectorAll("th,td,label,span,div,strong")]
+      .find(e => !e.children.length && e.textContent.trim() === label);
+    if (!lab) return "";
+    for (let n = lab, hop = 0; n && hop < 5; hop++, n = n.parentElement) {
+      for (let s = n.nextElementSibling; s; s = s.nextElementSibling) {
+        const i = s.matches("input") ? s : s.querySelector("input");
+        if (i) return (i.value || "").trim();
+      }
+    }
+    return "";
+  }
+
+  // 대상물 리스트에서 이름 칸을 찾습니다 (위쪽 조회 목록과 아래 상세 칸은 제외). 구조에 의존하지 않고 글자로 찾습니다.
+  function nameCell(name) {
+    const note = [...document.querySelectorAll("*")].find(e => !e.children.length && /※\s*해당 대상물명을 클릭/.test(e.textContent));
+    const limit = note ? note.getBoundingClientRect().top : Infinity;
+    return [...document.querySelectorAll("*")].find(e =>
+      !e.children.length && e.textContent.trim() === name && !e.closest(".slick-viewport") &&
+      e.getBoundingClientRect().top < limit && !/^(INPUT|SELECT|OPTION|SCRIPT|STYLE)$/.test(e.tagName)) || null;
+  }
+
+  // 대상물마다 한 번씩 눌러 도로명주소를 읽습니다. 못 읽으면 빈칸으로 둡니다.
+  async function roadsFor(items) {
+    const out = items.map(() => "");
+    for (let i = 0; i < items.length; i++) {
+      const cell = nameCell(items[i][0]);
+      if (!cell) continue;
+      try { cell.click(); } catch (e) { continue; }
+      for (let k = 0; k < 20; k++) {
+        await sleep(150);
+        if (infoValue("대상물명칭") === items[i][0]) break;
+      }
+      out[i] = infoValue("도로명주소");
+    }
+    return out;
+  }
+
   async function scrape({ from, to, days }) {
     // 로그인 확인 (화면 위쪽에 "님이 로그인하셨습니다"가 보여야 함)
     let logged = false;
@@ -111,7 +150,8 @@
       prev = JSON.stringify(items);
       const want = (rep[4].match(/외\s*(\d+)\s*건/) || [])[1];
       if (want && items.length !== +want + 1) throw new Error(rep[0] + ": '" + rep[4] + "'인데 대상물 " + items.length + "개만 읽혔습니다.");
-      items.forEach(x => records.push({ end: rep[2].replace(/\./g, "-"), serial: rep[0], company: rep[6], name: x[0], address: x[1], use: x[2], kind: x[9] }));
+      const roads = await roadsFor(items);
+      items.forEach((x, i) => records.push({ end: rep[2].replace(/\./g, "-"), serial: rep[0], company: rep[6], name: x[0], address: x[1], road: roads[i] || "", use: x[2], kind: x[9] }));
     }
     return { status: "ok", payload: { v: 1, period: from + " ~ " + to, days, total, reports: reports.length, records } };
   }

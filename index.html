@@ -163,10 +163,10 @@ body nav a[href]{padding:2px 14px;font-size:14px;line-height:22px}
   </div>
   <section class="finder">
   <h2>📂 제출 대상 찾기</h2>
-  <div class="stepbox"><b>먼저 기준 날짜, 점검구분, 관할구를 선택하세요</b>
+  <div class="stepbox"><b>먼저 기준 날짜와 관할구를 선택하세요 (점검구분은 기본 모두)</b>
     <div class="filters three">
       <label for="base2">기준 날짜<input type="date" id="base2" min="2026-02-01" max="2027-11-30"></label>
-      <label for="kind">점검구분<select id="kind"><option value="">선택하세요</option><option>작동</option><option value="종합,최초">종합,최초</option></select></label>
+      <label for="kind">점검구분<select id="kind"><option value="">모두</option><option>작동</option><option value="종합,최초">종합,최초</option></select></label>
       <label for="gu">관할구<select id="gu"><option value="">선택하세요</option></select></label>
     </div>
   </div>
@@ -482,7 +482,8 @@ const MAX_FILES = 3, STORE = "selfcheck.files.v1";
 let files = [], records = null, matches = [];
 const kindOf = k => ["최초", "종합", "작동"].find(x => k.includes(x)) || "";
 const fields = r => [r.end, r.kind, r.name, r.address, r.company, r.phone];
-const shown = r => [r.end, r.kind, r.use || "", r.name, r.address, r.company, r.phone];
+const withRoad = r => r.road ? r.address + " (" + r.road + ")" : r.address;   // 동 주소 뒤에 도로명주소
+const shown = r => [r.end, r.kind, r.use || "", r.name, withRoad(r), r.company, r.phone];
 const RECEIVED = "selfcheck.received.v1";
 let received = new Set();
 try { received = new Set(JSON.parse(localStorage.getItem(RECEIVED) || "[]")); } catch {}
@@ -660,7 +661,7 @@ function importKfma(data) {          // 협회에서 읽어 온 결과를 파일
   const str = v => String(v ?? "").slice(0, 300);
   const list = data.records.map(r => ({
     name: str(r.name), kind: str(r.kind), end: toDate(str(r.end), false), address: str(r.address),
-    gu: district(str(r.address)), company: str(r.company), phone: "", use: str(r.use)
+    road: str(r.road), gu: district(str(r.address)), company: str(r.company), phone: "", use: str(r.use)
   })).filter(r => r.end);
   const entry = { name: `협회 조회 ${str(data.period)}`, added: kst().slice(5, 16).replace("T", " "), records: list };
   const same = files.findIndex(f => f.name === entry.name);
@@ -673,8 +674,8 @@ function importKfma(data) {          // 협회에서 읽어 온 결과를 파일
 }
 const kfmaSay = (t, bad) => { $("kfmaMsg").textContent = t; $("kfmaMsg").style.color = bad ? "var(--alert-fg)" : ""; };
 let kfmaBusy = false;
-const needText = names => names.join(", ") + (names.at(-1) === "관할구" ? "를" : "을") + " 먼저 선택해 주세요. (위쪽 선택 칸)";
-const missingPick = () => [["base2", "기준 날짜"], ["kind", "점검구분"], ["gu", "관할구"]].filter(([id]) => !$(id).value);
+const needText = names => names.join(", ") + "를 먼저 선택해 주세요. (위쪽 선택 칸)";
+const missingPick = () => [["base2", "기준 날짜"], ["gu", "관할구"]].filter(([id]) => !$(id).value);   // 점검구분은 '모두'가 기본값이라 선택을 요구하지 않음
 $("kfmaGo").onclick = () => {
   if (kfmaBusy) return;
   const missing = missingPick();
