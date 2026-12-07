@@ -47,20 +47,26 @@
     return "";
   }
 
-  // 대상물 리스트에서 이름 칸을 찾습니다 (위쪽 조회 목록과 아래 상세 칸은 제외). 구조에 의존하지 않고 글자로 찾습니다.
+  // 점검 대상물 리스트(#grid1)에서 이름 칸을 찾습니다. 숨겨진 같은 이름의 목록(#grid3)은 건드리지 않습니다.
   function nameCell(name) {
-    const note = [...document.querySelectorAll("*")].find(e => !e.children.length && /※\s*해당 대상물명을 클릭/.test(e.textContent));
-    const limit = note ? note.getBoundingClientRect().top : Infinity;
-    return [...document.querySelectorAll("*")].find(e =>
-      !e.children.length && e.textContent.trim() === name && !e.closest(".slick-viewport") &&
-      e.getBoundingClientRect().top < limit && !/^(INPUT|SELECT|OPTION|SCRIPT|STYLE)$/.test(e.tagName)) || null;
+    const row = [...document.querySelectorAll("#grid1 .slick-row")].find(r => {
+      const c = r.querySelector(".slick-cell");
+      return c && c.innerText.trim() === name;
+    });
+    return row ? row.querySelector(".slick-cell") : null;
   }
 
   // 대상물마다 한 번씩 눌러 도로명주소를 읽습니다. 못 읽으면 빈칸으로 둡니다.
   async function roadsFor(items) {
     const out = items.map(() => "");
+    const vp = document.querySelector("#grid1 .slick-viewport");
     for (let i = 0; i < items.length; i++) {
-      const cell = nameCell(items[i][0]);
+      let cell = null;
+      if (vp) vp.scrollTop = 0;
+      for (let k = 0; k < 60 && !cell; k++) {          // 줄이 많으면 화면에 보이는 것만 그려지므로 내려가며 찾음
+        cell = nameCell(items[i][0]);
+        if (!cell && vp) { vp.scrollTop += Math.max(40, Math.floor(vp.clientHeight / 2)); await sleep(120); }
+      }
       if (!cell) continue;
       try { cell.click(); } catch (e) { continue; }
       for (let k = 0; k < 20; k++) {
