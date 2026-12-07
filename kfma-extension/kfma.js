@@ -178,7 +178,7 @@
       const roads = await roadsFor(items);
       items.forEach((x, i) => records.push({ end: rep[2].replace(/\./g, "-"), serial: rep[0], company: rep[6], name: x[0], address: x[1], road: roads[i] || "", use: x[2], kind: x[9] }));
     }
-    return { status: "ok", payload: { v: 1, period: from + " ~ " + to, days, total, reports: reports.length, records } };
+    return { status: "ok", payload: { v: 1, ver: chrome.runtime.getManifest().version, period: from + " ~ " + to, days, total, reports: reports.length, records } };
   }
 
   // 로그인한 채로 협회 화면이 열리면 알려 줍니다 (로그인 기다리는 중에 씀)
