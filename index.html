@@ -669,15 +669,17 @@ function importKfma(data) {          // 협회에서 읽어 온 결과를 파일
   else { if (files.length >= MAX_FILES) files.shift(); files.push(entry); }
   const saved = persist();
   showFiles();
-  const roads = list.filter(r => r.road).length; roadOld = !data.ver;
-  const roadNote = !data.ver ? " ※ 확장프로그램이 예전 버전이라 도로명주소를 못 가져왔습니다. 새 파일로 덮어쓰고 chrome://extensions에서 새로고침(↻)한 뒤 다시 가져오세요."
-    : roads === list.length ? ` (도로명주소 ${roads}개 포함)` : ` (도로명주소는 ${roads}개만 읽혔습니다)`;
+  // 예전 버전 확장프로그램이면 도로명주소만 빠진 채로 그대로 씁니다 (가져오기는 정상 동작)
+  const roads = list.filter(r => r.road).length;
+  const roadNote = roads === list.length && roads ? ` (도로명주소 ${roads}개 포함)`
+    : roads ? ` (도로명주소는 ${roads}개만 읽혔습니다)`
+    : " (도로명주소 없음 · 확장프로그램을 1.0.7 이상으로 올리면 함께 들어옵니다)";
   roadText = roadNote;
   $("filemsg").textContent = `협회에서 가져온 대상물 ${list.length}개를 넣었습니다.` + roadNote + (saved ? "" : " (브라우저에 저장하지 못해 새로고침하면 사라집니다)");
   return list.length;
 }
 const kfmaSay = (t, bad) => { $("kfmaMsg").textContent = t; $("kfmaMsg").style.color = bad ? "var(--alert-fg)" : ""; };
-let kfmaBusy = false, roadOld = false, roadText = "";
+let kfmaBusy = false, roadText = "";
 const needText = names => names.join(", ") + "를 먼저 선택해 주세요. (위쪽 선택 칸)";
 const missingPick = () => [["base2", "기준 날짜"], ["gu", "관할구"]].filter(([id]) => !$(id).value);   // 점검구분은 '모두'가 기본값이라 선택을 요구하지 않음
 $("kfmaGo").onclick = () => {
@@ -705,7 +707,7 @@ window.addEventListener("message", e => {
     end();
     try {
       const n = importKfma(d.payload);
-      kfmaSay(`완료: 배치종료 ${d.payload.days.join(", ")} 보고서 ${d.payload.reports}건, 대상물 ${n}개를 가져왔습니다.` + roadText, roadOld);
+      kfmaSay(`완료: 배치종료 ${d.payload.days.join(", ")} 보고서 ${d.payload.reports}건, 대상물 ${n}개를 가져왔습니다.` + roadText);
     } catch { kfmaSay("협회에서 받은 자료를 읽지 못했습니다. 다시 시도해 주세요.", true); }
   }
 });
