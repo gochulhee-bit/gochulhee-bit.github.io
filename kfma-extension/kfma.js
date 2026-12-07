@@ -78,6 +78,22 @@
     return out;
   }
 
+  // 목록을 y 위치로 옮기고, 그 자리의 줄들이 실제로 그려질 때까지 기다립니다.
+  // 창이 가려져 있으면 브라우저가 scroll 알림을 늦게 보내므로 직접 알려 줍니다.
+  async function goto(vp, y) {
+    vp.scrollTop = y;
+    vp.dispatchEvent(new Event("scroll", { bubbles: true }));
+    const top = vp.scrollTop, end = Math.min(top + vp.clientHeight, vp.scrollHeight);
+    for (let k = 0; k < 25; k++) {
+      await sleep(150);
+      const rs = [...vp.querySelectorAll(".slick-row")];
+      if (!rs.length) continue;
+      const ts = rs.map(r => parseFloat(r.style.top) || 0), h = rs[0].offsetHeight || 40;
+      if (ts.every(t => t === 0)) return;                    // 위치가 매겨지지 않은 목록이면 더 기다리지 않음
+      if (Math.min(...ts) <= top + 1 && Math.max(...ts) + h >= end - 1) return;
+    }
+  }
+
   async function scrape({ from, to, days }) {
     // 로그인 확인 (화면 위쪽에 "님이 로그인하셨습니다"가 보여야 함)
     let logged = false;
@@ -90,7 +106,7 @@
     let ins = [], vp = null, btn = null;
     for (let k = 0; k < 40; k++) {
       ins = [...document.querySelectorAll("input")].filter(i => /^\d{4}\.\d{2}\.\d{2}$/.test(i.value) && !i.disabled && i.offsetParent);
-      vp = document.querySelector(".slick-viewport");
+      vp = document.querySelector("#grid .slick-viewport") || document.querySelector(".slick-viewport");
       btn = [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "검색" && b.offsetParent);
       if (ins.length >= 2 && vp && btn) break;
       closePopups();
@@ -118,13 +134,13 @@
     if (total < 0) throw new Error("조회 결과를 읽지 못했습니다.");
     const cellsOf = row => [...row.querySelectorAll(".slick-cell")].map(c => c.innerText.trim());
     const all = new Map();
-    const harvest = () => document.querySelectorAll(".slick-row").forEach(r => { const c = cellsOf(r); if (/^\d{8}-\d\d$/.test(c[0])) all.set(c.join("|"), c); });
+    const harvest = () => vp.querySelectorAll(".slick-row").forEach(r => { const c = cellsOf(r); if (/^\d{8}-\d\d$/.test(c[0])) all.set(c.join("|"), c); });
     for (let pass = 0; pass < 4 && all.size < total; pass++) {   // 화면에 보이는 줄만 그려지므로 천천히 여러 번 훑음
-      vp.scrollTop = 0; await sleep(500);
+      await goto(vp, 0);
       for (let k = 0; k < 400; k++) {
         harvest();
         if (vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 2) break;
-        vp.scrollTop += Math.max(40, Math.floor(vp.clientHeight / 2)); await sleep(250);
+        await goto(vp, vp.scrollTop + Math.max(40, Math.floor(vp.clientHeight / 2)));
       }
       await sleep(400); harvest();
     }
@@ -143,10 +159,13 @@
       closePopups();
       progress("대상물 확인 중… " + (n + 1) + " / " + reports.length + " (" + rep[4] + ")");
       let row = null;
-      vp.scrollTop = 0; await sleep(120);
+      await goto(vp, 0);
       for (let k = 0; k < 400 && !row; k++) {
-        row = [...document.querySelectorAll(".slick-row")].find(r => cellsOf(r).join("|") === rep.join("|"));
-        if (!row) { vp.scrollTop += Math.max(40, Math.floor(vp.clientHeight / 2)); await sleep(200); }
+        row = [...vp.querySelectorAll(".slick-row")].find(r => cellsOf(r).join("|") === rep.join("|"));
+        if (!row) {
+          if (vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 2) break;
+          await goto(vp, vp.scrollTop + Math.max(40, Math.floor(vp.clientHeight / 2)));
+        }
       }
       if (!row) throw new Error(rep[0] + " 행을 찾지 못했습니다.");
       row.querySelector(".slick-cell").click();

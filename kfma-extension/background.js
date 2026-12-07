@@ -40,6 +40,7 @@ chrome.runtime.onConnect.addListener(port => {
       port.postMessage({ type: "progress", text: "협회 시스템을 여는 중…" });
       lastBeat = Date.now();
       const tab = await chrome.tabs.create({ url: FP, active: true });   // 숨은 탭에서는 목록이 다 그려지지 않아 앞에서 실행
+      try { await chrome.windows.update(tab.windowId, { focused: true }); } catch (e) {}   // 창이 뒤에 있어도 화면이 그려지도록 앞으로
       workTabId = tab.id;
       await settle(workTabId);
       let res = await run(workTabId, msg, port);
