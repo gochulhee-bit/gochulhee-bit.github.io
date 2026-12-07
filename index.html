@@ -174,11 +174,10 @@ body nav a[href]{padding:2px 14px;font-size:14px;line-height:22px}
   <div class="query auto">
     <div><b>방법 1. 협회 시스템에서 가져오기</b></div>
     <div class="go"><button type="button" id="kfmaGo">협회 제출대상 가져오기</button><span id="kfmaMsg" role="status">협회(fpsm.kfma.kr)에 로그인된 상태에서 눌러 주세요.</span></div>
-    <details id="extHelp"><summary>처음 한 번: 크롬 확장프로그램 설치</summary>
+    <details id="extHelp"><summary>처음 한 번: 확장프로그램 설치 <span id="extVer" class="small"></span></summary>
       <ol>
-        <li><a href="https://gochulhee-bit.github.io/kfma-extension.zip" download>kfma-extension.zip</a> 을 내려받아 압축을 풉니다.</li>
-        <li>크롬 주소창에 <b>chrome://extensions</b> 를 입력하고, 오른쪽 위 <b>개발자 모드</b>를 켭니다.</li>
-        <li><b>압축해제된 확장 프로그램을 로드합니다</b>를 눌러 압축 푼 폴더를 선택합니다.</li>
+        <li><a href="https://microsoftedge.microsoft.com/addons/detail/pnmjdkkfjdmnfkomdkjoikmfenignbpo" target="_blank" rel="noopener noreferrer"><b>확장프로그램 설치 페이지 열기</b></a> → <b>가져오기</b>를 누릅니다.
+          <div class="small">크롬에서도 같은 주소로 설치됩니다. 처음에 "다른 스토어에서 추가하도록 허용"이 뜨면 허용하세요.</div></li>
         <li>이 페이지를 새로고침(Ctrl+F5)하면 버튼이 동작합니다.</li>
       </ol>
       <p class="small">조회만 하며 협회 자료를 바꾸거나 제출하지 않습니다. 협회 로그인 정보는 읽거나 저장하지 않습니다.</p>
@@ -691,7 +690,7 @@ $("kfmaGo").onclick = () => {
   if (!info) { $("base2").focus(); return kfmaSay("기준 날짜가 주말·공휴일이라 제출 대상이 없습니다. 평일로 다시 선택해 주세요.", true); }
   if (!document.documentElement.dataset.kfmaExt) {
     $("extHelp").open = true;
-    return kfmaSay("크롬 확장프로그램이 설치되어 있지 않습니다. 아래 설치 방법대로 한 번만 설치해 주세요.", true);
+    return kfmaSay("확장프로그램이 설치되어 있지 않습니다. 아래 설치 페이지에서 한 번만 설치해 주세요.", true);
   }
   const dots = d => iso(d).replaceAll("-", ".");
   kfmaBusy = true; $("kfmaGo").disabled = true;
@@ -712,6 +711,9 @@ window.addEventListener("message", e => {
     } catch { kfmaSay("협회에서 받은 자료를 읽지 못했습니다. 다시 시도해 주세요.", true); }
   }
 });
+(() => {                                        // 설치 여부를 설치 안내 옆에 표시
+  if (document.documentElement.dataset.kfmaExt) $("extVer").textContent = "(설치됨)";
+})();
 document.addEventListener("datechange", () => { if (!kfmaBusy) kfmaSay("협회(fpsm.kfma.kr)에 로그인된 상태에서 눌러 주세요."); });
 </script>
 </body></html>
