@@ -12,6 +12,35 @@
   }
   if (new URLSearchParams(location.search).get("from") === "shortcut") history.replaceState(null, "", location.pathname + location.hash);
 
+  // ---- "앱으로 설치" 버튼: 설치할 수 있는 브라우저(크롬·엣지)이고 아직 설치 안 했을 때만 보임 ----
+  const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const HIDE = "app.install.hidden";
+  let promptEv = null, btnBox = null;
+  const hidden = () => { try { return Date.now() < +(localStorage.getItem(HIDE) || 0); } catch { return false; } };
+  const removeBtn = () => { if (btnBox) { btnBox.remove(); btnBox = null; } };
+  addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); promptEv = e;                       // 브라우저 기본 안내 대신 우리 버튼으로
+    if (standalone() || hidden() || btnBox) return;
+    const show = () => {
+      btnBox = document.createElement("div");
+      btnBox.style.cssText = "position:fixed;z-index:9998;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:2px;padding:4px;border-radius:12px;background:#e8343e;box-shadow:0 3px 12px rgba(0,0,0,.25);font:600 14px/1.2 system-ui,sans-serif";
+      const go = document.createElement("button"); go.type = "button"; go.textContent = "📥 앱으로 설치";
+      go.title = "이 홈페이지를 프로그램처럼 따로 창으로 쓰기";
+      go.style.cssText = "font:inherit;color:#fff;background:transparent;border:0;padding:8px 12px;cursor:pointer;border-radius:9px";
+      const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "일주일 동안 숨기기"); x.title = "일주일 동안 숨기기";
+      x.style.cssText = "font:700 18px/1 system-ui,sans-serif;color:#fff;background:transparent;border:0;padding:6px 9px;cursor:pointer;border-radius:9px";
+      go.onclick = async () => {
+        if (!promptEv) return removeBtn();
+        const ev = promptEv; promptEv = null;
+        try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === "accepted") removeBtn(); } catch { removeBtn(); }
+      };
+      x.onclick = () => { try { localStorage.setItem(HIDE, String(Date.now() + 7 * 864e5)); } catch {} removeBtn(); };
+      btnBox.append(go, x); document.body.append(btnBox);
+    };
+    document.body ? show() : addEventListener("DOMContentLoaded", show);
+  });
+  addEventListener("appinstalled", () => { promptEv = null; removeBtn(); });
+
   // 같은 화면이 다른 창(탭)에 열려 있는지 확인
   if (!("BroadcastChannel" in window)) return;
   const ch = new BroadcastChannel("site-windows"), me = Math.random().toString(36).slice(2), path = location.pathname.replace(/index\.html$/, "") + (location.pathname.endsWith("viewer.html") ? location.search : "");   // 문서 보기 창은 파일마다 따로
