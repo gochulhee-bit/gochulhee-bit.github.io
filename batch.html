@@ -590,7 +590,7 @@ $('run').addEventListener('click',run);
     else if(d.type==='kfma-login'){end();say('로그인을 확인하지 못했습니다. 열린 협회 창에서 로그인한 뒤 다시 눌러 주세요.',true)}
     else if(d.type==='kfma-error'){
       if(/형식이 올바르지/.test(d.message)){                                     // 예전 버전(1.0.8 이하)이 함께 설치돼 있으면 먼저 거절함 → 잠깐 기다려 새 버전 응답을 봄
-        if(!oldT)oldT=setTimeout(()=>{oldT=0;end();say('이 기능을 쓸 수 있는 확장프로그램(1.0.9 이상)이 응답하지 않았습니다. ① 확장프로그램을 업데이트했다면 이 페이지를 새로고침(Ctrl+F5)하고, ② chrome://extensions 에 "협회 제출대상 가져오기"가 두 개 있으면 예전 것을 끄거나 지운 뒤 다시 눌러 주세요.',true)},2500);
+        if(!oldT)oldT=setTimeout(()=>{oldT=0;end();say('이 기능을 쓸 수 있는 확장프로그램(1.1.0 이상)이 응답하지 않았습니다. ① 확장프로그램을 업데이트했다면 이 페이지를 새로고침(Ctrl+F5)하고, ② chrome://extensions 에 "협회 제출대상 가져오기"가 두 개 있으면 예전 것을 끄거나 지운 뒤 다시 눌러 주세요.',true)},2500);
         return;
       }
       end();say('가져오지 못했습니다: '+String(d.message),true)}
