@@ -75,6 +75,16 @@ li textarea{grid-column:2/4;width:100%;min-height:70px}
 .phs .cap{font-size:12px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.4em}
 dialog.drop{box-shadow:0 0 0 3px var(--accent)}
 .d .ph{font-size:11.5px;color:var(--muted)}
+/* ---- 데스크탑 달력처럼: 칸에서 바로 쓰기, 끌어 옮기기, 날짜 색 ---- */
+.d.edit{cursor:text;box-shadow:inset 0 0 0 2px var(--accent)}
+.d.edit textarea{flex:1;min-height:0;width:100%;resize:none;border:0;outline:0;background:transparent;color:inherit;font:inherit;line-height:1.35;padding:0;margin:0}
+.d .p[draggable=true]{cursor:grab}
+.d.over{box-shadow:inset 0 0 0 3px var(--accent)}
+.d.tint{color:#31333f}.d.tint .l{color:#6b6b6b}
+.cm{position:fixed;z-index:40;background:var(--bg,#fff);border:1px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,.18);padding:6px;border-radius:8px;display:grid;grid-template-columns:repeat(4,auto);gap:6px}
+.cm b{grid-column:1/-1;font-size:12.5px;font-weight:700;padding:0 2px}
+.cm button{width:34px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;font-size:11px;color:#31333f}
+.cm button:focus-visible{outline:2px solid var(--accent)}
 #pv{width:min(1300px,96vw);max-height:94vh;padding:10px;box-sizing:border-box}
 #pv .hd{gap:6px;flex-wrap:wrap}
 #pv .hd span{flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--muted)}
@@ -218,8 +228,12 @@ const saveNow = () => { clearTimeout(saveTimer); saveTimer = 0; queueSave(); };
 // ---- 달력 ----
 let vy = +today().slice(0, 4), vm = +today().slice(5, 7) - 1, sel = today();
 const MAXP = () => innerWidth >= 1000 ? 4 : 2;
-const plans = d => items.filter(i => i.kind === "plan" && i.date === d).sort((a, b) => a.done - b.done || a.created - b.created);
+const isMark = i => i.kind === "plan" && i.id.startsWith("dc-");     // 날짜 색 표시용 (일정 아님)
+const plans = d => items.filter(i => i.kind === "plan" && !isMark(i) && i.date === d).sort((a, b) => a.done - b.done || a.created - b.created);
 const photos = d => items.filter(i => i.kind === "photo" && i.date === d).sort((a, b) => a.created - b.created);
+const COLORS = [["", "없음"], ["#ffd9d9", "빨강"], ["#ffe6c7", "주황"], ["#fff4b0", "노랑"], ["#d9f2d4", "초록"], ["#d6e8ff", "파랑"], ["#e8ddff", "보라"], ["#e6e6e6", "회색"]];
+const markId = d => "dc-" + d.replace(/-/g, "");
+const dayColor = d => { const m = items.find(i => i.id === markId(d)); const c = m && m.text.replace(/^color:/, ""); return COLORS.some(x => x[0] === c) ? c : ""; };
 const lunarFmt = new Intl.DateTimeFormat("ko-u-ca-chinese", { month: "numeric", day: "numeric", timeZone: "UTC" });
 const lunarCache = new Map();
 function lunar(y, m, d) {
@@ -277,13 +291,96 @@ function renderCal() {
     const l = document.createElement("span"); l.className = "l"; l.textContent = lu ? `${lu.leap ? "윤" : ""}${lu.m}.${lu.d}` : "";
     top.append(n, l); b.append(top);
     if (hn) { const e = document.createElement("span"); e.className = "hn"; e.textContent = hn; b.append(e); }
-    for (const p of ps.slice(0, MAXP())) { const e = document.createElement("span"); e.className = "p" + (p.done ? " done" : ""); e.textContent = p.text; b.append(e); }
+    for (const p of ps.slice(0, MAXP())) {
+      const e = document.createElement("span"); e.className = "p" + (p.done ? " done" : ""); e.textContent = p.text;
+      e.draggable = true; e.title = "끌어서 다른 날짜로 옮길 수 있습니다";
+      e.addEventListener("dragstart", ev => { ev.stopPropagation(); ev.dataTransfer.setData("text/x-memo-plan", p.id); ev.dataTransfer.effectAllowed = "move"; });
+      b.append(e);
+    }
     if (ps.length > MAXP()) { const e = document.createElement("span"); e.className = "more"; e.textContent = `+${ps.length - MAXP()}`; b.append(e); }
     if (pc) { const e = document.createElement("span"); e.className = "ph"; e.textContent = `📷 ${pc}`; b.append(e); }
-    b.onclick = () => openDay(key);
+    const c = dayColor(key); if (c) { b.style.background = c; b.classList.add("tint"); }
+    let t = 0;
+    b.onclick = () => { clearTimeout(t); t = setTimeout(() => openDay(key), 230); };        // 두 번 누르면 칸에서 바로 쓰기
+    b.ondblclick = e => { clearTimeout(t); e.preventDefault(); inlineEdit(key, b); };
+    b.onkeydown = e => { if (e.key === "F2") { e.preventDefault(); inlineEdit(key, b); } };
+    b.oncontextmenu = e => { e.preventDefault(); colorMenu(key, e.clientX, e.clientY); };
+    b.addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("text/x-memo-plan")) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; b.classList.add("over"); } });
+    b.addEventListener("dragleave", () => b.classList.remove("over"));
+    b.addEventListener("drop", e => {
+      const id = e.dataTransfer.getData("text/x-memo-plan"); if (!id) return; e.preventDefault();
+      const it = items.find(i => i.id === id && i.kind === "plan");
+      if (it && it.date !== key) { it.date = key; it.created = Date.now(); saveNow(); }
+      render();
+    });
     g.append(b);
   }
 }
+// ---- 칸에서 바로 쓰기: 한 줄이 일정 하나. 바깥을 누르거나 Ctrl+Enter 면 저장, Esc 면 취소 ----
+function inlineEdit(key, b) {
+  if (!b.isConnected) return;
+  sel = key; closeColor();
+  const old = plans(key), flat = s => s.replace(/\s+/g, " ").trim();
+  const box = document.createElement("div"); box.className = b.className + " edit"; box.style.background = b.style.background;
+  const ta = document.createElement("textarea"); ta.value = old.map(p => flat(p.text)).join("\n") + (old.length ? "\n" : "");
+  ta.setAttribute("aria-label", `${fmt(key)} 일정 (한 줄에 하나)`); ta.maxLength = 20000;
+  box.append(b.querySelector(".top").cloneNode(true), ta); b.replaceWith(box);
+  ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  let finished = false;
+  const done = ok => {
+    if (finished) return; finished = true;
+    if (ok) {
+      const lines = ta.value.split("\n").map(x => x.trim()).filter(Boolean).map(x => x.slice(0, 2000));
+      const pool = [...old], next = [];
+      for (const ln of lines) {
+        const j = pool.findIndex(p => flat(p.text) === ln);
+        if (j >= 0) next.push(pool.splice(j, 1)[0]);
+        else { const it = { id: newId(), kind: "plan", text: ln, date: key, done: false, created: 0 }; items.push(it); next.push(it); }
+      }
+      const changed = pool.length || next.length !== old.length || next.some((it, i) => it !== old[i]);
+      if (changed) {
+        items = items.filter(x => !pool.includes(x));
+        const base = Date.now(); next.forEach((it, i) => { it.created = base + i; });   // 적은 순서대로
+        saveNow();
+      }
+    }
+    render();
+  };
+  ta.onkeydown = e => {
+    e.stopPropagation();
+    if (e.key === "Escape") { e.preventDefault(); done(false); }
+    else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); done(true); }
+  };
+  ta.onblur = () => done(true);
+}
+// ---- 날짜 배경색 (오른쪽 클릭) ----
+let cmEl = null;
+function closeColor() { if (cmEl) { cmEl.remove(); cmEl = null; } }
+function colorMenu(key, x, y) {
+  closeColor();
+  const m = document.createElement("div"); m.className = "cm"; m.setAttribute("role", "menu");
+  const t = document.createElement("b"); t.textContent = `${+key.slice(5, 7)}월 ${+key.slice(8)}일 색`; m.append(t);
+  for (const [c, name] of COLORS) {
+    const btn = document.createElement("button"); btn.type = "button"; btn.setAttribute("role", "menuitem"); btn.title = name; btn.setAttribute("aria-label", name);
+    btn.style.background = c || "transparent"; btn.textContent = c ? "" : "없음";
+    if (c === dayColor(key)) btn.style.outline = "2px solid var(--accent)";
+    btn.onclick = () => {
+      const id = markId(key), m0 = items.find(i => i.id === id);
+      if (!c) items = items.filter(i => i !== m0);
+      else if (m0) m0.text = "color:" + c;
+      else items.push({ id, kind: "plan", text: "color:" + c, date: key, done: false, created: 0 });
+      saveNow(); closeColor(); renderCal();
+    };
+    m.append(btn);
+  }
+  document.body.append(m);
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 4)) + "px"; m.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 4)) + "px";
+  cmEl = m; m.querySelector("button").focus();
+}
+document.addEventListener("mousedown", e => { if (cmEl && !cmEl.contains(e.target)) closeColor(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeColor(); });
+
 function openDay(key) {
   sel = key; renderCal(); renderPlans(); renderPhotos();
   if (!$("day").open) $("day").showModal();

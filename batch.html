@@ -128,6 +128,10 @@ td.no,th.no{color:var(--mute);text-align:right;font-family:"Space Grotesk",sans-
 .kf .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
 .kf .bar .msg{flex:1 1 300px;margin:0}
 .kf .scroll{max-height:360px}
+.kf .pick3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.kf .pick3 label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+.kf .pick3 input[type=date]{font:inherit;font-size:16px;padding:9px 12px;border-radius:8px;border:1px solid var(--zline);background:var(--zbg);color:var(--ink);min-height:44px;width:100%}
+@media(max-width:700px){.kf .pick3{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -142,7 +146,12 @@ td.no,th.no{color:var(--mute);text-align:right;font-family:"Space Grotesk",sans-
       <span class="per" id="kfPer"></span>
       <button type="button" class="go" id="kfGo">협회에서 가져오기</button>
     </div>
-    <div class="bar"><div class="msg" id="kfMsg" role="status">협회(fpsm.kfma.kr)에 로그인된 상태에서 누르면, 신청일자 3주 전부터 오늘까지의 소방시설점검인력배치확인 신청서에서 대상물명·주소를 가져옵니다. 조회만 하며 협회 자료는 바꾸지 않습니다.</div><button type="button" class="mini" id="kfCsv" hidden>엑셀(CSV)로 받기</button><button type="button" class="mini" id="kfClear" hidden>지우기</button></div>
+    <div class="pick3">
+      <label for="kfBase">기준 날짜<input type="date" id="kfBase" min="2026-02-01" max="2027-11-30"></label>
+      <label for="kfKind">점검구분<select id="kfKind"><option value="">모두</option><option>작동</option><option value="종합,최초">종합,최초</option></select></label>
+      <label for="kfGu">관할구<select id="kfGu"><option value="">선택하세요</option></select></label>
+    </div>
+    <div class="bar"><div class="msg" id="kfMsg" role="status">협회(fpsm.kfma.kr)에 로그인된 상태에서 누르면, 신청일자 3주 전부터 기준 날짜까지의 소방시설점검인력배치확인 신청서에서 대상물명·주소를 가져옵니다. 조회만 하며 협회 자료는 바꾸지 않습니다.</div><button type="button" class="mini" id="kfCsv" hidden>엑셀(CSV)로 받기</button><button type="button" class="mini" id="kfClear" hidden>지우기</button></div>
     <div id="kfOut"></div>
   </section>
 
@@ -526,33 +535,47 @@ $('run').addEventListener('click',run);
   const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const EXT_URL="https://microsoftedge.microsoft.com/addons/detail/pnmjdkkfjdmnfkomdkjoikmfenignbpo", KEY="batch.kfma.v1", PENDING="batch.kfmaPending";
   const p2=n=>String(n).padStart(2,'0'), dot=d=>`${d.getFullYear()}.${p2(d.getMonth()+1)}.${p2(d.getDate())}`;
-  const range=()=>{const to=new Date(),from=new Date(to);from.setDate(from.getDate()-21);return{from:dot(from),to:dot(to)}};
+  const SEOUL_GU=("강남구 강동구 강북구 강서구 관악구 광진구 구로구 금천구 노원구 도봉구 동대문구 동작구 마포구 서대문구 서초구 성동구 성북구 송파구 양천구 영등포구 용산구 은평구 종로구 중구 중랑구").split(" ");
+  const guOf=a=>{const m=String(a||'').trim().match(/^(?:서울(?:특별시|시)?\s*)?(\S+?구)(?=\s|$)/);return m&&SEOUL_GU.includes(m[1])?m[1]:'서울 외'};
+  const kindOf=k=>String(k||'').replace(/\s/g,'').replace(/점검$/,'');
+  const isoToday=()=>{const d=new Date();return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`};
+  const FKEY='batch.kfma.filters';
+  $('kfGu').insertAdjacentHTML('beforeend',SEOUL_GU.map(g=>`<option>${g}</option>`).join(''));
+  try{const f=JSON.parse(localStorage.getItem(FKEY)||'{}');if(f.kind!=null)$('kfKind').value=f.kind;if(f.gu)$('kfGu').value=f.gu;if($('kfKind').selectedIndex<0)$('kfKind').value=''}catch(e){}
+  $('kfBase').value=isoToday();                      // 새로고침하면 오늘로
+  const range=()=>{const to=new Date($('kfBase').value+'T00:00:00'),from=new Date(to);from.setDate(from.getDate()-21);return{from:dot(from),to:dot(to)}};
   const say=(t,bad)=>{$('kfMsg').textContent=t;$('kfMsg').className='msg'+(bad?' err':'')};
   let busy=false,data=null;
-  const showPer=()=>{const r=range();$('kfPer').textContent=`신청일자 ${r.from} ~ ${r.to} (3주)`};
+  const showPer=()=>{if(!$('kfBase').value)return;const r=range();$('kfPer').textContent=`신청일자 ${r.from} ~ ${r.to} (3주)`};
+  const shown=()=>{const k=$('kfKind').value,g=$('kfGu').value;return data.list.filter(r=>(!k||k.split(',').includes(kindOf(r.kind)))&&(!g||guOf(r.address)===g))};
   function render(){
     const out=$('kfOut');
     $('kfCsv').hidden=$('kfClear').hidden=!data;
     if(!data){out.innerHTML='';return}
-    out.innerHTML=`<p class="hint">${esc(data.period)} · 신청서 ${data.reports.toLocaleString()}건 · 대상물 <b>${data.list.length.toLocaleString()}</b>곳 (같은 대상물은 한 번만) · ${esc(data.at)} 가져옴</p>
-      <div class="scroll"><table><thead><tr><th class="no">#</th><th>대상물명</th><th>주소</th></tr></thead><tbody>${data.list.map((r,i)=>`<tr><td class="no">${i+1}</td><td>${esc(r.name)}</td><td>${esc(r.address)}</td></tr>`).join('')}</tbody></table></div>`;
+    const list=shown(),r=range(),stale=data.range&&(data.range.from!==r.from||data.range.to!==r.to);
+    const k=$('kfKind').value,g=$('kfGu').value;
+    out.innerHTML=`<p class="hint">${esc(data.period)} · 신청서 ${data.reports.toLocaleString()}건 · 대상물 전체 ${data.list.length.toLocaleString()}곳 중 <b>${esc(k||'모든 구분')} · ${esc(g||'모든 관할구')} ${list.length.toLocaleString()}곳</b> (같은 대상물은 한 번만) · ${esc(data.at)} 가져옴</p>
+      ${stale?'<p class="msg err">기준 날짜가 바뀌었습니다. 아래 목록은 예전 기간의 것이니 다시 가져오세요.</p>':''}
+      <div class="scroll"><table><thead><tr><th class="no">#</th><th>점검구분</th><th>대상물명</th><th>주소</th></tr></thead><tbody>${list.map((r,i)=>`<tr><td class="no">${i+1}</td><td>${esc(r.kind||'')}</td><td>${esc(r.name)}</td><td>${esc(r.address)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">고른 점검구분·관할구에 해당하는 대상물이 없습니다.</td></tr>'}</tbody></table></div>`;
   }
   function take(p){
     const seen=new Set(),list=[];
     for(const r of (p.records||[]).slice(0,5000)){
-      const name=String(r.name||'').slice(0,200),address=String(r.address||'').slice(0,300),k=name+'|'+address;
-      if(!name||seen.has(k))continue;seen.add(k);list.push({name,address});
+      const name=String(r.name||'').slice(0,200),address=String(r.address||'').slice(0,300),kind=String(r.kind||'').slice(0,20),k=name+'|'+address+'|'+kind;
+      if(!name||seen.has(k))continue;seen.add(k);list.push({name,address,kind});
     }
     const now=new Date();
-    data={period:'신청일자 '+String(p.period||''),reports:+p.reports||0,list,at:`${now.getMonth()+1}/${now.getDate()} ${p2(now.getHours())}:${p2(now.getMinutes())}`};
+    data={period:'신청일자 '+String(p.period||''),range:range(),reports:+p.reports||0,list,at:`${now.getMonth()+1}/${now.getDate()} ${p2(now.getHours())}:${p2(now.getMinutes())}`};
     try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
-    render();return list.length;
+    render();return shown().length;
   }
   $('kfGo').onclick=()=>{
     if(busy)return;
+    const miss=[[ 'kfBase','기준 날짜'],['kfGu','관할구']].filter(([id])=>!$(id).value);
+    if(miss.length){$(miss[0][0]).focus();return say(miss.map(m=>m[1]).join(', ')+'를 먼저 선택해 주세요.',true)}
     const r=range();
     if(!document.documentElement.dataset.kfmaExt){
-      try{sessionStorage.setItem(PENDING,String(Date.now()))}catch(e){}
+      try{sessionStorage.setItem(PENDING,JSON.stringify({t:Date.now(),base:$('kfBase').value}))}catch(e){}
       window.open(EXT_URL,'_blank','noopener');
       return say("확장프로그램 설치 페이지를 새 탭으로 열었습니다. '가져오기'(또는 'Chrome에 추가')를 누른 뒤 이 탭으로 돌아오면 자동으로 이어서 가져옵니다.");
     }
@@ -566,13 +589,13 @@ $('run').addEventListener('click',run);
     else if(d.type==='kfma-login'){end();say('로그인을 확인하지 못했습니다. 열린 협회 창에서 로그인한 뒤 다시 눌러 주세요.',true)}
     else if(d.type==='kfma-error'){end();say(/형식이 올바르지/.test(d.message)?'확장프로그램이 예전 버전입니다. 이 기능은 1.0.9 이상에서 됩니다. 업데이트 후 다시 눌러 주세요.':'가져오지 못했습니다: '+String(d.message),true)}
     else if(d.type==='kfma-done'){end();
-      try{if(!d.payload||!d.payload.every)throw 0;const n=take(d.payload);say(`완료: 신청서 ${d.payload.reports}건에서 대상물 ${n}곳을 가져왔습니다.`)}
+      try{if(!d.payload||!d.payload.every)throw 0;const n=take(d.payload);say(`완료: 신청서 ${d.payload.reports}건에서 대상물 ${data.list.length}곳을 가져왔고, 그중 ${$('kfKind').value||'모든 구분'} · ${$('kfGu').value} ${n}곳을 표시합니다.`)}
       catch(x){say('협회에서 받은 자료를 읽지 못했습니다. 다시 시도해 주세요.',true)}}
   });
   $('kfCsv').onclick=()=>{
     if(!data)return;
     const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
-    const csv='\ufeff'+[['대상물명','주소'],...data.list.map(r=>[r.name,r.address])].map(r=>r.map(q).join(',')).join('\r\n');
+    const csv='\ufeff'+[['점검구분','대상물명','주소'],...shown().map(r=>[r.kind,r.name,r.address])].map(r=>r.map(q).join(',')).join('\r\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
     a.download=`배치확인신청서_${data.period.replace(/[^0-9.~]/g,'').replace('~','-')}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
@@ -580,9 +603,15 @@ $('run').addEventListener('click',run);
   // 설치하러 갔다가 돌아오면 새로고침 → 이어서 가져오기
   document.addEventListener('visibilitychange',()=>{let p=null;try{p=sessionStorage.getItem(PENDING)}catch(e){}if(document.visibilityState==='visible'&&p&&!busy&&!document.documentElement.dataset.kfmaExt)location.reload()});
   try{data=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+  const saveF=()=>{try{localStorage.setItem(FKEY,JSON.stringify({kind:$('kfKind').value,gu:$('kfGu').value}))}catch(e){}};
+  $('kfKind').addEventListener('change',()=>{saveF();render()});
+  $('kfGu').addEventListener('change',()=>{saveF();render()});
+  $('kfBase').addEventListener('change',()=>{if(!$('kfBase').value)$('kfBase').value=isoToday();showPer();render()});
+  $('kfBase').addEventListener('click',()=>{try{$('kfBase').showPicker()}catch(e){}});
   showPer();render();
-  let pend=null;try{pend=sessionStorage.getItem(PENDING);sessionStorage.removeItem(PENDING)}catch(e){}
-  if(pend&&Date.now()-pend<30*60*1000){
+  let pend=null;try{pend=JSON.parse(sessionStorage.getItem(PENDING)||'null');sessionStorage.removeItem(PENDING)}catch(e){}
+  if(pend&&pend.base){$('kfBase').value=pend.base;showPer();render()}
+  if(pend&&Date.now()-pend.t<30*60*1000){
     if(document.documentElement.dataset.kfmaExt){say('확장프로그램이 설치되었습니다. 이어서 가져옵니다…');setTimeout(()=>$('kfGo').click(),300)}
     else say("아직 확장프로그램이 확인되지 않습니다. 설치 페이지에서 '가져오기'를 누른 뒤 이 페이지를 새로고침(F5)해 주세요.",true);
   }
