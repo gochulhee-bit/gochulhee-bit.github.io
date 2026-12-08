@@ -12,7 +12,8 @@
 :root[data-theme="dark"] :is(input[type=search],textarea,.tools input,.panel input,.panel select){background:var(--field);color:var(--fg)}}
 #theme{position:absolute;z-index:25;top:calc(6px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));
 display:flex;gap:2px;padding:1px;border:1px solid #3c3c3c;border-radius:2px;background:#eaeaea}
-#theme button{display:block;width:20px;height:20px;min-width:0;margin:0;padding:0;border:1px solid #000;border-radius:2px;line-height:0;cursor:pointer}
+#theme,#theme button{box-sizing:border-box}
+#theme button{display:block;width:20px;height:20px;min-width:0;min-height:0;margin:0;padding:0;font:inherit;border:1px solid #000;border-radius:2px;line-height:0;cursor:pointer}
 #theme button[data-mode="light"]{background:#fff;color:#000}
 #theme button[data-mode="dark"]{background:#000;color:#fff}
 #theme button:focus-visible{outline:2px solid #ff4b4b;outline-offset:1px}
