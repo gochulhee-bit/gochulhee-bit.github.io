@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "자체점검 업무",
+  "short_name": "자체점검",
+  "description": "자체점검·배치·달력·양식·연기 업무 화면",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#e8343e",
+  "launch_handler": { "client_mode": ["focus-existing", "auto"] },
+  "icons": [
+    { "src": "app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "자체점검", "url": "./?from=shortcut" },
+    { "name": "배치", "url": "batch.html?from=shortcut" },
+    { "name": "달력", "url": "calendar.html?from=shortcut" },
+    { "name": "양식", "url": "form.html?from=shortcut" },
+    { "name": "연기", "url": "postpone.html?from=shortcut" }
+  ]
+}
