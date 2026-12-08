@@ -545,7 +545,7 @@ $('run').addEventListener('click',run);
   $('kfBase').value=isoToday();                      // 새로고침하면 오늘로
   const range=()=>{const to=new Date($('kfBase').value+'T00:00:00'),from=new Date(to);from.setDate(from.getDate()-21);return{from:dot(from),to:dot(to)}};
   const say=(t,bad)=>{$('kfMsg').textContent=t;$('kfMsg').className='msg'+(bad?' err':'')};
-  let busy=false,data=null;
+  let busy=false,data=null,oldT=0;
   const showPer=()=>{if(!$('kfBase').value)return;const r=range();$('kfPer').textContent=`신청일자 ${r.from} ~ ${r.to} (3주)`};
   const shown=()=>{const k=$('kfKind').value,g=$('kfGu').value;return data.list.filter(r=>(!k||k.split(',').includes(kindOf(r.kind)))&&(!g||guOf(r.address)===g))};
   function render(){
@@ -585,9 +585,15 @@ $('run').addEventListener('click',run);
   window.addEventListener('message',e=>{
     if(e.source!==window||e.origin!==location.origin||!e.data||!busy)return;
     const d=e.data,end=()=>{busy=false;$('kfGo').disabled=false};
+    if(d.type!=='kfma-error'&&oldT){clearTimeout(oldT);oldT=0}             // 새 버전이 응답하면 예전 버전의 거절은 무시
     if(d.type==='kfma-progress')say(String(d.text));
     else if(d.type==='kfma-login'){end();say('로그인을 확인하지 못했습니다. 열린 협회 창에서 로그인한 뒤 다시 눌러 주세요.',true)}
-    else if(d.type==='kfma-error'){end();say(/형식이 올바르지/.test(d.message)?'확장프로그램이 예전 버전입니다. 이 기능은 1.0.9 이상에서 됩니다. 업데이트 후 다시 눌러 주세요.':'가져오지 못했습니다: '+String(d.message),true)}
+    else if(d.type==='kfma-error'){
+      if(/형식이 올바르지/.test(d.message)){                                     // 예전 버전(1.0.8 이하)이 함께 설치돼 있으면 먼저 거절함 → 잠깐 기다려 새 버전 응답을 봄
+        if(!oldT)oldT=setTimeout(()=>{oldT=0;end();say('이 기능을 쓸 수 있는 확장프로그램(1.0.9 이상)이 응답하지 않았습니다. ① 확장프로그램을 업데이트했다면 이 페이지를 새로고침(Ctrl+F5)하고, ② chrome://extensions 에 "협회 제출대상 가져오기"가 두 개 있으면 예전 것을 끄거나 지운 뒤 다시 눌러 주세요.',true)},2500);
+        return;
+      }
+      end();say('가져오지 못했습니다: '+String(d.message),true)}
     else if(d.type==='kfma-done'){end();
       try{if(!d.payload||!d.payload.every)throw 0;const n=take(d.payload);say(`완료: 신청서 ${d.payload.reports}건에서 대상물 ${data.list.length}곳을 가져왔고, 그중 ${$('kfKind').value||'모든 구분'} · ${$('kfGu').value} ${n}곳을 표시합니다.`)}
       catch(x){say('협회에서 받은 자료를 읽지 못했습니다. 다시 시도해 주세요.',true)}}
