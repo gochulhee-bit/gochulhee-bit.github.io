@@ -26,6 +26,12 @@
       const btn = [...el.querySelectorAll("button,a,img,span,input")]
         .find(b => /^(닫기|닫 기|close|×|✕|✖|x)$/i.test((b.textContent || b.alt || b.title || b.value || "").trim()));
       if (btn) { try { btn.click(); } catch (e) {} }
+    if (el.tagName === "IFRAME") {          // 안내 창(배치신고 다운로드 기능 안내 등)은 iframe 안에 '팝업닫기'가 있음
+      try {
+        const d = el.contentDocument, c = d && [...d.querySelectorAll("a,button")].find(b => /^(팝업닫기|닫기|close)$/i.test(b.textContent.trim()) || /\bclose\b/.test(b.className));
+        if (c) c.click();
+      } catch (e) {}
+    }
       if (el.isConnected && el.getBoundingClientRect().height > 0) el.style.setProperty("display", "none", "important");
       closed++;
     }

@@ -1,5 +1,5 @@
 const FP = "https://fpsm.kfma.kr/fire/batch/";
-const HOME = "https://www.kfma.kr/";
+const LOGIN = "https://www.kfma.kr/user/login/?redirectUrl=" + encodeURIComponent("https://fpsm.kfma.kr/fire/batch/");   // 홈은 공지 팝업이 5개 떠서 쓰지 않음
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let active = null;        // 지금 진행 중인 요청의 연결
 let workTabId = null;     // 협회 조회에 쓰는 탭
@@ -11,12 +11,21 @@ chrome.runtime.onMessage.addListener(msg => {
   if (msg.type === "hello" && msg.loggedIn) sawLogin = true;      // 사용자가 직접 협회 화면을 열어 로그인한 경우
 });
 
-// 협회 화면이 띄우는 공지 팝업 창(새 창·새 탭)은 바로 닫습니다
-chrome.tabs.onCreated.addListener(t => {
-  if (workTabId === null || t.openerTabId !== workTabId) return;
-  setTimeout(async () => {
-    try { await chrome.tabs.remove(t.id); await chrome.tabs.update(workTabId, { active: true }); } catch (e) {}
-  }, 400);
+// 작업하는 동안 협회 사이트가 띄우는 공지 팝업 창/탭을 닫습니다 (홈 공지는 window.open 으로 5개 정도 뜸)
+const isKfma = u => /^https:\/\/(www|fpsm)\.kfma\.kr\//.test(u || "");
+async function closeIfPopup(t) {
+  if (workTabId === null || t.id === workTabId) return;
+  let popup = t.openerTabId === workTabId;
+  if (!popup) {
+    try { const w = await chrome.windows.get(t.windowId); popup = w.type === "popup" && (isKfma(t.pendingUrl) || isKfma(t.url)); } catch (e) {}
+  }
+  if (!popup) return;
+  try { await chrome.tabs.remove(t.id); } catch (e) {}
+  try { await chrome.tabs.update(workTabId, { active: true }); } catch (e) {}
+}
+chrome.tabs.onCreated.addListener(t => { setTimeout(() => closeIfPopup(t), 300); });
+chrome.tabs.onUpdated.addListener((id, info, t) => {      // 주소가 늦게 정해지는 팝업 창도 확인
+  if (info.url && workTabId !== null && id !== workTabId && isKfma(info.url)) closeIfPopup(t);
 });
 
 let lastBeat = 0;
@@ -111,7 +120,7 @@ function ask(tabId, message, ms) {
 async function showLogin(tabId) {
   try {
     const cur = await chrome.tabs.get(tabId);
-    if (!cur.url || cur.url.startsWith(FP)) await chrome.tabs.update(tabId, { url: HOME });
+    if (!cur.url || cur.url.startsWith(FP)) await chrome.tabs.update(tabId, { url: LOGIN });
     await chrome.tabs.update(tabId, { active: true });
     const t = await chrome.tabs.get(tabId);
     if (t && t.windowId !== undefined) await chrome.windows.update(t.windowId, { focused: true });

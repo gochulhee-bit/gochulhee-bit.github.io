@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "협회 제출대상 가져오기",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "자체점검 페이지의 버튼으로 협회 배치신고 조회 결과(제출 대상)를 가져옵니다. 조회만 하며 자료를 바꾸지 않습니다.",
   "host_permissions": [
     "https://fpsm.kfma.kr/*",
