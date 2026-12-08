@@ -112,16 +112,23 @@ dialog.drop{box-shadow:0 0 0 3px var(--accent)}
 .np{display:flex;flex-direction:column;min-width:0;min-height:0;height:70vh;border:1px solid #7a7a7a;background:var(--bg,#fff);box-shadow:0 2px 10px rgba(0,0,0,.15)}
 @media(min-width:1000px){.np{height:auto}}
 .np .tb{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--field);font-size:13px;border-bottom:1px solid var(--line);user-select:none}
-.menubar{display:flex;background:var(--bg,#fff);border-bottom:1px solid var(--line);position:relative;font-size:13.5px}
-.menubar>div{position:relative}
-.menubar button.m{border:0;border-radius:0;background:none;padding:3px 11px}
-.menubar button.m:hover,.menubar button.m[aria-expanded="true"]{background:var(--field)}
-.dd{position:absolute;left:0;top:100%;z-index:30;min-width:200px;background:var(--bg,#fff);border:1px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,.18);padding:3px 0}
-.dd button{display:flex;justify-content:space-between;gap:24px;width:100%;border:0;border-radius:0;background:none;text-align:left;padding:4px 14px;font-size:13.5px;white-space:nowrap}
-.dd button:hover{background:var(--field)}
-.dd .k{color:var(--muted)}
-.dd hr{border:0;border-top:1px solid var(--line);margin:3px 0}
-#pad{flex:1;min-height:0;width:100%;border:0;border-radius:0;background:var(--bg,#fff);color:var(--fg);padding:6px 8px;resize:none;font:16px/1.45 Consolas,"D2Coding","Malgun Gothic","Noto Sans KR",monospace;outline:0;tab-size:8}
+.fmt{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:4px 6px;border-bottom:1px solid var(--line);background:var(--bg,#fff);font-size:13px;position:relative}
+.fmt .sep{width:1px;align-self:stretch;margin:2px 4px;background:var(--line)}
+.fmt button{min-width:30px;height:30px;padding:0 6px;border:1px solid transparent;border-radius:5px;background:none;color:var(--fg);font-size:14px;line-height:1;cursor:pointer}
+.fmt button:hover{background:var(--field)}
+.fmt button[aria-pressed="true"]{background:var(--field);border-color:var(--line)}
+.fmt button:focus-visible,.fmt select:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+.fmt select{height:30px;border:1px solid var(--line);border-radius:5px;background:var(--bg,#fff);color:var(--fg);font-size:13px;padding:0 4px}
+.fmt .cbar{display:block;height:3px;margin-top:2px;border-radius:1px}
+.pal{position:absolute;z-index:30;top:100%;background:var(--bg,#fff);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.18);padding:8px;display:grid;grid-template-columns:repeat(8,22px);gap:4px}
+.pal button{width:22px;height:22px;min-width:0;padding:0;border:1px solid rgba(0,0,0,.2);border-radius:4px}
+.pal .wide{grid-column:span 4;width:auto;font-size:12px;background:var(--field);color:var(--fg)}
+.pal input{grid-column:span 4;width:100%;height:22px;padding:0;border:0;background:none}
+#pad{flex:1;min-height:0;overflow:auto;width:100%;box-sizing:border-box;background:var(--bg,#fff);color:var(--fg);padding:8px 10px;font:16px/1.55 "Malgun Gothic","Noto Sans KR",system-ui,sans-serif;outline:0;overflow-wrap:anywhere;white-space:pre-wrap}
+#pad:empty::before{content:attr(data-ph);color:var(--muted)}
+#pad h1{font-size:1.6em;margin:.3em 0}#pad h2{font-size:1.3em;margin:.3em 0}#pad h3{font-size:1.1em;margin:.3em 0}
+#pad p{margin:0}#pad ul,#pad ol{margin:.2em 0;padding-left:1.6em}#pad blockquote{margin:.2em 0 .2em 1em;padding-left:.8em;border-left:3px solid var(--line);color:var(--muted)}
+#pad hr{border:0;border-top:1px solid var(--line);margin:.5em 0}
 .sb{display:flex;gap:0;font-size:12.5px;border-top:1px solid var(--line);background:var(--field);color:var(--fg);user-select:none}
 .sb span{padding:2px 12px;border-right:1px solid var(--line);white-space:nowrap}
 .sb span:first-child{flex:1;border-right:0}
@@ -147,9 +154,9 @@ dialog.drop{box-shadow:0 0 0 3px var(--accent)}
       </section>
       <section class="np" aria-label="메모장">
         <div class="tb"><span aria-hidden="true">📝</span><span id="ttl">메모 - 메모장</span></div>
-        <div class="menubar" id="menubar" role="menubar"></div>
-        <textarea id="pad" spellcheck="false" maxlength="60000" aria-label="메모장 내용"></textarea>
-        <div class="sb"><span id="s-save">저장됨</span><span id="s-pos">줄 1, 열 1</span><span class="x" id="s-len">0자</span><span class="x" id="s-zoom">100%</span><span class="x">Windows (CRLF)</span><span class="x">UTF-8</span></div>
+        <div class="fmt" id="fmt" role="toolbar" aria-label="글자 서식" aria-controls="pad"></div>
+        <div id="pad" contenteditable="true" role="textbox" aria-multiline="true" aria-label="메모장 내용" spellcheck="false" data-ph="여기에 메모를 적으세요. 입력하면 자동 저장됩니다."></div>
+        <div class="sb"><span id="s-save">저장됨</span><span class="x" id="s-len">0자</span><span class="x">Ctrl+B 굵게 · Ctrl+I 기울임 · Ctrl+U 밑줄 · F5 시간/날짜</span></div>
       </section>
     </div>
   </section>
@@ -190,7 +197,7 @@ async function call(path, body) {
 const forget = () => { try { localStorage.removeItem("memo-pw"); sessionStorage.removeItem("memo-pw"); } catch {} };
 function lock(text = "") {
   clearTimeout(saveTimer); password = ""; items = []; noteText = ""; rev = 0; forget();
-  $("pad").value = ""; if ($("day").open) $("day").close(); if ($("pv").open) $("pv").close(); dropPhotos();
+  setPad(""); if ($("day").open) $("day").close(); if ($("pv").open) $("pv").close(); dropPhotos();
   $("app").hidden = true; $("lock").hidden = false; $("pw").value = ""; say(text); $("pw").focus();
 }
 async function unlock(pw) {
@@ -206,7 +213,7 @@ async function unlock(pw) {
   if (legacy.length) noteText += (noteText ? "\n\n" : "") + legacy.map(l => l.text).join("\n");
   try { localStorage.setItem("memo-pw", JSON.stringify({ pw, until: Date.now() + 24 * 3600000 })); } catch {}
   $("lock").hidden = true; $("app").hidden = false;
-  $("pad").value = noteText; applyUi(); render(); status();
+  setPad(noteText); render(); status();
   if (legacy.length) queueSave();
   return true;
 }
@@ -620,32 +627,155 @@ day.addEventListener("dragleave", e => { if (e.target === day) day.classList.rem
 day.addEventListener("drop", e => { e.preventDefault(); day.classList.remove("drop"); addPhotos(e.dataTransfer.files); });
 day.addEventListener("paste", e => { const fs = [...(e.clipboardData?.files || [])]; if (fs.length) { e.preventDefault(); addPhotos(fs); } });
 
-// ---- 메모장 ----
-const ta = $("pad");
-let ui = { wrap: true, zoom: 100, bar: true };
-try { Object.assign(ui, JSON.parse(localStorage.getItem("memo-ui") || "{}")); } catch {}
-function applyUi() {
-  ta.wrap = ui.wrap ? "soft" : "off"; ta.style.fontSize = (16 * ui.zoom / 100) + "px";
-  document.querySelector(".sb").hidden = !ui.bar; $("s-zoom").textContent = ui.zoom + "%";
-  try { localStorage.setItem("memo-ui", JSON.stringify(ui)); } catch {}
+// ---- 메모장: 글자 서식(굵게·색·크기 등)을 쓸 수 있는 메모. 저장할 때는 안전한 서식만 남깁니다 ----
+const pad = $("pad"), RT = "<!--rt-->";
+const esc = t => t.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const FONTS = [["", "기본 글꼴"], ["'Malgun Gothic','맑은 고딕',sans-serif", "맑은 고딕"], ["Gulim,'굴림',sans-serif", "굴림"], ["Dotum,'돋움',sans-serif", "돋움"], ["Batang,'바탕',serif", "바탕"], ["Gungsuh,'궁서',serif", "궁서"], ["'Noto Sans KR',sans-serif", "본고딕"], ["Consolas,'D2Coding',monospace", "고정폭"]];
+const SIZES = [10, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48];
+const OKTAG = new Set(["B", "STRONG", "I", "EM", "U", "S", "STRIKE", "DEL", "SUB", "SUP", "SPAN", "FONT", "DIV", "P", "BR", "UL", "OL", "LI", "H1", "H2", "H3", "BLOCKQUOTE", "HR"]);
+const COLOR = /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|transparent|[a-z]{3,20})$/i;
+const STY = {
+  color: v => COLOR.test(v), "background-color": v => COLOR.test(v),
+  "font-size": v => /^\d{1,3}(\.\d+)?(px|pt|em|rem|%)$|^(x{0,2}-?(small|large)|medium)$/.test(v),
+  "font-family": v => /^[\w\s,'"가-힣-]{1,120}$/.test(v),
+  "font-weight": v => /^(bold|normal|[1-9]00)$/.test(v), "font-style": v => /^(italic|normal)$/.test(v),
+  "text-decoration": v => /^[a-z\s-]{1,40}$/.test(v), "text-decoration-line": v => /^[a-z\s-]{1,40}$/.test(v),
+  "text-align": v => /^(left|right|center|justify|start|end)$/.test(v), "margin-left": v => /^\d{1,3}(px|em)$/.test(v), "padding-left": v => /^\d{1,3}(px|em)$/.test(v),
+};
+// 붙여넣기·불러오기한 내용에서 허용한 태그와 서식만 남김 (스크립트·링크·이미지 등은 모두 버림)
+function clean(html) {
+  const t = document.createElement("template"); t.innerHTML = html;
+  const walk = node => {
+    for (const n of [...node.childNodes]) {
+      if (n.nodeType === 3) continue;
+      if (n.nodeType !== 1 || !OKTAG.has(n.tagName)) {
+        if (n.nodeType === 1 && !/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|TEMPLATE|SVG|MATH|NOSCRIPT|TITLE|META|LINK)$/i.test(n.tagName)) { walk(n); n.replaceWith(...n.childNodes); }
+        else n.remove();
+        continue;
+      }
+      let el = n;
+      if (n.tagName === "FONT") {            // 예전 <font> 는 <span style> 로
+        el = document.createElement("span");
+        if (n.getAttribute("color")) el.style.color = n.getAttribute("color");
+        if (n.getAttribute("face")) el.style.fontFamily = n.getAttribute("face");
+        el.append(...n.childNodes); n.replaceWith(el);
+      }
+      const keep = [];
+      for (const [k, ok] of Object.entries(STY)) { const v = el.style.getPropertyValue(k).trim(); if (v && ok(v)) keep.push(`${k}:${v}`); }
+      for (const a of [...el.attributes]) el.removeAttribute(a.name);
+      if (keep.length) el.setAttribute("style", keep.join(";"));
+      walk(el);
+    }
+  };
+  walk(t.content);
+  return t.innerHTML;
+}
+function setPad(text) {
+  noteText = text || "";
+  pad.innerHTML = noteText.startsWith(RT) ? clean(noteText.slice(RT.length)) : esc(noteText).replace(/\n/g, "<br>");   // 예전 글(서식 없음)은 그대로 옮김
+  status();
 }
 function status() {
-  const before = ta.value.slice(0, ta.selectionStart).split("\n");
-  $("s-pos").textContent = `줄 ${before.length}, 열 ${before[before.length - 1].length + 1}`;
-  $("s-len").textContent = `${ta.value.length.toLocaleString()}자`;
+  $("s-len").textContent = `${(pad.innerText || "").replace(/\n$/, "").length.toLocaleString()}자`;
   $("s-save").textContent = saveNote;
   $("ttl").textContent = (saveNote === "저장됨" ? "" : "*") + "메모 - 메모장";
 }
-ta.addEventListener("input", () => {
-  noteText = ta.value; saveNote = "저장 안 됨"; status();
+function changed() {
+  const html = pad.innerHTML;
+  noteText = pad.textContent.trim() || /<(hr|li)\b/i.test(html) ? RT + html : "";
+  if (noteText.length > 150000) say("메모가 너무 깁니다. 일부를 지워 주세요 (서식 포함 150,000자까지).");
+  saveNote = "저장 안 됨"; status();
   clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTimer = 0; queueSave(); }, 500);
+}
+pad.addEventListener("input", changed);
+pad.addEventListener("paste", e => {
+  e.preventDefault();
+  const cd = e.clipboardData, html = cd.getData("text/html"), text = cd.getData("text/plain");
+  if (html) document.execCommand("insertHTML", false, clean(html.replace(/<!--[\s\S]*?-->/g, "")));
+  else document.execCommand("insertText", false, text);
 });
-["keyup", "click", "select", "focus"].forEach(ev => ta.addEventListener(ev, status));
-function insert(text) { ta.focus(); if (!document.execCommand("insertText", false, text)) { ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input")); } }
-const stamp = () => insert(new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Seoul" }) + " " + today());
-ta.addEventListener("keydown", e => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); saveNow(); }
+pad.addEventListener("drop", e => { if (e.dataTransfer.files.length) e.preventDefault(); });   // 파일 끌어넣기 막음 (사진은 달력 날짜 창에)
+
+// ---- 서식 도구 ----
+const exec = (cmd, val = null) => { pad.focus(); document.execCommand("styleWithCSS", false, true); document.execCommand(cmd, false, val); changed(); refresh(); };
+let saved = null;                             // 고르는 동안 선택 영역이 풀리지 않게 기억
+const keepSel = () => { const s = getSelection(); if (s.rangeCount && pad.contains(s.anchorNode)) saved = s.getRangeAt(0).cloneRange(); };
+const restoreSel = () => { if (!saved) return; const s = getSelection(); s.removeAllRanges(); s.addRange(saved); };
+document.addEventListener("selectionchange", () => { keepSel(); refresh(); });
+function wrapStyle(prop, value) {            // 글꼴·크기: 고른 부분을 span 으로 감쌈
+  pad.focus(); restoreSel();
+  const s = getSelection(); if (!s.rangeCount || s.isCollapsed) { say("서식을 바꿀 글자를 먼저 선택하세요."); return; }
+  document.execCommand("styleWithCSS", false, false);
+  document.execCommand("fontName", false, "__mark__");
+  pad.querySelectorAll('font[face="__mark__"]').forEach(f => {
+    const sp = document.createElement("span"); if (value) sp.style.setProperty(prop, value);
+    sp.append(...f.childNodes); sp.querySelectorAll("span").forEach(x => x.style.removeProperty(prop)); f.replaceWith(sp);
+    if (!value && !sp.getAttribute("style")) sp.replaceWith(...sp.childNodes);
+  });
+  say(""); changed();
+}
+const B = [
+  ["undo", "↶", "실행 취소 (Ctrl+Z)"], ["redo", "↷", "다시 실행 (Ctrl+Y)"], "|",
+  ["block", null, "문단 모양"], ["font", null, "글꼴"], ["size", null, "글자 크기"], "|",
+  ["bold", "<b>가</b>", "굵게 (Ctrl+B)"], ["italic", "<i>가</i>", "기울임 (Ctrl+I)"], ["underline", "<u>가</u>", "밑줄 (Ctrl+U)"], ["strikeThrough", "<s>가</s>", "취소선"],
+  ["superscript", "x²", "위 첨자"], ["subscript", "x₂", "아래 첨자"], "|",
+  ["fore", "가", "글자 색"], ["hilite", "🖍", "형광펜 (글자 배경색)"], "|",
+  ["justifyLeft", '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" style="vertical-align:middle"><rect x="0" y="1" width="16" height="2" rx="1" fill="currentColor"/><rect x="0" y="6" width="10" height="2" rx="1" fill="currentColor"/><rect x="0" y="11" width="13" height="2" rx="1" fill="currentColor"/></svg>', "왼쪽 정렬"], ["justifyCenter", '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" style="vertical-align:middle"><rect x="0" y="1" width="16" height="2" rx="1" fill="currentColor"/><rect x="3" y="6" width="10" height="2" rx="1" fill="currentColor"/><rect x="1.5" y="11" width="13" height="2" rx="1" fill="currentColor"/></svg>', "가운데 정렬"], ["justifyRight", '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" style="vertical-align:middle"><rect x="0" y="1" width="16" height="2" rx="1" fill="currentColor"/><rect x="6" y="6" width="10" height="2" rx="1" fill="currentColor"/><rect x="3" y="11" width="13" height="2" rx="1" fill="currentColor"/></svg>', "오른쪽 정렬"], "|",
+  ["insertUnorderedList", "•", "글머리 기호 목록"], ["insertOrderedList", "1.", "번호 목록"], ["check", "☑", "체크 상자 넣기 (누르면 ☐↔☑)"], ["outdent", "⇤", "내어쓰기"], ["indent", "⇥", "들여쓰기"], "|",
+  ["insertHorizontalRule", "―", "가로줄 넣기"], ["stamp", "🕒", "지금 시간/날짜 넣기 (F5)"], ["removeFormat", "⌫서식", "선택한 글자의 서식 지우기"],
+];
+const fmtBar = $("fmt"), toggles = ["bold", "italic", "underline", "strikeThrough", "superscript", "subscript", "justifyLeft", "justifyCenter", "justifyRight", "insertUnorderedList", "insertOrderedList"];
+const mkSel = (label, opts, on) => { const s = document.createElement("select"); s.title = label; s.setAttribute("aria-label", label); s.innerHTML = opts; s.onmousedown = keepSel; s.onchange = () => { on(s.value); }; return s; };
+for (const it of B) {
+  if (it === "|") { const d = document.createElement("span"); d.className = "sep"; fmtBar.append(d); continue; }
+  const [cmd, html, title] = it;
+  if (cmd === "block") { fmtBar.append(mkSel(title, '<option value="p">본문</option><option value="h1">제목 1</option><option value="h2">제목 2</option><option value="h3">제목 3</option><option value="blockquote">인용</option>', v => { restoreSel(); exec("formatBlock", v); })); continue; }
+  if (cmd === "font") { fmtBar.append(mkSel(title, FONTS.map(([v, n]) => `<option value="${v.replace(/"/g, "&quot;")}">${n}</option>`).join(""), v => wrapStyle("font-family", v))); continue; }
+  if (cmd === "size") { fmtBar.append(mkSel(title, '<option value="">크기</option>' + SIZES.map(n => `<option value="${n}px">${n}</option>`).join(""), v => wrapStyle("font-size", v))); continue; }
+  const b = document.createElement("button"); b.type = "button"; b.dataset.cmd = cmd; b.title = title; b.setAttribute("aria-label", title); b.innerHTML = html;
+  if (toggles.includes(cmd)) b.setAttribute("aria-pressed", "false");
+  if (cmd === "fore" || cmd === "hilite") { const bar = document.createElement("span"); bar.className = "cbar"; bar.style.background = cmd === "fore" ? "#e8343e" : "#ffe066"; b.append(bar); }
+  b.onmousedown = e => e.preventDefault();      // 누를 때 선택이 풀리지 않게
+  b.onclick = () => {
+    if (cmd === "fore" || cmd === "hilite") return palette(b, cmd);
+    if (cmd === "stamp") return stamp();
+    if (cmd === "check") return check();
+    exec(cmd);
+  };
+  fmtBar.append(b);
+}
+const PAL = ["#000000", "#5f6368", "#9aa0a6", "#ffffff", "#e8343e", "#ff8a00", "#f2c200", "#1e9e4a", "#0f9d9a", "#1a73e8", "#5b3cc4", "#c2185b", "#ffe066", "#c8f7c5", "#cfe8ff", "#ffd6e7"];
+let palEl = null;
+function palette(btn, cmd) {
+  if (palEl) { palEl.remove(); palEl = null; return; }
+  const p = document.createElement("div"); p.className = "pal"; p.style.left = btn.offsetLeft + "px";
+  const pick = c => { palEl.remove(); palEl = null; restoreSel(); exec(cmd === "fore" ? "foreColor" : "hiliteColor", c); btn.querySelector(".cbar").style.background = c === "transparent" ? "#ffffff" : c; };
+  for (const c of PAL) { const s = document.createElement("button"); s.type = "button"; s.style.background = c; s.title = c; s.setAttribute("aria-label", c); s.onmousedown = e => e.preventDefault(); s.onclick = () => pick(c); p.append(s); }
+  const none = document.createElement("button"); none.type = "button"; none.className = "wide"; none.textContent = cmd === "fore" ? "기본 색" : "없애기";
+  none.onmousedown = e => e.preventDefault(); none.onclick = () => pick(cmd === "fore" ? getComputedStyle(pad).color : "transparent"); p.append(none);
+  const inp = document.createElement("input"); inp.type = "color"; inp.title = "직접 고르기"; inp.setAttribute("aria-label", "색 직접 고르기"); inp.onchange = () => pick(inp.value); p.append(inp);
+  fmtBar.append(p); palEl = p;
+}
+document.addEventListener("mousedown", e => { if (palEl && !palEl.contains(e.target) && !e.target.closest('[data-cmd="fore"],[data-cmd="hilite"]')) { palEl.remove(); palEl = null; } });
+function check() { pad.focus(); restoreSel(); document.execCommand("insertText", false, "☐ "); changed(); }
+pad.addEventListener("click", e => {          // ☐ / ☑ 글자를 누르면 바뀜
+  const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
+  if (!r || r.startContainer.nodeType !== 3) return;
+  const t = r.startContainer, i = [r.startOffset - 1, r.startOffset].find(k => k >= 0 && /[☐☑]/.test(t.data[k] || ""));
+  if (i == null) return;
+  t.data = t.data.slice(0, i) + (t.data[i] === "☐" ? "☑" : "☐") + t.data.slice(i + 1); changed();
+});
+function refresh() {
+  if (document.activeElement !== pad && !pad.contains(getSelection().anchorNode)) return;
+  for (const b of fmtBar.querySelectorAll("button[aria-pressed]")) { let on = false; try { on = document.queryCommandState(b.dataset.cmd); } catch {} b.setAttribute("aria-pressed", String(on)); }
+}
+const stamp = () => { pad.focus(); restoreSel(); document.execCommand("insertText", false, new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Seoul" }) + " " + today()); changed(); };
+pad.addEventListener("keydown", e => {
+  const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if (mod && k === "s") { e.preventDefault(); saveNow(); }
   else if (e.key === "F5") { e.preventDefault(); stamp(); }
+  else if (mod && k === "y") { e.preventDefault(); exec("redo"); }
+  else if (e.key === "Tab") { e.preventDefault(); exec(e.shiftKey ? "outdent" : "indent"); }
 });
 // 창을 닫거나 다른 탭으로 가기 직전에도 입력한 내용을 바로 저장합니다.
 function flushOnLeave() {
@@ -661,40 +791,6 @@ function flushOnLeave() {
 addEventListener("pagehide", flushOnLeave);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && saveTimer) { clearTimeout(saveTimer); saveTimer = 0; queueSave(); } });
 addEventListener("beforeunload", e => { if (pending || saveTimer) { e.preventDefault(); e.returnValue = ""; } });
-let clearArmed = 0;
-const MENUS = () => ({
-  "파일": [["지금 저장", "Ctrl+S", saveNow], ["모두 지우기" + (clearArmed ? " — 한 번 더 누르면 지웁니다" : ""), "", () => {
-      if (!clearArmed) { clearArmed = setTimeout(() => clearArmed = 0, 3000); return false; }
-      clearTimeout(clearArmed); clearArmed = 0; ta.focus(); ta.select(); if (!document.execCommand("delete")) { ta.value = ""; ta.dispatchEvent(new Event("input")); }
-    }], null, ["잠금", "", () => lock()]],
-  "편집": [["실행 취소", "Ctrl+Z", () => { ta.focus(); document.execCommand("undo"); }], null, ["모두 선택", "Ctrl+A", () => { ta.focus(); ta.select(); }], ["시간/날짜", "F5", stamp]],
-  "서식": [[(ui.wrap ? "✓ " : "　") + "자동 줄 바꿈", "", () => { ui.wrap = !ui.wrap; applyUi(); }], null,
-    ["글꼴 크게", "", () => { ui.zoom = Math.min(300, ui.zoom + 10); applyUi(); }], ["글꼴 작게", "", () => { ui.zoom = Math.max(50, ui.zoom - 10); applyUi(); }], ["기본 크기(100%)", "", () => { ui.zoom = 100; applyUi(); }]],
-  "보기": [[(ui.bar ? "✓ " : "　") + "상태 표시줄", "", () => { ui.bar = !ui.bar; applyUi(); }]],
-  "도움말": [["메모장 정보", "", () => { say("메모장: 입력하면 자동 저장됩니다(Ctrl+S로 바로 저장). 최대 60,000자."); return true; }]],
-});
-const bar = $("menubar"); let openName = "";
-function closeMenus() { openName = ""; bar.querySelectorAll(".dd").forEach(d => d.remove()); bar.querySelectorAll("button.m").forEach(b => b.setAttribute("aria-expanded", "false")); }
-function showMenu(name, host) {
-  closeMenus(); openName = name; host.querySelector("button.m").setAttribute("aria-expanded", "true");
-  const dd = document.createElement("div"); dd.className = "dd"; dd.setAttribute("role", "menu");
-  for (const it of MENUS()[name]) {
-    if (!it) { dd.append(document.createElement("hr")); continue; }
-    const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitem");
-    const a = document.createElement("span"); a.textContent = it[0]; const k = document.createElement("span"); k.className = "k"; k.textContent = it[1]; b.append(a, k);
-    b.onclick = () => { const keep = it[2](); if (keep === false) showMenu(name, host); else closeMenus(); };
-    dd.append(b);
-  }
-  host.append(dd);
-}
-for (const name of Object.keys(MENUS())) {
-  const host = document.createElement("div"), b = document.createElement("button"); b.type = "button"; b.className = "m"; b.textContent = name; b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-expanded", "false");
-  b.onclick = e => { e.stopPropagation(); openName === name ? closeMenus() : showMenu(name, host); };
-  b.onmouseenter = () => { if (openName && openName !== name) showMenu(name, host); };
-  host.append(b); bar.append(host);
-}
-document.addEventListener("click", closeMenus);
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenus(); });
 $("login").onsubmit = async e => { e.preventDefault(); $("open").disabled = true; await unlock($("pw").value); $("open").disabled = false; };
 try { const k = JSON.parse(localStorage.getItem("memo-pw") || "null"); if (k && k.until > Date.now()) unlock(k.pw); else forget(); } catch {}
 </script></body></html>
