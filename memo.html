@@ -71,12 +71,21 @@ li textarea{grid-column:2/4;width:100%;min-height:70px}
 .phs button{all:unset;cursor:pointer;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--field);display:grid;place-items:center;font-size:12px;color:var(--muted);border:1px solid var(--line)}
 .phs button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .phs img{width:100%;height:100%;object-fit:cover;display:block}
+.phs .it{display:flex;flex-direction:column;gap:2px;min-width:0}
+.phs .cap{font-size:12px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.4em}
 dialog.drop{box-shadow:0 0 0 3px var(--accent)}
 .d .ph{font-size:11.5px;color:var(--muted)}
-#pv{width:min(1100px,96vw);max-height:94vh;padding:10px}
-#pv .hd{gap:8px}
-#pv .hd span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--muted)}
-#pv img{display:block;max-width:100%;max-height:calc(94vh - 70px);margin:0 auto;border-radius:6px}
+#pv{width:min(1300px,96vw);max-height:94vh;padding:10px;box-sizing:border-box}
+#pv .hd{gap:6px;flex-wrap:wrap}
+#pv .hd span{flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--muted)}
+#pv .hd button{padding:4px 12px}
+.pvb{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start}
+.pvb .pic{display:grid;place-items:center;min-width:0}
+#pv img{display:block;max-width:100%;max-height:calc(94vh - 80px);border-radius:6px}
+.pvb .side{display:flex;flex-direction:column;gap:6px}
+.pvb .side label{font-weight:700;font-size:14px}
+#pvCap{width:100%;min-height:200px;resize:vertical}
+@media(max-width:760px){.pvb{grid-template-columns:minmax(0,1fr)}#pv img{max-height:55vh}#pvCap{min-height:90px}}
 /* ---- 메모장 (Windows 메모장 느낌) ---- */
 .np{display:flex;flex-direction:column;min-width:0;min-height:0;height:70vh;border:1px solid #7a7a7a;background:var(--bg,#fff);box-shadow:0 2px 10px rgba(0,0,0,.15)}
 @media(min-width:1000px){.np{height:auto}}
@@ -134,8 +143,11 @@ dialog.drop{box-shadow:0 0 0 3px var(--accent)}
   <p class="small" id="phMsg">사진을 이 창에 끌어다 놓거나 붙여넣기(Ctrl+V)해도 됩니다. 올릴 때 크기를 줄이고 위치 정보는 지웁니다.</p>
 </dialog>
 <dialog id="pv" aria-label="사진 보기">
-  <div class="hd"><span id="pvName"></span><button type="button" id="pvDel">삭제</button><button type="button" id="pvClose" aria-label="닫기">✕</button></div>
-  <img id="pvImg" alt="">
+  <div class="hd"><span id="pvName"></span><button type="button" id="pvL" title="왼쪽으로 돌리기" aria-label="왼쪽으로 돌리기">⟲ 왼쪽</button><button type="button" id="pvR" title="오른쪽으로 돌리기" aria-label="오른쪽으로 돌리기">⟳ 오른쪽</button><button type="button" id="pvDel">삭제</button><button type="button" id="pvClose" aria-label="닫기">✕</button></div>
+  <div class="pvb">
+    <div class="pic"><img id="pvImg" alt=""></div>
+    <div class="side"><label for="pvCap">설명</label><textarea id="pvCap" maxlength="1000" placeholder="이 사진에 대한 설명을 적으세요. 자동 저장됩니다."></textarea><p class="small" id="pvMsg"></p></div>
+  </div>
 </dialog>
 <script>
 const API_URL = "https://selfchek-api.toorang2.workers.dev";
@@ -354,35 +366,83 @@ async function addPhotos(files) {
       if (!d1 || !d1.ok) { if (r1 && r1.status === 403) { uploading = false; $("phAdd").disabled = false; return lock(d1?.error); } throw new Error(d1?.error || "서버에 접속하지 못했습니다."); }
       await photoReq(`/memo/photo/upload?thumb=${d1.id}`, small);
       urls.set(d1.id + ":t", URL.createObjectURL(small)); urls.set(d1.id, URL.createObjectURL(full));
-      items.push({ id: d1.id, kind: "photo", text: (f.name || "사진").slice(0, 200), date, done: false, created: Date.now() });
+      items.push({ id: d1.id, kind: "photo", text: "", date, done: false, created: Date.now() });
       ok++; saveNow(); render();
     } catch (e) { bad.push(`${f.name || "사진"}: ${e.message || "읽지 못했습니다."}`); }
   }
   uploading = false; $("phAdd").disabled = false;
   phSay((ok ? `사진 ${ok}장을 올렸습니다.` : "") + (bad.length ? " " + bad.join(" / ") : ""));
 }
+const capOf = p => /\.(jpe?g|png|gif|webp|heic|heif|bmp)$/i.test(p.text || "") ? "" : (p.text || "");   // 예전에 파일 이름이 들어간 것은 설명 없음
 function renderPhotos() {
   const list = $("phList"); list.replaceChildren();
   for (const p of photos(sel)) {
-    const b = document.createElement("button"); b.type = "button"; b.title = p.text; b.setAttribute("aria-label", `사진 ${p.text} 크게 보기`); b.textContent = "…";
+    const cap = capOf(p), it = document.createElement("div"); it.className = "it";
+    const b = document.createElement("button"); b.type = "button"; b.title = cap || "크게 보기"; b.setAttribute("aria-label", `사진 크게 보기${cap ? ": " + cap : ""}`); b.textContent = "…";
     b.onclick = () => viewPhoto(p);
-    photoUrl(p.id, true).then(u => { if (!u) { b.textContent = "못 불러옴"; return; } const im = document.createElement("img"); im.alt = p.text; im.src = u; b.replaceChildren(im); });
-    list.append(b);
+    photoUrl(p.id, true).then(u => { if (!u) { b.textContent = "못 불러옴"; return; } const im = document.createElement("img"); im.alt = cap; im.src = u; b.replaceChildren(im); });
+    const c = document.createElement("span"); c.className = "cap"; c.textContent = cap;
+    it.append(b, c); list.append(it);
   }
 }
 let viewing = null;
 async function viewPhoto(p) {
-  viewing = p; $("pvName").textContent = `${fmt(p.date)} · ${p.text}`; $("pvDel").textContent = "삭제"; delete $("pvDel").dataset.sure;
-  $("pvImg").src = urls.get(p.id + ":t") || ""; $("pvImg").alt = p.text;
+  flushCap();
+  viewing = p; $("pvName").textContent = fmt(p.date); $("pvDel").textContent = "삭제"; delete $("pvDel").dataset.sure;
+  $("pvCap").value = capOf(p); $("pvMsg").textContent = "";
+  $("pvImg").src = urls.get(p.id + ":t") || ""; $("pvImg").alt = capOf(p);
   if (!$("pv").open) $("pv").showModal();
   const u = await photoUrl(p.id, false); if (u && viewing === p) $("pvImg").src = u;
 }
+// ---- 사진 설명: 적으면 자동 저장 ----
+let capTimer = 0;
+function flushCap() {
+  if (!capTimer) return; clearTimeout(capTimer); capTimer = 0;
+  const p = viewing; if (!p || !items.includes(p)) return;
+  const v = $("pvCap").value.slice(0, 1000);
+  if (v !== capOf(p)) { p.text = v; saveNow(); renderPhotos(); }
+  $("pvMsg").textContent = "설명을 저장했습니다.";
+}
+$("pvCap").addEventListener("input", () => { $("pvMsg").textContent = "저장 중…"; clearTimeout(capTimer); capTimer = setTimeout(() => { capTimer = 1; flushCap(); }, 700); });
+$("pvCap").addEventListener("blur", () => { if (capTimer) { capTimer = 1; flushCap(); } });
+$("pvCap").addEventListener("keydown", e => e.stopPropagation());   // 글 쓰는 중 단축키가 메모장으로 가지 않게
+$("pv").addEventListener("close", () => { if (capTimer) { capTimer = 1; flushCap(); } });
+// ---- 사진 돌리기: 돌린 사진을 새로 올리고 바꿔 끼운 뒤 예전 것을 지웁니다 ----
+let turning = false;
+async function rotatePhoto(dir) {
+  const p = viewing; if (!p || turning) return;
+  turning = true; $("pvL").disabled = $("pvR").disabled = $("pvDel").disabled = true; $("pvMsg").textContent = "돌리는 중…";
+  try {
+    const u = await photoUrl(p.id, false); if (!u) throw new Error("사진을 불러오지 못했습니다.");
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("사진을 읽지 못했습니다.")); i.src = u; });
+    const c = document.createElement("canvas"); c.width = im.naturalHeight; c.height = im.naturalWidth;
+    const g = c.getContext("2d"); g.translate(c.width / 2, c.height / 2); g.rotate(dir * Math.PI / 2); g.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight / 2);
+    const full = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.92)), small = full && await shrink(full, 360, 0.75);
+    if (!full || !small) throw new Error("사진을 돌리지 못했습니다.");
+    const r1 = await photoReq("/memo/photo/upload", full), d1 = r1 && await r1.json().catch(() => null);
+    if (!d1 || !d1.ok) { if (r1 && r1.status === 403) return lock(d1?.error); throw new Error(d1?.error || "서버에 접속하지 못했습니다."); }
+    await photoReq(`/memo/photo/upload?thumb=${d1.id}`, small);
+    const old = p.id;
+    urls.set(d1.id, URL.createObjectURL(full)); urls.set(d1.id + ":t", URL.createObjectURL(small));
+    p.id = d1.id; saveNow(); renderCal(); renderPhotos();
+    if (viewing === p) $("pvImg").src = urls.get(d1.id);
+    await saving;                                   // 새 사진으로 저장된 뒤에 예전 사진을 지움
+    if (saveNote !== "저장 실패") {
+      await photoReq(`/memo/photo/delete?id=${encodeURIComponent(old)}`);
+      for (const k of [old, old + ":t"]) { if (urls.has(k)) { URL.revokeObjectURL(urls.get(k)); urls.delete(k); } }
+    }
+    $("pvMsg").textContent = "";
+  } catch (e) { $("pvMsg").textContent = e.message || "사진을 돌리지 못했습니다."; }
+  finally { turning = false; $("pvL").disabled = $("pvR").disabled = $("pvDel").disabled = false; }
+}
+$("pvL").onclick = () => rotatePhoto(-1);
+$("pvR").onclick = () => rotatePhoto(1);
 $("pvClose").onclick = () => $("pv").close();
 $("pv").addEventListener("click", e => { if (e.target === $("pv")) $("pv").close(); });
 $("pvDel").onclick = async () => {
   const b = $("pvDel"), p = viewing; if (!p) return;
   if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "정말 삭제?"; setTimeout(() => { delete b.dataset.sure; b.textContent = "삭제"; }, 3000); return; }
-  items = items.filter(x => x !== p); saveNow(); $("pv").close(); render();
+  clearTimeout(capTimer); capTimer = 0; items = items.filter(x => x !== p); saveNow(); $("pv").close(); render();
   await photoReq(`/memo/photo/delete?id=${encodeURIComponent(p.id)}`);
   for (const k of [p.id, p.id + ":t"]) { if (urls.has(k)) { URL.revokeObjectURL(urls.get(k)); urls.delete(k); } }
   phSay("사진을 지웠습니다.");
