@@ -707,7 +707,7 @@ window.addEventListener("message", e => {
     end();
     try {
       const n = importKfma(d.payload);
-      kfmaSay(`완료: 배치종료 ${d.payload.days.join(", ")} 보고서 ${d.payload.reports}건, 대상물 ${n}개를 가져왔습니다.` + roadText);
+      kfmaSay(`완료: 배치종료 ${d.payload.days.join(", ")} 보고서 ${d.payload.reports}건, 대상물 ${n}개를 가져왔습니다.` + (typeof d.payload.total === "number" ? ` (협회 조회 ${d.payload.total}건 중)` : "") + roadText);
     } catch { kfmaSay("협회에서 받은 자료를 읽지 못했습니다. 다시 시도해 주세요.", true); }
   }
 });

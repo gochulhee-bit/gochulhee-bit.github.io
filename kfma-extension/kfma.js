@@ -119,39 +119,66 @@
       await sleep(400);
     }
     if (ins.length < 2 || !vp || !btn) throw new Error("'점검인력 배치신고 조회' 화면을 찾지 못했습니다.");
-    progress("조회 중… (신청일자 " + from + " ~ " + to + ")");
     const set = (el, v) => { el.value = v; ["input", "change"].forEach(t => el.dispatchEvent(new Event(t, { bubbles: true }))); };
-    set(ins[0], from); set(ins[1], to);
     const is500 = o => o.value === "500" || o.text.trim() === "500";
-    const sel = [...document.querySelectorAll("select")].find(s => [...s.options].some(is500));
-    if (sel) { sel.value = [...sel.options].find(is500).value; sel.dispatchEvent(new Event("change", { bubbles: true })); }
-    btn.click();
-    await sleep(2500);
-    closePopups();
-    let total = -1, last = "", same = 0;
-    for (let k = 0; k < 60; k++) {            // 조회건수와 목록이 3번 연속 같을 때까지 기다림
-      if (k % 5 === 4) closePopups();
-      const m = document.body.innerText.match(/조회건수\s*:\s*(\d+)\s*건/);
-      const now = m ? m[1] + "/" + document.querySelectorAll(".slick-row").length : "";
-      same = now && now === last ? same + 1 : 0; last = now;
-      if (m && same >= 2 && (+m[1] === 0 || document.querySelectorAll(".slick-row").length)) { total = +m[1]; break; }
-      await sleep(400);
-    }
-    if (total < 0) throw new Error("조회 결과를 읽지 못했습니다.");
     const cellsOf = row => [...row.querySelectorAll(".slick-cell")].map(c => c.innerText.trim());
-    const all = new Map();
-    const harvest = () => vp.querySelectorAll(".slick-row").forEach(r => { const c = cellsOf(r); if (/^\d{8}-\d\d$/.test(c[0])) all.set(c.join("|"), c); });
-    for (let pass = 0; pass < 4 && all.size < total; pass++) {   // 화면에 보이는 줄만 그려지므로 천천히 여러 번 훑음
-      await goto(vp, 0);
-      for (let k = 0; k < 400; k++) {
-        harvest();
-        if (vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 2) break;
-        await goto(vp, vp.scrollTop + Math.max(40, Math.floor(vp.clientHeight / 2)));
+    const countNow = () => { const m = document.body.innerText.match(/조회건수\s*:\s*(\d+)\s*건/); return m ? +m[1] : -1; };
+    // 조회건수 + 목록 첫 줄로 '지금 화면에 보이는 결과'를 나타냄. 검색 전후가 같은지 비교하는 데 씀
+    const stamp = () => { const r = vp.querySelector(".slick-row"); return countNow() + "/" + vp.querySelectorAll(".slick-row").length + "/" + (r ? cellsOf(r).join("|") : ""); };
+    const datesOk = () => ins[0].isConnected && ins[1].isConnected && ins[0].value === from && ins[1].value === to;
+
+    // 검색을 눌러도 협회 서버 응답이 늦으면, 검색 전 화면(조회건수 0건)을 결과로 잘못 읽는 일이 있었음.
+    // 그래서 ① 화면이 바뀌는 것을 보거나 ② 충분히(8초) 기다린 뒤에야 결과로 인정하고,
+    // 날짜가 바뀌어 있거나 고른 날짜의 보고서가 0건이면 자동으로 다시 검색함 (최대 3번)
+    const TRIES = 3;
+    let total = -1, all = new Map(), reports = [];
+    for (let attempt = 1; attempt <= TRIES; attempt++) {
+      progress((attempt === 1 ? "조회 중… " : "결과가 비어 다시 조회하는 중… (" + attempt + "/" + TRIES + ") ") + "(신청일자 " + from + " ~ " + to + ")");
+      closePopups();
+      const fresh = [...document.querySelectorAll("input")].filter(i => /^\d{4}\.\d{2}\.\d{2}$/.test(i.value) && !i.disabled && i.offsetParent);
+      if (fresh.length >= 2) ins = fresh;      // 화면이 다시 그려졌으면 날짜 칸을 새로 찾음
+      vp = document.querySelector("#grid .slick-viewport") || document.querySelector(".slick-viewport") || vp;
+      btn = [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "검색" && b.offsetParent) || btn;
+      const sel = [...document.querySelectorAll("select")].find(s => [...s.options].some(is500));
+      if (sel && !is500(sel.options[sel.selectedIndex] || {})) {
+        sel.value = [...sel.options].find(is500).value; sel.dispatchEvent(new Event("change", { bubbles: true }));
+        await sleep(1500);                     // 목록 개수를 바꾸면 협회 화면이 저절로 다시 검색하므로 끝날 때까지 기다림
       }
-      await sleep(400); harvest();
+      set(ins[0], from); set(ins[1], to);
+      await sleep(300);
+      if (!datesOk()) { set(ins[0], from); set(ins[1], to); await sleep(300); }   // 화면이 날짜를 되돌린 경우 한 번 더
+      const before = stamp(), t0 = Date.now();
+      btn.click();
+      await sleep(1500);
+      closePopups();
+      total = -1;
+      let last = "", same = 0;
+      for (let k = 0; k < 75; k++) {           // 최대 약 30초
+        if (k % 5 === 4) closePopups();
+        const n = countNow(), now = n >= 0 ? stamp() : "";
+        same = now && now === last ? same + 1 : 0; last = now;
+        const changed = now && now !== before, waited = Date.now() - t0 > 8000;
+        const rowsOk = n === 0 || vp.querySelectorAll(".slick-row").length;
+        if (n >= 0 && same >= 2 && rowsOk && (changed || waited)) { total = n; break; }
+        await sleep(400);
+      }
+      if (total < 0) { if (attempt < TRIES) continue; throw new Error("조회 결과를 읽지 못했습니다."); }
+      if (!datesOk()) { if (attempt < TRIES) continue; throw new Error("협회 화면의 조회 날짜가 바뀌어 있습니다. 다시 눌러 주세요."); }
+      all = new Map();
+      const harvest = () => vp.querySelectorAll(".slick-row").forEach(r => { const c = cellsOf(r); if (/^\d{8}-\d\d$/.test(c[0])) all.set(c.join("|"), c); });
+      for (let pass = 0; pass < 4 && all.size < total; pass++) {   // 화면에 보이는 줄만 그려지므로 천천히 여러 번 훑음
+        await goto(vp, 0);
+        for (let k = 0; k < 400; k++) {
+          harvest();
+          if (vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 2) break;
+          await goto(vp, vp.scrollTop + Math.max(40, Math.floor(vp.clientHeight / 2)));
+        }
+        await sleep(400); harvest();
+      }
+      if (all.size !== total) { if (attempt < TRIES) continue; throw new Error("조회 " + total + "건 중 " + all.size + "건만 읽혔습니다. 협회 탭에서 페이지당 목록이 500인지 확인하고 다시 눌러 주세요."); }
+      reports = [...all.values()].filter(c => days.includes(c[2]));
+      if (reports.length) break;               // 0건이면 정말 없는지 한 번 더 검색해 확인
     }
-    if (all.size !== total) throw new Error("조회 " + total + "건 중 " + all.size + "건만 읽혔습니다. 협회 탭에서 페이지당 목록이 500인지 확인하고 다시 눌러 주세요.");
-    const reports = [...all.values()].filter(c => days.includes(c[2]));
     const parse = () => {
       const t = document.body.innerText, a = t.indexOf("점검\n구분\n"), b = t.indexOf("※ 해당 대상물명을 클릭");
       if (a < 0 || b < a) return [];
