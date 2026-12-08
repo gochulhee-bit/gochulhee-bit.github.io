@@ -63,6 +63,20 @@ li.done .t{color:var(--muted);text-decoration:line-through}
 li textarea{grid-column:2/4;width:100%;min-height:70px}
 .del{border:0;background:none;padding:0 6px;color:var(--muted);font-size:18px;line-height:1.4}
 .empty{color:var(--muted);text-align:center;padding:20px 0;border:1px dashed var(--line);border-radius:10px;margin:0}
+/* ---- 사진 ---- */
+.phhd{display:flex;align-items:center;gap:8px;margin:14px 0 6px}
+.phhd b{flex:1}
+.phhd button{padding:4px 12px}
+.phs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.phs button{all:unset;cursor:pointer;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--field);display:grid;place-items:center;font-size:12px;color:var(--muted);border:1px solid var(--line)}
+.phs button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.phs img{width:100%;height:100%;object-fit:cover;display:block}
+dialog.drop{box-shadow:0 0 0 3px var(--accent)}
+.d .ph{font-size:11.5px;color:var(--muted)}
+#pv{width:min(1100px,96vw);max-height:94vh;padding:10px}
+#pv .hd{gap:8px}
+#pv .hd span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--muted)}
+#pv img{display:block;max-width:100%;max-height:calc(94vh - 70px);margin:0 auto;border-radius:6px}
 /* ---- 메모장 (Windows 메모장 느낌) ---- */
 .np{display:flex;flex-direction:column;min-width:0;min-height:0;height:70vh;border:1px solid #7a7a7a;background:var(--bg,#fff);box-shadow:0 2px 10px rgba(0,0,0,.15)}
 @media(min-width:1000px){.np{height:auto}}
@@ -115,6 +129,13 @@ li textarea{grid-column:2/4;width:100%;min-height:70px}
   <form class="add" id="addplan"><input id="ptext" type="text" maxlength="2000" autocomplete="off" required placeholder="일정을 입력하고 Enter"><button class="primary">추가</button></form>
   <ul id="plist"></ul>
   <p class="small">글을 누르면 고칠 수 있습니다(Ctrl+Enter 저장, Esc 취소).</p>
+  <div class="phhd"><b>사진</b><button type="button" id="phAdd">📷 사진 추가</button><input type="file" id="phFile" accept="image/*" multiple hidden></div>
+  <div class="phs" id="phList"></div>
+  <p class="small" id="phMsg">사진을 이 창에 끌어다 놓거나 붙여넣기(Ctrl+V)해도 됩니다. 올릴 때 크기를 줄이고 위치 정보는 지웁니다.</p>
+</dialog>
+<dialog id="pv" aria-label="사진 보기">
+  <div class="hd"><span id="pvName"></span><button type="button" id="pvDel">삭제</button><button type="button" id="pvClose" aria-label="닫기">✕</button></div>
+  <img id="pvImg" alt="">
 </dialog>
 <script>
 const API_URL = "https://selfchek-api.toorang2.workers.dev";
@@ -135,7 +156,7 @@ async function call(path, body) {
 const forget = () => { try { localStorage.removeItem("memo-pw"); sessionStorage.removeItem("memo-pw"); } catch {} };
 function lock(text = "") {
   clearTimeout(saveTimer); password = ""; items = []; noteText = ""; rev = 0; forget();
-  $("pad").value = ""; if ($("day").open) $("day").close();
+  $("pad").value = ""; if ($("day").open) $("day").close(); if ($("pv").open) $("pv").close(); dropPhotos();
   $("app").hidden = true; $("lock").hidden = false; $("pw").value = ""; say(text); $("pw").focus();
 }
 async function unlock(pw) {
@@ -146,7 +167,7 @@ async function unlock(pw) {
   // 메모장 글은 np-000, np-001… 조각으로 저장합니다. 예전 형식의 메모는 메모장 끝에 합칩니다.
   const all = data.items, chunks = all.filter(i => i.kind === "memo" && i.id.startsWith("np-")).sort((a, b) => a.id.localeCompare(b.id));
   const legacy = all.filter(i => i.kind === "memo" && !i.id.startsWith("np-")).sort((a, b) => a.created - b.created);
-  items = all.filter(i => i.kind === "plan");
+  items = all.filter(i => i.kind === "plan" || i.kind === "photo");
   noteText = chunks.map(c => c.text).join("");
   if (legacy.length) noteText += (noteText ? "\n\n" : "") + legacy.map(l => l.text).join("\n");
   try { localStorage.setItem("memo-pw", JSON.stringify({ pw, until: Date.now() + 24 * 3600000 })); } catch {}
@@ -185,7 +206,8 @@ const saveNow = () => { clearTimeout(saveTimer); saveTimer = 0; queueSave(); };
 // ---- 달력 ----
 let vy = +today().slice(0, 4), vm = +today().slice(5, 7) - 1, sel = today();
 const MAXP = () => innerWidth >= 1000 ? 4 : 2;
-const plans = d => items.filter(i => i.date === d).sort((a, b) => a.done - b.done || a.created - b.created);
+const plans = d => items.filter(i => i.kind === "plan" && i.date === d).sort((a, b) => a.done - b.done || a.created - b.created);
+const photos = d => items.filter(i => i.kind === "photo" && i.date === d).sort((a, b) => a.created - b.created);
 const lunarFmt = new Intl.DateTimeFormat("ko-u-ca-chinese", { month: "numeric", day: "numeric", timeZone: "UTC" });
 const lunarCache = new Map();
 function lunar(y, m, d) {
@@ -224,7 +246,7 @@ function holidays(y) {
   holCache.set(y, H); return H;
 }
 
-function render() { renderCal(); renderPlans(); }
+function render() { renderCal(); renderPlans(); renderPhotos(); }
 function renderCal() {
   $("ym").textContent = `${vy}년 ${vm + 1}월`;
   const g = $("grid"); g.replaceChildren();
@@ -234,10 +256,10 @@ function renderCal() {
   for (let i = 0; i < cells; i++) {
     const d = i - first + 1;
     if (d < 1 || d > len) { const e = document.createElement("div"); e.className = "d blank"; g.append(e); continue; }
-    const key = iso(vy, vm, d), ps = plans(key), wd = i % 7, hn = H[key], lu = lunar(vy, vm, d);
+    const key = iso(vy, vm, d), ps = plans(key), pc = photos(key).length, wd = i % 7, hn = H[key], lu = lunar(vy, vm, d);
     const b = document.createElement("button"); b.type = "button";
-    b.className = "d" + (wd === 0 ? " su" : wd === 6 ? " sa" : "") + (hn ? " hol" : "") + (key === today() ? " today" : "") + (key === sel ? " sel" : "") + (ps.length ? " has" : "");
-    b.setAttribute("aria-label", `${vm + 1}월 ${d}일${hn ? " " + hn : ""} 일정 ${ps.length}개`);
+    b.className = "d" + (wd === 0 ? " su" : wd === 6 ? " sa" : "") + (hn ? " hol" : "") + (key === today() ? " today" : "") + (key === sel ? " sel" : "") + (ps.length || pc ? " has" : "");
+    b.setAttribute("aria-label", `${vm + 1}월 ${d}일${hn ? " " + hn : ""} 일정 ${ps.length}개` + (pc ? `, 사진 ${pc}장` : ""));
     const top = document.createElement("span"); top.className = "top";
     const n = document.createElement("span"); n.className = "n"; n.textContent = d;
     const l = document.createElement("span"); l.className = "l"; l.textContent = lu ? `${lu.leap ? "윤" : ""}${lu.m}.${lu.d}` : "";
@@ -245,12 +267,13 @@ function renderCal() {
     if (hn) { const e = document.createElement("span"); e.className = "hn"; e.textContent = hn; b.append(e); }
     for (const p of ps.slice(0, MAXP())) { const e = document.createElement("span"); e.className = "p" + (p.done ? " done" : ""); e.textContent = p.text; b.append(e); }
     if (ps.length > MAXP()) { const e = document.createElement("span"); e.className = "more"; e.textContent = `+${ps.length - MAXP()}`; b.append(e); }
+    if (pc) { const e = document.createElement("span"); e.className = "ph"; e.textContent = `📷 ${pc}`; b.append(e); }
     b.onclick = () => openDay(key);
     g.append(b);
   }
 }
 function openDay(key) {
-  sel = key; renderCal(); renderPlans();
+  sel = key; renderCal(); renderPlans(); renderPhotos();
   if (!$("day").open) $("day").showModal();
   $("ptext").focus();
 }
@@ -293,6 +316,84 @@ $("addplan").onsubmit = e => {
 };
 addEventListener("resize", () => { if (!$("app").hidden) renderCal(); });
 (() => { const d = $("dows"); "일월화수목금토".split("").forEach((w, i) => { const e = document.createElement("div"); e.className = "dow" + (i === 0 ? " su" : i === 6 ? " sa" : ""); e.textContent = w; d.append(e); }); })();
+
+// ---- 사진: 메모 비밀번호로만 올리고 봅니다 ----
+const urls = new Map();                       // 사진 번호+크기 → 화면용 주소
+const phSay = t => $("phMsg").textContent = t;
+function dropPhotos() { for (const u of urls.values()) URL.revokeObjectURL(u); urls.clear(); }
+const photoReq = (path, body) => fetch(BASE + path, { method: "POST", headers: { "X-Memo-Password": encodeURIComponent(password) }, body }).catch(() => null);
+async function photoUrl(id, thumb) {
+  const k = id + (thumb ? ":t" : "");
+  if (urls.has(k)) return urls.get(k);
+  const res = await photoReq(`/memo/photo/get?id=${encodeURIComponent(id)}${thumb ? "&thumb=1" : ""}`);
+  if (!res || !res.ok || !(res.headers.get("Content-Type") || "").startsWith("image/")) return "";
+  const u = URL.createObjectURL(await res.blob()); urls.set(k, u); return u;
+}
+async function shrink(file, max, quality) {   // 긴 변을 max 픽셀로 줄인 JPG (사진 속 위치 정보도 함께 빠짐)
+  let src;
+  try { src = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+  catch { src = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); }); }
+  const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, r = Math.min(1, max / Math.max(w, h));
+  const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w * r)); c.height = Math.max(1, Math.round(h * r));
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+  if (src.close) src.close();
+  return await new Promise(ok => c.toBlob(ok, "image/jpeg", quality));
+}
+let uploading = false;
+async function addPhotos(files) {
+  files = [...files].filter(f => f && /^image\//.test(f.type || "image/"));
+  if (!files.length || uploading) return;
+  uploading = true; $("phAdd").disabled = true;
+  const date = sel; let ok = 0; const bad = [];
+  for (const [n, f] of files.entries()) {
+    phSay(`사진 올리는 중… ${n + 1}/${files.length}`);
+    try {
+      const full = await shrink(f, 1600, 0.85), small = await shrink(f, 360, 0.75);
+      if (!full || !small) throw new Error("이 사진 형식은 읽지 못했습니다.");
+      const r1 = await photoReq("/memo/photo/upload", full), d1 = r1 && await r1.json().catch(() => null);
+      if (!d1 || !d1.ok) { if (r1 && r1.status === 403) { uploading = false; $("phAdd").disabled = false; return lock(d1?.error); } throw new Error(d1?.error || "서버에 접속하지 못했습니다."); }
+      await photoReq(`/memo/photo/upload?thumb=${d1.id}`, small);
+      urls.set(d1.id + ":t", URL.createObjectURL(small)); urls.set(d1.id, URL.createObjectURL(full));
+      items.push({ id: d1.id, kind: "photo", text: (f.name || "사진").slice(0, 200), date, done: false, created: Date.now() });
+      ok++; saveNow(); render();
+    } catch (e) { bad.push(`${f.name || "사진"}: ${e.message || "읽지 못했습니다."}`); }
+  }
+  uploading = false; $("phAdd").disabled = false;
+  phSay((ok ? `사진 ${ok}장을 올렸습니다.` : "") + (bad.length ? " " + bad.join(" / ") : ""));
+}
+function renderPhotos() {
+  const list = $("phList"); list.replaceChildren();
+  for (const p of photos(sel)) {
+    const b = document.createElement("button"); b.type = "button"; b.title = p.text; b.setAttribute("aria-label", `사진 ${p.text} 크게 보기`); b.textContent = "…";
+    b.onclick = () => viewPhoto(p);
+    photoUrl(p.id, true).then(u => { if (!u) { b.textContent = "못 불러옴"; return; } const im = document.createElement("img"); im.alt = p.text; im.src = u; b.replaceChildren(im); });
+    list.append(b);
+  }
+}
+let viewing = null;
+async function viewPhoto(p) {
+  viewing = p; $("pvName").textContent = `${fmt(p.date)} · ${p.text}`; $("pvDel").textContent = "삭제"; delete $("pvDel").dataset.sure;
+  $("pvImg").src = urls.get(p.id + ":t") || ""; $("pvImg").alt = p.text;
+  if (!$("pv").open) $("pv").showModal();
+  const u = await photoUrl(p.id, false); if (u && viewing === p) $("pvImg").src = u;
+}
+$("pvClose").onclick = () => $("pv").close();
+$("pv").addEventListener("click", e => { if (e.target === $("pv")) $("pv").close(); });
+$("pvDel").onclick = async () => {
+  const b = $("pvDel"), p = viewing; if (!p) return;
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "정말 삭제?"; setTimeout(() => { delete b.dataset.sure; b.textContent = "삭제"; }, 3000); return; }
+  items = items.filter(x => x !== p); saveNow(); $("pv").close(); render();
+  await photoReq(`/memo/photo/delete?id=${encodeURIComponent(p.id)}`);
+  for (const k of [p.id, p.id + ":t"]) { if (urls.has(k)) { URL.revokeObjectURL(urls.get(k)); urls.delete(k); } }
+  phSay("사진을 지웠습니다.");
+};
+$("phAdd").onclick = () => $("phFile").click();
+$("phFile").onchange = () => { addPhotos($("phFile").files); $("phFile").value = ""; };
+const day = $("day");
+day.addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); day.classList.add("drop"); } });
+day.addEventListener("dragleave", e => { if (e.target === day) day.classList.remove("drop"); });
+day.addEventListener("drop", e => { e.preventDefault(); day.classList.remove("drop"); addPhotos(e.dataTransfer.files); });
+day.addEventListener("paste", e => { const fs = [...(e.clipboardData?.files || [])]; if (fs.length) { e.preventDefault(); addPhotos(fs); } });
 
 // ---- 메모장 ----
 const ta = $("pad");
