@@ -680,6 +680,7 @@ function importKfma(data) {          // 협회에서 읽어 온 결과를 파일
 }
 const kfmaSay = (t, bad) => { $("kfmaMsg").textContent = t; $("kfmaMsg").style.color = bad ? "var(--alert-fg)" : ""; };
 let kfmaBusy = false, roadText = "";
+const EXT_URL = "https://microsoftedge.microsoft.com/addons/detail/pnmjdkkfjdmnfkomdkjoikmfenignbpo", PENDING = "selfcheck.kfmaPending";
 const needText = names => names.join(", ") + "를 먼저 선택해 주세요. (위쪽 선택 칸)";
 const missingPick = () => [["base2", "기준 날짜"], ["gu", "관할구"]].filter(([id]) => !$(id).value);   // 점검구분은 '모두'가 기본값이라 선택을 요구하지 않음
 $("kfmaGo").onclick = () => {
@@ -689,8 +690,11 @@ $("kfmaGo").onclick = () => {
   const info = dueToday(current.date);
   if (!info) { $("base2").focus(); return kfmaSay("기준 날짜가 주말·공휴일이라 제출 대상이 없습니다. 평일로 다시 선택해 주세요.", true); }
   if (!document.documentElement.dataset.kfmaExt) {
+    // 설치는 브라우저가 사용자 확인을 받아야 해서 페이지가 대신 할 수 없습니다 → 설치 페이지를 열고, 돌아오면 이어서 진행
+    try { sessionStorage.setItem(PENDING, JSON.stringify({ base: $("base2").value, gu: $("gu").value, kind: $("kind").value, t: Date.now() })); } catch {}
+    window.open(EXT_URL, "_blank", "noopener");
     $("extHelp").open = true;
-    return kfmaSay("확장프로그램이 설치되어 있지 않습니다. 아래 설치 페이지에서 한 번만 설치해 주세요.", true);
+    return kfmaSay("확장프로그램 설치 페이지를 새 탭으로 열었습니다. 그 탭에서 '가져오기'(또는 'Chrome에 추가')를 누른 뒤 이 탭으로 돌아오면 자동으로 이어서 가져옵니다.");
   }
   const dots = d => iso(d).replaceAll("-", ".");
   kfmaBusy = true; $("kfmaGo").disabled = true;
@@ -713,6 +717,21 @@ window.addEventListener("message", e => {
 });
 (() => {                                        // 설치 여부를 설치 안내 옆에 표시
   if (document.documentElement.dataset.kfmaExt) $("extVer").textContent = "(설치됨)";
+})();
+// ---- 설치하러 갔다가 돌아오면: 새로고침해서 확장프로그램을 불러오고, 고른 값으로 이어서 가져오기 ----
+document.addEventListener("visibilitychange", () => {
+  let pending = null; try { pending = sessionStorage.getItem(PENDING); } catch {}
+  if (document.visibilityState === "visible" && pending && !kfmaBusy && !document.documentElement.dataset.kfmaExt) location.reload();
+});
+(() => {
+  let p = null;
+  try { p = JSON.parse(sessionStorage.getItem(PENDING) || "null"); sessionStorage.removeItem(PENDING); } catch {}
+  if (!p || Date.now() - p.t > 30 * 60 * 1000) return;        // 30분이 지난 것은 무시
+  if (p.base && p.base !== $("base2").value) { $("base2").value = p.base; $("base2").dispatchEvent(new Event("change")); }
+  if ([...$("kind").options].some(o => o.value === p.kind)) $("kind").value = p.kind;
+  if ([...$("gu").options].some(o => o.value === p.gu)) { $("gu").value = p.gu; $("gu").dispatchEvent(new Event("change")); }
+  if (document.documentElement.dataset.kfmaExt) { kfmaSay("확장프로그램이 설치되었습니다. 이어서 가져옵니다…"); setTimeout(() => $("kfmaGo").click(), 300); }
+  else { $("extHelp").open = true; kfmaSay("아직 확장프로그램이 확인되지 않습니다. 설치 페이지에서 '가져오기'를 누른 뒤 이 페이지를 새로고침(F5)해 주세요.", true); }
 })();
 document.addEventListener("datechange", () => { if (!kfmaBusy) kfmaSay("협회(fpsm.kfma.kr)에 로그인된 상태에서 눌러 주세요."); });
 </script>
