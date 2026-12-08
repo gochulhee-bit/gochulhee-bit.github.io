@@ -19,11 +19,35 @@
   const HIDE = "app.install.hidden";
   let promptEv = null, btnBox = null;
   const hidden = () => { try { return Date.now() < +(localStorage.getItem(HIDE) || 0); } catch { return false; } };
-  const removeBtn = () => { if (btnBox) { btnBox.remove(); btnBox = null; } };
+  const removeBtn = () => { if (btnBox) { btnBox.remove(); btnBox = null; } if (ask && ask.open) ask.close(); };
+  const ASKED = "app.install.asked", todayKST = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+  let ask = null;
+  async function install() {
+    if (!promptEv) return removeBtn();
+    const ev = promptEv; promptEv = null;
+    try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === "accepted") removeBtn(); } catch { removeBtn(); }
+  }
+  // "앱으로 설치하겠습니까?" 창: 하루에 한 번만
+  function askOnce() {
+    let last = ""; try { last = localStorage.getItem(ASKED) || ""; } catch {}
+    if (last === todayKST()) return;
+    try { localStorage.setItem(ASKED, todayKST()); } catch {}
+    ask = document.createElement("dialog");
+    ask.setAttribute("aria-labelledby", "appAskT");
+    ask.style.cssText = "border:0;border-radius:14px;padding:22px 22px 18px;max-width:min(360px,calc(100% - 32px));box-shadow:0 10px 40px rgba(0,0,0,.3);font:15px/1.5 system-ui,sans-serif;color:#1f2024;background:#fff";
+    ask.innerHTML = '<div style="display:flex;gap:12px;align-items:center"><img src="app/icon-192.png" alt="" width="48" height="48" style="border-radius:10px"><b id="appAskT" style="font-size:17px">앱으로 설치하겠습니까?</b></div>'
+      + '<p style="margin:12px 0 16px;color:#55575f">설치하면 인터넷 창이 아닌 별도 프로그램 창으로 열리고, 작업표시줄 아이콘으로 바로 열 수 있습니다.</p>'
+      + '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-a="later" style="font:inherit;padding:8px 14px;border-radius:9px;border:1px solid #c9cad1;background:#fff;color:#1f2024;cursor:pointer">나중에</button>'
+      + '<button type="button" data-a="go" style="font:inherit;font-weight:700;padding:8px 16px;border-radius:9px;border:0;background:#e8343e;color:#fff;cursor:pointer">설치</button></div>';
+    ask.addEventListener("click", e => { const a = e.target.closest("button")?.dataset.a; if (a === "later") ask.close(); if (a === "go") { ask.close(); install(); } });
+    document.body.append(ask); ask.showModal(); ask.querySelector('[data-a="go"]').focus();
+  }
   addEventListener("beforeinstallprompt", e => {
     e.preventDefault(); promptEv = e;                       // 브라우저 기본 안내 대신 우리 버튼으로
-    if (standalone() || hidden() || btnBox) return;
+    if (standalone() || btnBox || ask) return;
     const show = () => {
+      askOnce();
+      if (hidden()) return;
       btnBox = document.createElement("div");
       btnBox.style.cssText = "position:fixed;z-index:9998;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:2px;padding:4px;border-radius:12px;background:#e8343e;box-shadow:0 3px 12px rgba(0,0,0,.25);font:600 14px/1.2 system-ui,sans-serif";
       const go = document.createElement("button"); go.type = "button"; go.textContent = "📥 앱으로 설치";
@@ -31,11 +55,7 @@
       go.style.cssText = "font:inherit;color:#fff;background:transparent;border:0;padding:8px 12px;cursor:pointer;border-radius:9px";
       const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "일주일 동안 숨기기"); x.title = "일주일 동안 숨기기";
       x.style.cssText = "font:700 18px/1 system-ui,sans-serif;color:#fff;background:transparent;border:0;padding:6px 9px;cursor:pointer;border-radius:9px";
-      go.onclick = async () => {
-        if (!promptEv) return removeBtn();
-        const ev = promptEv; promptEv = null;
-        try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === "accepted") removeBtn(); } catch { removeBtn(); }
-      };
+      go.onclick = install;
       x.onclick = () => { try { localStorage.setItem(HIDE, String(Date.now() + 7 * 864e5)); } catch {} removeBtn(); };
       btnBox.append(go, x); document.body.append(btnBox);
     };
