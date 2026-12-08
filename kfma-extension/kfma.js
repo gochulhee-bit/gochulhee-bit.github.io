@@ -100,7 +100,9 @@
     }
   }
 
-  async function scrape({ from, to, days }) {
+  // every: 신청일자 기간의 보고서를 모두 가져옴(배치 페이지). 아니면 배치종료가 days 인 것만(자체점검 페이지)
+  async function scrape({ from, to, days, every }) {
+    days = Array.isArray(days) ? days : [];
     // 로그인 확인 (화면 위쪽에 "님이 로그인하셨습니다"가 보여야 함)
     let logged = false;
     for (let k = 0; k < 20 && !logged; k++) {
@@ -176,8 +178,8 @@
         await sleep(400); harvest();
       }
       if (all.size !== total) { if (attempt < TRIES) continue; throw new Error("조회 " + total + "건 중 " + all.size + "건만 읽혔습니다. 협회 탭에서 페이지당 목록이 500인지 확인하고 다시 눌러 주세요."); }
-      reports = [...all.values()].filter(c => days.includes(c[2]));
-      if (reports.length) break;               // 0건이면 정말 없는지 한 번 더 검색해 확인
+      reports = every ? [...all.values()] : [...all.values()].filter(c => days.includes(c[2]));
+      if (reports.length || (every && total === 0 && attempt > 1)) break;   // 0건이면 정말 없는지 한 번 더 검색해 확인
     }
     const parse = () => {
       const t = document.body.innerText, a = t.indexOf("점검\n구분\n"), b = t.indexOf("※ 해당 대상물명을 클릭");
@@ -208,10 +210,10 @@
       prev = JSON.stringify(items);
       const want = (rep[4].match(/외\s*(\d+)\s*건/) || [])[1];
       if (want && items.length !== +want + 1) throw new Error(rep[0] + ": '" + rep[4] + "'인데 대상물 " + items.length + "개만 읽혔습니다.");
-      const roads = await roadsFor(items);
+      const roads = every ? [] : await roadsFor(items);   // 배치 페이지는 대상물명·지번주소만 필요해 빠르게
       items.forEach((x, i) => records.push({ end: rep[2].replace(/\./g, "-"), serial: rep[0], company: rep[6], name: x[0], address: x[1], road: roads[i] || "", use: x[2], kind: x[9] }));
     }
-    return { status: "ok", payload: { v: 1, ver: chrome.runtime.getManifest().version, period: from + " ~ " + to, days, total, reports: reports.length, records } };
+    return { status: "ok", payload: { v: 1, ver: chrome.runtime.getManifest().version, period: from + " ~ " + to, days, every: !!every, total, reports: reports.length, records } };
   }
 
   // 로그인한 채로 협회 화면이 열리면 알려 줍니다 (로그인 기다리는 중에 씀)

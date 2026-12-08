@@ -119,6 +119,15 @@ td.no,th.no{color:var(--mute);text-align:right;font-family:"Space Grotesk",sans-
 .pages a{padding:4px 14px;border:1px solid var(--zline);border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.6}
 .pages a[aria-current]{border-color:#ff4b4b;color:#ff4b4b;font-weight:700;background:transparent}
 @media print{.pages{display:none}}
+/* ---- 협회에서 배치확인 신청서 가져오기 ---- */
+.kf{margin-top:22px}
+.kf .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.kf .top h2{margin:0;flex:1 1 260px}
+.kf .per{font-family:"Space Grotesk","Noto Sans KR",sans-serif;color:var(--mute);font-size:14px}
+.kf .go{background:var(--acc);color:#fff}
+.kf .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.kf .bar .msg{flex:1 1 300px;margin:0}
+.kf .scroll{max-height:360px}
 </style>
 </head>
 <body>
@@ -126,6 +135,16 @@ td.no,th.no{color:var(--mute);text-align:right;font-family:"Space Grotesk",sans-
 <div class="band">
   <h1>점검인력 배치 확인</h1>
   <p class="lead">이 홈페이지는 <b>점검인력이 배치되었는지 확인</b>하는 홈페이지입니다. 점검인력 배치신고 조회 파일을 넣고 ‘새 행 찾기’를 누르세요. 처음에는 ‘점검인력배치신고완료’ 파일이 없어도 되고, 필터로 걸러낸 결과가 처음 ‘점검인력배치신고완료’ 파일이 됩니다. 그다음부터는 ‘점검인력배치신고완료’에 없는 건만 자동으로 붙고, 갱신된 파일이 다음번 기준이 됩니다.</p>
+
+  <section class="card kf" aria-labelledby="kfT">
+    <div class="top">
+      <h2 id="kfT">협회 배치확인 신청서 가져오기</h2>
+      <span class="per" id="kfPer"></span>
+      <button type="button" class="go" id="kfGo">협회에서 가져오기</button>
+    </div>
+    <div class="bar"><div class="msg" id="kfMsg" role="status">협회(fpsm.kfma.kr)에 로그인된 상태에서 누르면, 신청일자 3주 전부터 오늘까지의 소방시설점검인력배치확인 신청서에서 대상물명·주소를 가져옵니다. 조회만 하며 협회 자료는 바꾸지 않습니다.</div><button type="button" class="mini" id="kfCsv" hidden>엑셀(CSV)로 받기</button><button type="button" class="mini" id="kfClear" hidden>지우기</button></div>
+    <div id="kfOut"></div>
+  </section>
 
   <div class="grid">
     <div class="card">
@@ -501,6 +520,73 @@ setDrop($('dropA'),$('inA'),loadA);
 setDrop($('dropB'),$('inB'),loadB);
 $('run').addEventListener('click',run);
 }
+
+// ---- 협회 배치확인 신청서 가져오기 (확장프로그램이 협회 화면을 읽기만 함, 결과는 이 브라우저에만 보관) ----
+(()=>{
+  const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const EXT_URL="https://microsoftedge.microsoft.com/addons/detail/pnmjdkkfjdmnfkomdkjoikmfenignbpo", KEY="batch.kfma.v1", PENDING="batch.kfmaPending";
+  const p2=n=>String(n).padStart(2,'0'), dot=d=>`${d.getFullYear()}.${p2(d.getMonth()+1)}.${p2(d.getDate())}`;
+  const range=()=>{const to=new Date(),from=new Date(to);from.setDate(from.getDate()-21);return{from:dot(from),to:dot(to)}};
+  const say=(t,bad)=>{$('kfMsg').textContent=t;$('kfMsg').className='msg'+(bad?' err':'')};
+  let busy=false,data=null;
+  const showPer=()=>{const r=range();$('kfPer').textContent=`신청일자 ${r.from} ~ ${r.to} (3주)`};
+  function render(){
+    const out=$('kfOut');
+    $('kfCsv').hidden=$('kfClear').hidden=!data;
+    if(!data){out.innerHTML='';return}
+    out.innerHTML=`<p class="hint">${esc(data.period)} · 신청서 ${data.reports.toLocaleString()}건 · 대상물 <b>${data.list.length.toLocaleString()}</b>곳 (같은 대상물은 한 번만) · ${esc(data.at)} 가져옴</p>
+      <div class="scroll"><table><thead><tr><th class="no">#</th><th>대상물명</th><th>주소</th></tr></thead><tbody>${data.list.map((r,i)=>`<tr><td class="no">${i+1}</td><td>${esc(r.name)}</td><td>${esc(r.address)}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  function take(p){
+    const seen=new Set(),list=[];
+    for(const r of (p.records||[]).slice(0,5000)){
+      const name=String(r.name||'').slice(0,200),address=String(r.address||'').slice(0,300),k=name+'|'+address;
+      if(!name||seen.has(k))continue;seen.add(k);list.push({name,address});
+    }
+    const now=new Date();
+    data={period:'신청일자 '+String(p.period||''),reports:+p.reports||0,list,at:`${now.getMonth()+1}/${now.getDate()} ${p2(now.getHours())}:${p2(now.getMinutes())}`};
+    try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
+    render();return list.length;
+  }
+  $('kfGo').onclick=()=>{
+    if(busy)return;
+    const r=range();
+    if(!document.documentElement.dataset.kfmaExt){
+      try{sessionStorage.setItem(PENDING,String(Date.now()))}catch(e){}
+      window.open(EXT_URL,'_blank','noopener');
+      return say("확장프로그램 설치 페이지를 새 탭으로 열었습니다. '가져오기'(또는 'Chrome에 추가')를 누른 뒤 이 탭으로 돌아오면 자동으로 이어서 가져옵니다.");
+    }
+    busy=true;$('kfGo').disabled=true;say('협회 시스템에 연결하는 중…');
+    window.postMessage({type:'kfma-request',from:r.from,to:r.to,every:true},location.origin);
+  };
+  window.addEventListener('message',e=>{
+    if(e.source!==window||e.origin!==location.origin||!e.data||!busy)return;
+    const d=e.data,end=()=>{busy=false;$('kfGo').disabled=false};
+    if(d.type==='kfma-progress')say(String(d.text));
+    else if(d.type==='kfma-login'){end();say('로그인을 확인하지 못했습니다. 열린 협회 창에서 로그인한 뒤 다시 눌러 주세요.',true)}
+    else if(d.type==='kfma-error'){end();say(/형식이 올바르지/.test(d.message)?'확장프로그램이 예전 버전입니다. 이 기능은 1.0.9 이상에서 됩니다. 업데이트 후 다시 눌러 주세요.':'가져오지 못했습니다: '+String(d.message),true)}
+    else if(d.type==='kfma-done'){end();
+      try{if(!d.payload||!d.payload.every)throw 0;const n=take(d.payload);say(`완료: 신청서 ${d.payload.reports}건에서 대상물 ${n}곳을 가져왔습니다.`)}
+      catch(x){say('협회에서 받은 자료를 읽지 못했습니다. 다시 시도해 주세요.',true)}}
+  });
+  $('kfCsv').onclick=()=>{
+    if(!data)return;
+    const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+    const csv='\ufeff'+[['대상물명','주소'],...data.list.map(r=>[r.name,r.address])].map(r=>r.map(q).join(',')).join('\r\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+    a.download=`배치확인신청서_${data.period.replace(/[^0-9.~]/g,'').replace('~','-')}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  $('kfClear').onclick=()=>{data=null;try{localStorage.removeItem(KEY)}catch(e){}render();say('가져온 목록을 지웠습니다.')};
+  // 설치하러 갔다가 돌아오면 새로고침 → 이어서 가져오기
+  document.addEventListener('visibilitychange',()=>{let p=null;try{p=sessionStorage.getItem(PENDING)}catch(e){}if(document.visibilityState==='visible'&&p&&!busy&&!document.documentElement.dataset.kfmaExt)location.reload()});
+  try{data=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+  showPer();render();
+  let pend=null;try{pend=sessionStorage.getItem(PENDING);sessionStorage.removeItem(PENDING)}catch(e){}
+  if(pend&&Date.now()-pend<30*60*1000){
+    if(document.documentElement.dataset.kfmaExt){say('확장프로그램이 설치되었습니다. 이어서 가져옵니다…');setTimeout(()=>$('kfGo').click(),300)}
+    else say("아직 확장프로그램이 확인되지 않습니다. 설치 페이지에서 '가져오기'를 누른 뒤 이 페이지를 새로고침(F5)해 주세요.",true);
+  }
+})();
 </script>
 </body>
 </html>
