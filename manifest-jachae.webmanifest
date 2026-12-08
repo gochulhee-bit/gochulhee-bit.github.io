@@ -44,5 +44,18 @@
       "name": "배치",
       "url": "batch.html?from=shortcut"
     }
-  ]
+  ],
+  "protocol_handlers": [
+    {
+      "protocol": "web+jachae",
+      "url": "./?open=%s"
+    }
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://jachae.pages.dev/manifest-jachae.webmanifest"
+    }
+  ],
+  "handle_links": "preferred"
 }

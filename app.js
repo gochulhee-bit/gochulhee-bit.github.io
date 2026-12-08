@@ -14,6 +14,41 @@
   }
   if (new URLSearchParams(location.search).get("from") === "shortcut") history.replaceState(null, "", location.pathname + location.hash);
 
+  // ---- 앱이 설치돼 있으면 인터넷 창 대신 앱으로 열기 ----
+  const PROTO = /\.pages\.dev$/.test(location.hostname) ? "web+jachae" : "web+selfcheck";
+  const PAGES = ["", "index.html", "batch.html", "calendar.html", "form.html", "postpone.html", "memo.html"];
+  const inApp = () => matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: window-controls-overlay)").matches;
+  // (앱 쪽) web+selfcheck:/batch.html 로 열리면 그 화면으로. 알려진 화면 이름만 받습니다.
+  const opened = new URLSearchParams(location.search).get("open");
+  if (opened != null) {
+    let to = "";
+    try { const m = decodeURIComponent(opened).match(/^web\+(?:selfcheck|jachae):\/*([\w.-]*)$/i); if (m && PAGES.includes(m[1])) to = m[1]; } catch {}
+    const here = location.pathname.split("/").pop();
+    if (to !== here && !(to === "" && here === "index.html")) location.replace("./" + to);
+    else history.replaceState(null, "", location.pathname + location.hash);
+  }
+  // (인터넷 창 쪽) 같은 앱이 설치돼 있으면 앱으로 엽니다. 이 탭에서 한 번만 시도.
+  if (!inApp() && opened == null && "getInstalledRelatedApps" in navigator) {
+    navigator.getInstalledRelatedApps().then(apps => {
+      if (!apps || !apps.length) return;
+      let stay = false; try { stay = sessionStorage.getItem("app.stayInTab") === "1"; } catch {}
+      const page = location.pathname.split("/").pop();
+      const target = `${PROTO}:/${PAGES.includes(page) ? page : ""}`;
+      const launch = () => { location.href = target; };
+      const show = () => {
+        const bar = document.createElement("div"); bar.setAttribute("role", "status");
+        bar.style.cssText = "position:fixed;z-index:9999;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);max-width:calc(100% - 24px);display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;background:#31333f;color:#fff;font:14px/1.4 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3)";
+        const t = document.createElement("span"); t.textContent = stay ? "이 홈페이지는 앱으로 설치되어 있습니다." : "설치된 앱으로 열었습니다. 이 탭은 닫아도 됩니다.";
+        const mk = (label, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.style.cssText = "font:inherit;padding:4px 10px;border-radius:6px;border:1px solid #fff;background:transparent;color:#fff;cursor:pointer"; b.onclick = fn; return b; };
+        const again = mk("앱으로 열기", () => { try { sessionStorage.removeItem("app.stayInTab"); } catch {} launch(); });
+        const here = mk("이 탭에서 계속", () => { try { sessionStorage.setItem("app.stayInTab", "1"); } catch {} bar.remove(); });
+        bar.append(t, again, here); document.body.append(bar);
+      };
+      if (!stay) launch();
+      document.body ? show() : addEventListener("DOMContentLoaded", show);
+    }).catch(() => {});
+  }
+
   // ---- "앱으로 설치" 버튼: 설치할 수 있는 브라우저(크롬·엣지)이고 아직 설치 안 했을 때만 보임 ----
   const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const HIDE = "app.install.hidden";
@@ -66,15 +101,15 @@
   // 같은 화면이 다른 창(탭)에 열려 있는지 확인
   if (!("BroadcastChannel" in window)) return;
   const ch = new BroadcastChannel("site-windows"), me = Math.random().toString(36).slice(2), path = location.pathname.replace(/index\.html$/, "") + (location.pathname.endsWith("viewer.html") ? location.search : "");   // 문서 보기 창은 파일마다 따로
-  let shown = false;
+  let shown = false; const kind = inApp() ? "app" : "tab";
   ch.onmessage = e => {
     const d = e.data || {};
-    if (d.path !== path || d.id === me) return;
-    if (d.t === "hello") ch.postMessage({ t: "here", path, id: me });           // 나중에 연 창에 "여기 있어요"
+    if (d.path !== path || d.id === me || d.k !== kind) return;               // 앱 창과 인터넷 탭은 서로 따로 셈
+    if (d.t === "hello") ch.postMessage({ t: "here", path, id: me, k: kind });           // 나중에 연 창에 "여기 있어요"
     else if (d.t === "here") warn();
     else if (d.t === "focus") { try { window.focus(); } catch {} }
   };
-  ch.postMessage({ t: "hello", path, id: me });
+  ch.postMessage({ t: "hello", path, id: me, k: kind });
 
   function warn() {
     if (shown) return; shown = true;
@@ -83,7 +118,7 @@
     bar.style.cssText = "position:fixed;z-index:9999;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);max-width:calc(100% - 24px);display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;background:#31333f;color:#fff;font:14px/1.4 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3)";
     const t = document.createElement("span"); t.textContent = "이 화면은 이미 다른 창에 열려 있습니다.";
     const mk = (label, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.style.cssText = "font:inherit;padding:4px 10px;border-radius:6px;border:1px solid #fff;background:transparent;color:#fff;cursor:pointer"; b.onclick = fn; return b; };
-    const close = mk("이 창 닫기", () => { ch.postMessage({ t: "focus", path, id: me }); window.close(); setTimeout(() => { t.textContent = "이 창은 직접 닫아 주세요 (Ctrl+W)."; }, 300); });
+    const close = mk("이 창 닫기", () => { ch.postMessage({ t: "focus", path, id: me, k: kind }); window.close(); setTimeout(() => { t.textContent = "이 창은 직접 닫아 주세요 (Ctrl+W)."; }, 300); });
     const keep = mk("이 창도 쓰기", () => bar.remove());
     bar.append(t, close, keep); document.body.append(bar);
   }
