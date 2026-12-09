@@ -44,7 +44,13 @@
         const here = mk("이 탭에서 계속", () => { try { sessionStorage.setItem("app.stayInTab", "1"); } catch {} bar.remove(); });
         bar.append(t, again, here); document.body.append(bar);
       };
-      if (!stay) launch();
+      if (!stay) {
+        // 앱 창이 뜨면 이 창이 포커스를 잃음 → 그때 이 탭을 닫아 봅니다 (바깥 링크·바로가기로 연 탭만 닫힘)
+        let left = false; const onBlur = () => { left = true; };
+        addEventListener("blur", onBlur, { once: true });
+        launch();
+        setTimeout(() => { removeEventListener("blur", onBlur); if (left || document.visibilityState === "hidden") { try { window.close(); } catch {} } }, 1500);
+      }
       document.body ? show() : addEventListener("DOMContentLoaded", show);
     }).catch(() => {});
   }
