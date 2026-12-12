@@ -7,6 +7,7 @@
 <script src="theme.js?v=4"></script><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8343e"><link rel="apple-touch-icon" href="app/apple-touch-icon.png"><link rel="icon" href="app/icon-192.png"><script src="app.js?v=6" defer></script><script src="clock.js?v=14"></script><script src="keys.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* VOICE: 사무용 도구 — 차분하고 정확하게
    IDEA: 점검인력배치신고완료 장부에 새 행만 덧붙이는 처리표
@@ -132,6 +133,72 @@ td.no,th.no{color:var(--mute);text-align:right;font-family:"Space Grotesk",sans-
 .kf .pick3 label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
 .kf .pick3 input[type=date]{font:inherit;font-size:16px;padding:9px 12px;border-radius:8px;border:1px solid var(--zline);background:var(--zbg);color:var(--ink);min-height:44px;width:100%}
 @media(max-width:700px){.kf .pick3{grid-template-columns:minmax(0,1fr)}}
+/* ==== 토스 스타일 (디자인만): 연회색 바탕 + 흰 카드, 큰 굵은 제목, 토스 파랑, 채워진 입력칸 ==== */
+:root{--zbg:light-dark(#f2f4f6,#17171c);--card:light-dark(#ffffff,#202027);--ink:light-dark(#191f28,#f2f4f6);--mute:light-dark(#6b7684,#9e9ea4);--zline:light-dark(#e5e8eb,#2c2c35);
+  --acc:#3182f6;--acc-d:#1b64da;--zbar:light-dark(#d1d6db,#4d4d59);--field:light-dark(#f2f4f6,#2c2c35);--soft:light-dark(#e8f3ff,#1c2a3f);--soft-ink:light-dark(#1b64da,#6ea8ff);--red:#f04452;--row:light-dark(#f9fafb,#26262d)}
+body{font-family:"Pretendard Variable",Pretendard,"Noto Sans KR",system-ui,sans-serif;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+h1{font-size:clamp(26px,3.2vw,32px);font-weight:700;letter-spacing:-.03em;margin-bottom:10px}
+.lead{font-size:15px;line-height:1.65;color:var(--mute)}
+.lead b{color:var(--ink)}
+h2{font-size:20px;font-weight:700;letter-spacing:-.02em;margin-bottom:14px}
+.card{border-radius:20px;padding:28px;box-shadow:none}
+.grid{gap:16px}
+.n,.fr .v,.kf .per,.legend,td.no,th.no,.cols small{font-family:inherit;font-variant-numeric:tabular-nums}
+.n{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:8px;border-radius:50%;background:var(--soft);color:var(--soft-ink);font-size:13px;font-weight:700;vertical-align:2px}
+.step+.step{border-top:0;margin-top:28px;padding-top:0}
+/* 입력칸·선택칸: 테두리 없이 채운 회색 */
+select,input[type=text],.kf .pick3 input[type=date]{background:var(--field);border:1px solid transparent;border-radius:12px;min-height:50px;padding:12px 14px;color:var(--ink);transition:border-color .15s,background .15s}
+select:hover,input[type=text]:hover,.kf .pick3 input[type=date]:hover{background:light-dark(#eaedf0,#33333d)}
+select:focus,input:focus{outline:0;border-color:var(--acc);background:var(--card)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label.f,.kf .pick3 label{font-size:14px;font-weight:600;color:var(--mute)}
+/* 버튼: 기본은 연파랑, 주요 동작은 진한 파랑 */
+button{background:var(--soft);color:var(--soft-ink);border-radius:12px;font-weight:600;padding:12px 18px;transition:background .15s,transform .1s}
+button:hover:not(:disabled){background:light-dark(#d6e8ff,#24385a)}
+button:active:not(:disabled){transform:scale(.98)}
+button.acc,.kf .go{background:var(--acc);color:#fff}
+button.acc:hover:not(:disabled),.kf .go:hover:not(:disabled){background:var(--acc-d)}
+button.acc{border-radius:16px;min-height:56px;font-size:17px;margin-top:24px}
+button:disabled{opacity:.35}
+.mini,.dbtn{background:var(--field);color:var(--ink);border:0;border-radius:8px;font-weight:600}
+.mini:hover:not(:disabled),.dbtn:hover:not(:disabled){background:light-dark(#e5e8eb,#3a3a45)}
+.seg button{background:var(--field);color:var(--mute);border:0;border-radius:999px;font-weight:600}
+.seg button.on{background:var(--ink);color:var(--card)}
+/* 파일 올리는 칸 */
+.drop{border:2px dashed light-dark(#d1d6db,#3a3a45);border-radius:16px;background:var(--row);padding:24px;transition:border-color .15s,background .15s}
+.drop b{color:var(--acc)}
+.drop.over,.drop:focus-within{border-color:var(--acc);background:var(--soft);color:var(--ink)}
+.files li{border-bottom:1px solid var(--zline);padding:8px 0}
+.saved{background:var(--row);border-radius:16px;padding:16px 18px}
+/* 선택 칩 */
+.cols label{border:0;background:var(--field);font-weight:500;padding:8px 14px}
+.cols.pick label:has(input:checked){background:var(--acc);color:#fff}
+.cols.del label:has(input:checked){background:var(--red);color:#fff}
+.sw input,.cols input{accent-color:var(--acc)}
+/* 깔때기 막대 */
+.fr .t{background:var(--field);border-radius:8px;height:28px}
+.fr .b{border-radius:8px;background:var(--zbar)}
+.fr.new .b{background:var(--acc)}
+.fr.new .v{color:var(--acc);font-weight:700}
+/* 표 */
+.scroll{border:0;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--zline)}
+table{font-size:13.5px}
+th{background:var(--row);color:var(--mute);font-weight:600;border-bottom:1px solid var(--zline)}
+th,td{padding:10px 12px;border-bottom:1px solid var(--zline)}
+tbody tr:hover td{background:var(--row)}
+tr.new td.no{background:var(--acc)}
+tr.new.done td.no{background:var(--acc)!important}
+.kb{border-radius:999px;border-width:0;padding:3px 10px}
+/* 안내 문구 */
+.hint,.safe{color:var(--mute)}
+.msg.err{color:var(--red)}
+.empty{color:var(--mute)}
+/* 협회 가져오기 카드 */
+.kf{margin-top:24px}
+.kf .top h2{font-size:22px}
+.kf .go{min-height:48px;padding:0 22px;border-radius:12px}
+.kf .per{background:var(--field);border-radius:999px;padding:6px 12px;color:var(--mute);font-weight:600}
+@media(max-width:600px){.card{padding:20px;border-radius:16px}h2,.kf .top h2{font-size:19px}}
 </style>
 </head>
 <body>
