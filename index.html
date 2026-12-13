@@ -1,5 +1,6 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}</style><script src="theme.js?v=4"></script><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8343e"><link rel="apple-touch-icon" href="app/apple-touch-icon.png"><link rel="icon" href="app/icon-192.png"><script src="app.js?v=6" defer></script><script src="clock.js?v=14"></script><script src="keys.js"></script></head><body><title>★★★★★</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
 /* layout: Streamlit식 단일 중앙 컬럼 */
@@ -130,6 +131,42 @@ main{padding-bottom:76px}
 /* 왼쪽 아래 페이지 버튼: 세 페이지 모두 같은 크기 */
 body nav a[href]{padding:2px 14px;font-size:14px;line-height:22px}
 @media (min-width:1100px){.query.auto ol{display:block}}
+/* ==== 토스 스타일 (디자인만, 색은 그대로): Pretendard 글꼴·둥근 모서리·채운 입력칸·넉넉한 간격 ==== */
+:root{--font:"Pretendard Variable",Pretendard,"Noto Sans KR",system-ui,sans-serif}
+body{-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+h1{font-weight:800;letter-spacing:-.03em}
+h2{font-weight:800;letter-spacing:-.02em}
+.label,.filters label{font-weight:600}
+.date,.upload,.filters select,.filters input[type=date]{border-radius:12px;min-height:40px;box-sizing:border-box}
+.date{display:flex;align-items:center;padding:0 14px}
+.filters select,.filters input[type=date]{height:40px;padding:0 12px}
+.upload{padding:8px 14px}
+button{border-radius:10px;font-weight:600;transition:border-color .15s,color .15s,background .15s}
+.auto .go button{min-height:40px;padding:0 20px;border-radius:12px;font-size:15px}
+.stepbox{border-width:1.5px;border-radius:16px;padding:10px 18px 4px}
+.query{border-radius:16px;padding:12px 18px}
+.query b,.stepbox>b{font-weight:700;letter-spacing:-.02em}
+.due{border-radius:12px}
+.headline{font-weight:800;letter-spacing:-.02em}
+#found{font-weight:800;letter-spacing:-.02em}
+#files li{border-radius:10px;padding:4px 6px 4px 12px}
+#files button,#clear{border-radius:8px}
+.table{border-radius:12px}
+th{font-weight:600}
+th,td{border-right-width:0}
+thead th,#xtable th{background:var(--field);color:var(--fg)}
+#xtable button{border-radius:7px;width:56px;line-height:19px}
+#mini td{border-color:var(--tline,#e6e7ea)}
+#mini table{border-radius:10px;overflow:hidden}
+#mini th{font-weight:600;line-height:20px}
+#mini .pick{box-shadow:inset 0 0 0 2px var(--accent);border-radius:6px}
+#mini .nav b{font-weight:800;letter-spacing:-.02em}
+#mini .nav button{border-radius:8px;line-height:26px}
+details summary{color:var(--muted);font-weight:500}
+details[open] summary{color:var(--fg)}
+.pages a,body nav a[href]{border-radius:10px}
+@media (min-width:1100px){h1{font-size:30px}th,td{padding:5px 10px}.side th,.side td{padding:4px 8px}}
+@media (min-width:1100px){#xtable{max-height:max(240px,calc(100vh - 633px))}}   /* 입력칸이 조금 커진 만큼 표 높이를 줄여 한 화면 유지 */
 </style>
 
 <main>
