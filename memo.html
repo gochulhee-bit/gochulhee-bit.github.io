@@ -88,11 +88,9 @@ li textarea{grid-column:2/4;width:100%;min-height:70px}
 .phs .cap{font-size:12px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.4em}
 dialog.drop{box-shadow:0 0 0 3px var(--accent)}
 .d .ph{font-size:11.5px;color:var(--muted)}
-/* ---- 데스크탑 달력처럼: 칸에서 바로 쓰기, 끌어 옮기기, 날짜 색 ---- */
+/* ---- 데스크탑 달력처럼: 칸에서 바로 쓰기, 날짜 색 ---- */
 .d.edit{cursor:text;box-shadow:inset 0 0 0 2px var(--accent)}
 .d.edit textarea{flex:1;min-height:0;width:100%;resize:none;border:0;outline:0;background:transparent;color:inherit;font:inherit;line-height:1.35;padding:0;margin:0}
-.d .p[draggable=true]{cursor:grab}
-.d.over{box-shadow:inset 0 0 0 3px var(--accent)}
 .d.tint{color:#31333f}.d.tint .l{color:#6b6b6b}
 .cm{position:fixed;z-index:40;background:var(--bg,#fff);border:1px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,.18);padding:6px;border-radius:8px;display:grid;grid-template-columns:repeat(4,auto);gap:6px}
 .cm b{grid-column:1/-1;font-size:12.5px;font-weight:700;padding:0 2px}
@@ -191,8 +189,9 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 .d.today .p{background:var(--bg)}
 .d.tint .p{background:rgba(255,255,255,.65);color:#191f28}
 .d .more,.d .ph{color:var(--sub);font-weight:600}
+.d .ph{cursor:pointer;align-self:flex-start;border-radius:6px}.d .ph:hover{color:var(--accent);text-decoration:underline}
 .d .hn{font-weight:600}
-.d.edit,.d.over{border-radius:8px}
+.d.edit{border-radius:8px}
 @media(min-width:1000px){.d{padding:7px 8px}.d .n{font-size:16px}}
 /* 일정 창·사진 보기 */
 dialog{border:0;border-radius:20px;padding:22px 22px 18px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
@@ -422,26 +421,16 @@ function renderCal() {
     if (hn) { const e = document.createElement("span"); e.className = "hn"; e.textContent = hn; b.append(e); }
     for (const p of ps.slice(0, MAXP())) {
       const e = document.createElement("span"); e.className = "p" + (p.done ? " done" : ""); e.textContent = p.text;
-      e.draggable = true; e.title = "끌어서 다른 날짜로 옮길 수 있습니다";
-      e.addEventListener("dragstart", ev => { ev.stopPropagation(); ev.dataTransfer.setData("text/x-memo-plan", p.id); ev.dataTransfer.effectAllowed = "move"; });
       b.append(e);
     }
     if (ps.length > MAXP()) { const e = document.createElement("span"); e.className = "more"; e.textContent = `+${ps.length - MAXP()}`; b.append(e); }
-    if (pc) { const e = document.createElement("span"); e.className = "ph"; e.textContent = `📷 ${pc}`; b.append(e); }
+    if (pc) { const e = document.createElement("span"); e.className = "ph"; e.textContent = `📷 ${pc}`; e.title = "눌러서 사진 보기"; e.onclick = ev => { ev.stopPropagation(); openDay(key); }; b.append(e); }
     const c = dayColor(key); if (c) { b.style.background = c; b.classList.add("tint"); }
-    let t = 0;
-    b.onclick = () => { clearTimeout(t); t = setTimeout(() => openDay(key), 230); };        // 두 번 누르면 칸에서 바로 쓰기
-    b.ondblclick = e => { clearTimeout(t); e.preventDefault(); inlineEdit(key, b); };
-    b.onkeydown = e => { if (e.key === "F2") { e.preventDefault(); inlineEdit(key, b); } };
+    // 한 번 누르면 날짜만 선택(창 없음), 두 번 누르면 칸에서 바로 쓰기
+    b.onclick = () => { sel = key; g.querySelectorAll(".d.sel").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); };
+    b.ondblclick = e => { e.preventDefault(); inlineEdit(key, b); };
+    b.onkeydown = e => { if (e.key === "F2" || e.key === "Enter") { e.preventDefault(); inlineEdit(key, b); } };
     b.oncontextmenu = e => { e.preventDefault(); colorMenu(key, e.clientX, e.clientY); };
-    b.addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("text/x-memo-plan")) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; b.classList.add("over"); } });
-    b.addEventListener("dragleave", () => b.classList.remove("over"));
-    b.addEventListener("drop", e => {
-      const id = e.dataTransfer.getData("text/x-memo-plan"); if (!id) return; e.preventDefault();
-      const it = items.find(i => i.id === id && i.kind === "plan");
-      if (it && it.date !== key) { it.date = key; it.created = Date.now(); saveNow(); }
-      render();
-    });
     g.append(b);
   }
 }
