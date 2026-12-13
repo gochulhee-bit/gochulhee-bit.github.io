@@ -131,42 +131,74 @@ main{padding-bottom:76px}
 /* 왼쪽 아래 페이지 버튼: 세 페이지 모두 같은 크기 */
 body nav a[href]{padding:2px 14px;font-size:14px;line-height:22px}
 @media (min-width:1100px){.query.auto ol{display:block}}
-/* ==== 토스 스타일 (디자인만, 색은 그대로): Pretendard 글꼴·둥근 모서리·채운 입력칸·넉넉한 간격 ==== */
-:root{--font:"Pretendard Variable",Pretendard,"Noto Sans KR",system-ui,sans-serif}
-body{-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+/* ==== 토스 스타일 (디자인만, 색은 그대로): 한 가지 카드 모양 + 한 가지 글자 크기 체계 ====
+   글자: 큰 제목 30 · 구역 제목 19 · 상자 제목 16 · 본문 15 · 보조 13
+   카드: 모서리 16 · 옅은 테두리 1px · 안쪽 여백 18/20 · 카드 사이 12 */
+:root{--font:"Pretendard Variable",Pretendard,"Noto Sans KR",system-ui,sans-serif;--card-line:var(--tline,#e6e7ea)}
+body{font:15px/1.6 var(--font);-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
 h1{font-weight:800;letter-spacing:-.03em}
-h2{font-weight:800;letter-spacing:-.02em}
-.label,.filters label{font-weight:600}
-.date,.upload,.filters select,.filters input[type=date]{border-radius:12px;min-height:40px;box-sizing:border-box}
-.date{display:flex;align-items:center;padding:0 14px}
-.filters select,.filters input[type=date]{height:40px;padding:0 12px}
-.upload{padding:8px 14px}
-button{border-radius:10px;font-weight:600;transition:border-color .15s,color .15s,background .15s}
-.auto .go button{min-height:40px;padding:0 20px;border-radius:12px;font-size:15px}
-.stepbox{border-width:1.5px;border-radius:16px;padding:10px 18px 4px}
-.query{border-radius:16px;padding:12px 18px}
-.query b,.stepbox>b{font-weight:700;letter-spacing:-.02em}
-.due{border-radius:12px}
-.headline{font-weight:800;letter-spacing:-.02em}
-#found{font-weight:800;letter-spacing:-.02em}
-#files li{border-radius:10px;padding:4px 6px 4px 12px}
-#files button,#clear{border-radius:8px}
-.table{border-radius:12px}
-th{font-weight:600}
-th,td{border-right-width:0}
-thead th,#xtable th{background:var(--field);color:var(--fg)}
-#xtable button{border-radius:7px;width:56px;line-height:19px}
-#mini td{border-color:var(--tline,#e6e7ea)}
-#mini table{border-radius:10px;overflow:hidden}
-#mini th{font-weight:600;line-height:20px}
+h2{font-size:19px;font-weight:800;letter-spacing:-.02em;margin:0 0 12px}
+.small,details,summary,.side .small{font-size:13px;line-height:1.55}
+.small{color:var(--muted)}
+summary{color:var(--muted);font-weight:500}
+details[open]>summary{color:var(--fg)}
+details{margin-top:6px}
+details ol{font-size:14px}
+.label,.filters label{display:block;font-size:14px;font-weight:600;color:var(--fg);margin:10px 0 6px}
+.filters label{margin:0}
+/* 카드: 왼쪽 세 구역과 오른쪽 세 상자를 같은 모양으로 */
+.stepbox,.query,.query.auto,.side>.cardish{border:1px solid var(--card-line);border-radius:16px;padding:12px 20px;margin:0 0 10px}
+.stepbox>b,.query>div:first-child>b{display:block;font-size:16px;font-weight:700;letter-spacing:-.02em;margin-bottom:8px}
+.query{font-size:14px}
+.how{font-size:15px;margin:2px 0 8px}
+.filters{gap:12px;margin:0}
+.date,.upload,.filters select,.filters input[type=date]{border-radius:12px;box-sizing:border-box;font:15px var(--font);border:1px solid transparent}
+.date{display:flex;align-items:center;min-height:42px;padding:0 14px}
+.filters select,.filters input[type=date]{height:40px;padding:0 12px;margin-top:4px}
+.upload{padding:7px 14px}
+/* 버튼 */
+button{border-radius:10px;font:600 14px/22px var(--font);padding:5px 14px;transition:border-color .15s,color .15s}
+.auto .go{gap:10px 14px;margin:0 0 2px;font-size:15px}
+.auto .go button{min-height:40px;padding:0 22px;border-radius:12px;font-size:15px}
+#files{gap:6px;margin-top:8px;font-size:13.5px}
+#files li{border-radius:10px;padding:3px 6px 3px 12px}
+#files button,#clear{font-size:13px;padding:2px 10px;border-radius:8px}
+/* 왼쪽 */
+hr{margin:20px 0 18px}
+#mini{margin-top:12px}
+#mini .nav{margin-bottom:8px}
+#mini .nav b{font-size:18px;font-weight:800;letter-spacing:-.02em}
+#mini .nav button{border-radius:8px;line-height:26px;font-size:13px}
+#mini table{border-radius:12px;overflow:hidden}
+#mini th{font-size:12px;font-weight:600;line-height:22px}
+#mini b{font-size:13px}
+#mini small{font-size:10.5px;letter-spacing:-.6px;font-family:"Noto Sans KR",var(--font)}
 #mini .pick{box-shadow:inset 0 0 0 2px var(--accent);border-radius:6px}
-#mini .nav b{font-weight:800;letter-spacing:-.02em}
-#mini .nav button{border-radius:8px;line-height:26px}
-details summary{color:var(--muted);font-weight:500}
-details[open] summary{color:var(--fg)}
+.due{border-radius:12px;font-size:18px;padding:10px 16px}
+.headline{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.35;margin:12px 0 6px}
+.holidays{font-size:14.5px}
+/* 표: 세로줄 없이 가로줄만, 제목 줄은 연한 바탕 */
+.table{border-color:var(--card-line);border-radius:12px}
+table{font-size:14.5px}
+th,td{border-right-width:0;padding:7px 12px}
+thead th,#xtable th{background:var(--field);color:var(--fg);font-weight:600;font-size:13.5px}
+#xtable button{border-radius:8px;width:56px;line-height:20px;font-size:12px}
+#found{font-size:18px;font-weight:800;letter-spacing:-.02em;margin:18px 0 4px}
+#xnote{margin-bottom:10px}
 .pages a,body nav a[href]{border-radius:10px}
-@media (min-width:1100px){h1{font-size:30px}th,td{padding:5px 10px}.side th,.side td{padding:4px 8px}}
-@media (min-width:1100px){#xtable{max-height:max(240px,calc(100vh - 633px))}}   /* 입력칸이 조금 커진 만큼 표 높이를 줄여 한 화면 유지 */
+@media (min-width:1100px){
+  h1{font-size:30px;margin-bottom:16px}
+  h2{font-size:19px;margin:0 0 12px}
+  .label,.filters label,.holidays{font-size:14px}
+  .date,.upload,.filters select{font-size:15px}
+  .side hr{margin:14px 0 12px}.side h2{font-size:19px;margin:0 0 10px}.side .due{padding-block:8px}
+  table{font-size:14.5px}th,td{padding:4px 12px}.side table{font-size:14px}.side th,.side td{padding:5px 10px}
+  .headline{font-size:19px;margin:10px 0 4px}
+  #found{font-size:18px;margin:12px 0 2px}
+  #xtable{max-height:max(240px,calc(100vh - 640px))}
+  .query{font-size:14px}
+}
+@media (max-width:600px){.stepbox,.query{padding:14px 16px}}
 </style>
 
 <main>
