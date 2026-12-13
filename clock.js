@@ -24,6 +24,21 @@ padding:0 12px;background:var(--bg,#fff);border:1px solid var(--line,#d6d6d9);bo
 @media screen and (max-width:800px){#weather{top:calc(34px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:16px;line-height:22px}   /* 좁은 화면: 시계 아래 */
 body:has(#weather:not([hidden])) h1:first-of-type{margin-top:52px!important}
 body:has(#weather:not([hidden])):not(:has(h1)){padding-top:26px}}
+/* 모든 페이지 공통: 시계·날씨 글자 간격과 왼쪽 아래 페이지 버튼 모양을 한곳에서 정해 똑같이 보이게 합니다 */
+#clock,#clock2,#weather,#weather2{letter-spacing:normal!important;word-spacing:normal!important}
+html{scrollbar-gutter:stable}   /* 스크롤바가 있는 페이지와 없는 페이지에서 가운데 위치가 달라지지 않게 */
+@media screen{
+body nav:has(>a[href$="batch.html"]){position:fixed!important;z-index:20!important;left:max(16px,env(safe-area-inset-left,0px))!important;right:auto!important;top:auto!important;bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;
+display:flex;flex-wrap:nowrap!important;gap:6px!important;margin:0!important;padding:6px!important;box-sizing:border-box!important;
+background:var(--bg,#fff)!important;border:1px solid var(--line,#d6d6d9)!important;border-radius:12px!important;box-shadow:0 2px 10px rgba(0,0,0,.12)!important}
+body nav:has(>a[href$="batch.html"])>a[href]{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;
+height:30px!important;min-width:0!important;margin:0!important;padding:0 14px!important;white-space:nowrap!important;
+font:600 14px/1 "Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif!important;letter-spacing:normal!important;
+color:var(--fg,#31333f)!important;background:transparent!important;text-decoration:none!important;
+border:1px solid var(--line,#d6d6d9)!important;border-radius:8px!important}
+body nav:has(>a[href$="batch.html"])>a[href]:hover{border-color:#ff4b4b!important}
+body nav:has(>a[href$="batch.html"])>a[aria-current]{color:#e8343e!important;border-color:#ff4b4b!important;background:#fff0f0!important}
+:root[data-theme="dark"] body nav:has(>a[href$="batch.html"])>a[aria-current]{color:#ff8a8f!important;border-color:#ff6b6b!important;background:#3d2224!important}}
 @media print{#clock,#clock2,#weather,#weather2{display:none}}`;
   document.head.append(style);
   const clock = document.createElement("div");
