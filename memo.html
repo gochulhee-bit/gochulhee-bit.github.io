@@ -1,6 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="theme.js?v=4"></script><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8343e"><link rel="apple-touch-icon" href="app/apple-touch-icon.png"><link rel="icon" href="app/icon-192.png"><script src="app.js?v=6" defer></script><script src="clock.js?v=14"></script><script src="keys.js"></script><title>★★★★★</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{color-scheme:light;--fg:#31333f;--muted:#8b8d96;--line:#d6d6d9;--field:#f0f2f6;--accent:#ff4b4b;--red:#d6455d;--blue:#3b7de0}
 body{margin:0;background:var(--bg,#fff);color:var(--fg);font:15px/1.6 "Source Sans 3","Noto Sans KR",sans-serif}
@@ -134,6 +135,115 @@ dialog.drop{box-shadow:0 0 0 3px var(--accent)}
 .sb span:first-child{flex:1;border-right:0}
 @media(max-width:600px){.sb .x{display:none}}
 .pages,main>nav{position:fixed;z-index:20;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));margin:0;padding:6px;background:var(--bg,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+/* ==== 토스 스타일 (디자인만): 연회색 바탕 + 흰 카드, 또렷한 글자, 토스 파랑 ==== */
+:root{--zbg:#f2f4f6;--bg:#ffffff;--fg:#191f28;--sub:#4e5968;--muted:#8b95a1;--line:#e5e8eb;--gline:#eef0f3;--field:#f2f4f6;--accent:#3182f6;--acc-d:#1b64da;--soft:#e8f3ff;--soft-ink:#1b64da;--red:#f04452;--blue:#3182f6;--tline:#f2f4f6;--todaybg:#e8f3ff;--hover:#f9fafb;--shadow:0 2px 12px rgba(0,27,55,.06)}
+:root[data-theme="dark"]{--zbg:#17171c;--bg:#202027;--fg:#f2f4f6;--sub:#c3c3c6;--muted:#8b8b93;--line:#2f2f38;--gline:#2a2a32;--field:#2c2c35;--accent:#4c97ff;--acc-d:#3182f6;--soft:#1d2c45;--soft-ink:#9cc4ff;--red:#ff6b77;--blue:#6aa8ff;--tline:#2c2c35;--todaybg:#1d2c45;--hover:#26262e;--shadow:0 2px 12px rgba(0,0,0,.35)}
+body{background:var(--zbg);color:var(--fg);font:16px/1.6 "Pretendard Variable",Pretendard,"Noto Sans KR",system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+h1{font-size:28px;font-weight:800;letter-spacing:-.02em}
+button{border:0;background:var(--field);color:var(--fg);border-radius:10px;padding:8px 16px;font-weight:600;transition:background .15s}
+:where(button:hover:not(:disabled)){background:var(--line)}
+button.primary{background:var(--accent);color:#fff;font-weight:700}
+button.primary:hover:not(:disabled){background:var(--acc-d)}
+input,textarea{background:var(--field);border:1px solid transparent;border-radius:12px;padding:10px 14px;color:var(--fg)}
+input:focus,textarea:focus{outline:0;border-color:var(--accent);background:var(--bg)}
+input:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input:focus-visible,textarea:focus-visible{outline:0}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+.small{font-size:13.5px;color:var(--muted);line-height:1.55}
+#msg{color:var(--red)}
+/* 잠금 화면 */
+#lock{max-width:440px;margin:6vh auto 0;background:var(--bg);border-radius:20px;padding:32px 28px;box-shadow:var(--shadow)}
+#lock form{max-width:none}
+#lock input{height:52px}
+#lock button.primary{height:52px;padding:0 22px;border-radius:12px;font-size:16px}
+/* 달력 카드 */
+.cal,.np{background:var(--bg);border-radius:20px;box-shadow:var(--shadow)}
+.cal{padding:18px 18px 16px}
+.calhead{gap:8px;margin-bottom:12px}
+.calhead b{font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--fg)}
+.calhead button{padding:0 14px;height:38px;border-radius:10px;font-size:14.5px}
+.calhead #prev,.calhead #next{width:38px;padding:0;border-radius:50%;font-size:13px;color:var(--sub)}
+.calhead #goto{background:var(--soft);color:var(--soft-ink)}
+.calhead #goto:hover{background:var(--soft);filter:brightness(.96)}
+.srch input{height:38px;padding:0 12px;border:1px solid transparent;border-radius:10px;font-size:14.5px}
+.sres{background:var(--bg);border:0;border-radius:16px;box-shadow:0 8px 28px rgba(0,27,55,.16);padding:6px}
+.sres .cnt{padding:6px 10px;font-size:13px}
+.sres button{border-radius:10px;padding:9px 10px;font-size:15px;background:none}
+.sres button:hover,.sres button.on{background:var(--field)}
+.sres mark{background:#fff1a8;color:#191f28;border-radius:3px;padding:0 1px}
+.dows{border:0;background:none;border-bottom:1px solid var(--line)}
+.dow{font-size:13px;font-weight:600;color:var(--muted);padding:4px 0 8px}
+.dow.su{color:var(--red)}.dow.sa{color:var(--blue)}
+.grid{border:0}
+.d{border-right:1px solid var(--gline);border-bottom:1px solid var(--gline);padding:6px 7px;gap:3px;transition:background .12s}
+.grid .d:nth-child(7n){border-right:0}
+.d:hover{background:var(--hover)}
+.d .n{font-size:15px;font-weight:700;color:var(--fg);font-variant-numeric:tabular-nums}
+.d .l{color:var(--muted)}
+.d.today{background:var(--todaybg);color:var(--fg)}
+.d.today .l{color:var(--soft-ink)}
+.d.today .n{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;margin:-3px 0 0 -4px;border-radius:50%;background:var(--accent);color:#fff}
+.d.sel{box-shadow:inset 0 0 0 2px var(--accent);border-radius:8px}
+.d .p{padding:1px 6px 1px 15px;border-radius:6px;background:var(--field);color:var(--fg);font-size:.95em;line-height:1.45}
+.d .p::before{left:6px;top:50%;margin-top:-2.5px;background:var(--accent)}
+.d .p.done{background:none;color:var(--muted)}
+.d .p.done::before{background:var(--muted)}
+.d.today .p{background:var(--bg)}
+.d.tint .p{background:rgba(255,255,255,.65);color:#191f28}
+.d .more,.d .ph{color:var(--sub);font-weight:600}
+.d .hn{font-weight:600}
+.d.edit,.d.over{border-radius:8px}
+@media(min-width:1000px){.d{padding:7px 8px}.d .n{font-size:16px}}
+/* 일정 창·사진 보기 */
+dialog{border:0;border-radius:20px;padding:22px 22px 18px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog h2{font-size:20px;font-weight:800;letter-spacing:-.02em}
+dialog .hd button[aria-label="닫기"]{width:36px;height:36px;padding:0;border-radius:50%;background:var(--field);color:var(--sub)}
+.add{gap:8px;margin:6px 0 12px}
+.add input{height:48px}
+.add button{height:48px;padding:0 20px;border-radius:12px}
+li{border:0;background:var(--field);border-radius:12px;padding:11px 12px;font-size:15.5px}
+li input[type=checkbox]{accent-color:var(--accent)}
+li textarea{background:var(--bg)}
+.del{background:none;color:var(--muted);border-radius:8px}
+.del:hover:not(:disabled){background:var(--line);color:var(--red)}
+.empty{border:0;background:var(--field);border-radius:12px;color:var(--muted)}
+.phhd{margin:18px 0 8px}
+.phhd b{font-size:16px;font-weight:700}
+.phhd button{background:var(--soft);color:var(--soft-ink);padding:7px 14px}
+.phs{gap:8px}
+.phs button{border:0;border-radius:12px}
+.phs .cap{color:var(--sub);font-size:12.5px}
+#pv{padding:14px}
+#pv .hd{margin-bottom:10px}
+#pv .hd span{color:var(--sub);font-size:14px}
+#pv .hd button{padding:7px 14px}
+#pvDel{color:var(--red)}
+#pv img{border-radius:12px}
+.pvb .side label{font-size:15px}
+/* 날짜 색 메뉴·서식 팔레트 */
+.cm,.pal{background:var(--bg);border:0;border-radius:14px;box-shadow:0 8px 28px rgba(0,27,55,.16);padding:10px}
+.cm{gap:6px}
+.cm b{font-size:13px;color:var(--sub);padding:0 2px 2px}
+.cm button{border:1px solid var(--line);border-radius:8px;font-weight:500}
+.pal button{border-radius:6px}
+/* 메모장 카드 */
+.np{border:0;overflow:hidden}
+.np .tb{background:none;border-bottom:1px solid var(--line);padding:14px 18px 12px;font-size:16px;font-weight:700;color:var(--fg)}
+.fmt{background:none;border-bottom:1px solid var(--line);padding:6px 10px;gap:3px}
+.fmt .sep{background:var(--line)}
+.fmt button{background:none;border-radius:8px;color:var(--sub);font-weight:500}
+.fmt button:hover{background:var(--field);color:var(--fg)}
+.fmt button[aria-pressed="true"]{background:var(--soft);border-color:transparent;color:var(--soft-ink)}
+.fmt select{border:0;background:var(--field);border-radius:8px;color:var(--fg);padding:0 6px}
+#pad{background:var(--bg);padding:16px 20px;font:16px/1.75 "Pretendard Variable",Pretendard,"Noto Sans KR",system-ui,sans-serif;letter-spacing:-.005em}
+#pad blockquote{border-left-color:var(--accent);color:var(--sub)}
+#pad li{display:list-item;border:0;background:none;padding:0;border-radius:0;font-size:inherit}
+#pad ul{list-style:disc}#pad ol{list-style:decimal}
+.d.tint:not(.su,.sa,.hol) .n{color:#191f28}
+.sb{background:none;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;padding:4px 6px}
+.sb span{border-right-color:var(--line)}
+@media(max-width:600px){.calhead b{font-size:20px;white-space:nowrap}.calhead #prev,.calhead #next{width:34px;height:34px}.cal{padding:14px 10px 12px;border-radius:16px}.np{border-radius:16px}#lock{padding:26px 20px}.d{padding:4px 3px}.d.today .n{margin:-2px 0 0 -2px}}
 </style></head><body>
 <main>
   <nav><a href="index.html">자체점검</a><a href="batch.html">배치</a><a href="calendar.html">달력</a><a href="form.html">양식</a><a href="postpone.html">연기</a></nav>
