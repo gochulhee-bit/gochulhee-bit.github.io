@@ -231,6 +231,7 @@ li.phr.done .tx{color:var(--muted);text-decoration:line-through}
 li.phr.done .th img{opacity:.45}
 #day .add{margin:12px 0 4px}
 #day .add #phAdd{height:48px;padding:0 14px;border-radius:12px;background:var(--soft);color:var(--soft-ink);white-space:nowrap}
+.d .p{cursor:pointer}.d .p:hover{text-decoration:underline}
 .d .p.pic{padding-left:6px;cursor:pointer}
 .d .p.pic::before{display:none}
 .d .p.pic:hover{text-decoration:underline}
@@ -446,14 +447,22 @@ function renderCal() {
     for (const { p, ph } of lines.slice(0, MAXP())) {
       const e = document.createElement("span"); e.className = "p" + (ph ? " pic" : "") + (p.done ? " done" : "");
       e.textContent = ph ? `📷 ${capOf(p) || "사진"}` : p.text;
-      if (ph) { e.title = "눌러서 사진 보기"; e.onclick = ev => { ev.stopPropagation(); openDay(key); }; }
       b.append(e);
     }
     if (lines.length > MAXP()) { const e = document.createElement("span"); e.className = "more"; e.textContent = `+${lines.length - MAXP()}`; b.append(e); }
     const c = dayColor(key); if (c) { b.style.background = c; b.classList.add("tint"); }
-    // 한 번 누르면 날짜만 선택(창 없음), 두 번 누르면 칸에서 바로 쓰기
-    b.onclick = () => { sel = key; g.querySelectorAll(".d.sel").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); };
-    b.ondblclick = e => { e.preventDefault(); inlineEdit(key, b); };
+    // 일정 줄을 한 번 누르면 창, 빈 곳을 한 번 누르면 선택만, 두 번 누르면 창, 세 번 누르면 칸에서 바로 쓰기
+    // (몇 번 눌렀는지 알 수 있게 마지막으로 누른 뒤 잠깐 기다렸다가 처리합니다)
+    let clicks = 0, onItem = false, ct = 0;
+    b.onclick = e => {
+      sel = key; g.querySelectorAll(".d.sel").forEach(x => x.classList.remove("sel")); b.classList.add("sel");
+      if (!e.detail) return;                       // 키보드(Enter)는 아래에서 따로 처리
+      clicks = e.detail; onItem = onItem || !!e.target.closest(".p, .more");
+      clearTimeout(ct);
+      ct = setTimeout(() => { const n = clicks, it = onItem; clicks = 0; onItem = false;
+        if (n >= 3) inlineEdit(key, b); else if (n === 2 || it) openDay(key); }, 260);
+    };
+    b.onmousedown = e => { if (e.detail > 1) e.preventDefault(); };   // 여러 번 누를 때 글자가 선택되지 않게
     b.onkeydown = e => { if (e.key === "F2" || e.key === "Enter") { e.preventDefault(); inlineEdit(key, b); } };
     b.oncontextmenu = e => { e.preventDefault(); colorMenu(key, e.clientX, e.clientY); };
     g.append(b);
