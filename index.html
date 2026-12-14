@@ -1,4 +1,22 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}</style><script src="theme.js?v=4"></script><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8343e"><link rel="apple-touch-icon" href="app/apple-touch-icon.png"><link rel="icon" href="app/icon-192.png"><script src="app.js?v=6" defer></script><script src="clock.js?v=16"></script><script src="keys.js"></script></head><body><title>★★★★★</title>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}/* ==== 큰 카테고리(① 기준 날짜 선택 · ② 제출 대상 찾기)와 하위 카테고리(1-1, 1-2, 2-1, 2-2, 2-3) ==== */
+.layout h2.cat{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0 0 14px;color:var(--fg)}
+h2.cat label{font:inherit;color:inherit;cursor:pointer;margin:0}
+.cn{display:inline-grid;place-items:center;width:30px;height:30px;flex:none;border-radius:50%;background:var(--accent);color:#fff;font-size:16px;font-weight:800}
+.layout .sub{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:17px;font-weight:700;letter-spacing:-.02em;margin:0 0 8px;color:var(--fg)}
+.sn{display:inline-block;padding:1px 9px;border-radius:999px;background:var(--field);color:var(--accent);font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;line-height:20px}
+.layout .sub.minor{font-size:14px;color:var(--muted);margin-bottom:4px}
+.subhint{font-size:13px;font-weight:500;color:var(--muted)}
+.finder .sub{margin-top:20px}
+.finder h2.cat+.sub{margin-top:0}
+.layout .duebox{background:var(--duebg,#e8f2fc);color:var(--duefg,#0b4f8a);border-radius:12px;padding:8px 16px;margin:4px 0 6px}
+.stepbox{margin-bottom:4px}
+.stepnote{margin:0}
+.methods{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:stretch}
+.methods .query{margin:0}
+@media (min-width:1100px){.methods{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.layout #found{font-size:16px;font-weight:700;margin:0 0 2px}
+@media (min-width:1100px){.layout #xtable{max-height:max(200px,calc(100vh - 820px))}}   /* 결과가 많아도 한 화면 (표 안에서 스크롤) */
+</style><script src="theme.js?v=4"></script><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8343e"><link rel="apple-touch-icon" href="app/apple-touch-icon.png"><link rel="icon" href="app/icon-192.png"><script src="app.js?v=6" defer></script><script src="clock.js?v=16"></script><script src="keys.js"></script></head><body><title>★★★★★</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&display=swap">
@@ -206,19 +224,19 @@ thead th,#xtable th{background:var(--field);color:var(--fg);font-weight:600;font
   <h1>📋 자체점검</h1>
   <div class="layout">
   <div class="side">
-  <label class="label" for="base">기준 날짜 선택</label>
+  <h2 class="cat"><span class="cn">1</span><label for="base">기준 날짜 선택</label></h2>
   <div class="date"><span id="shown"></span><input type="date" id="base" min="2026-02-01" max="2027-11-30"></div>
   <div id="mini" aria-label="날짜별 제출 대상 점검일 달력">
   <div class="nav"><button type="button" id="mprev" aria-label="이전 달">◀</button><b id="mtitle" aria-live="polite"></b><button type="button" id="mnext" aria-label="다음 달">▶</button><button type="button" id="mtoday">오늘</button></div>
   <div id="mgrid"></div>
   </div>
   <hr>
-  <div class="due">📮 <span id="dueTitle">오늘</span> 제출해야 하는 보고서</div>
-  <p class="headline" id="due"></p>
+  <h3 class="sub"><span class="sn">1-1</span><span id="dueTitle">오늘</span> 제출해야 하는 보고서</h3>
+  <p class="headline duebox" id="due"></p>
   <p class="small">제출일로부터 15영업일 전에 점검한 건 (토·일요일, 공휴일 제외)</p>
   <details><summary>날짜 세는 과정 보기</summary><ol id="count" reversed></ol></details>
   <hr>
-  <h2>📅 이행완료 보고서 제출기간</h2>
+  <h3 class="sub"><span class="sn">1-2</span>이행완료 보고서 제출기간</h3>
   <div class="table"><table>
     <thead><tr><th>구분</th><th>이행 시작일</th><th>이행 종료일</th><th>결과보고 완료기한</th></tr></thead>
     <tbody id="rows"></tbody>
@@ -226,20 +244,23 @@ thead th,#xtable th{background:var(--field);color:var(--fg);font-weight:600;font
   <p class="small" id="msg" role="status"></p>
   <textarea id="fallback" aria-label="저장할 내용" readonly hidden></textarea>
   <hr>
-  <h2>📌 산출 근거 및 휴일 정보</h2>
+  <h3 class="sub minor">산출 근거 및 휴일 정보</h3>
   <p class="holidays"><b>반영된 휴일:</b> <span id="hol"></span></p>
   <p class="small">※ 본 일정은 법정 공휴일 및 사용자 지정 휴일을 포함한 영업일 계산을 준용하였습니다.</p>
   </div>
   <section class="finder">
-  <h2>📂 제출 대상 찾기</h2>
-  <div class="stepbox"><b>먼저 기준 날짜와 관할구를 선택하세요 (점검구분은 기본 모두)</b>
+  <h2 class="cat"><span class="cn">2</span>제출 대상 찾기</h2>
+  <h3 class="sub"><span class="sn">2-1</span>기준 날짜와 관할구 선택</h3>
+  <div class="stepbox">
     <div class="filters three">
       <label for="base2">기준 날짜<input type="date" id="base2" min="2026-02-01" max="2027-11-30"></label>
       <label for="kind">점검구분<select id="kind"><option value="">모두</option><option>작동</option><option value="종합,최초">종합,최초</option></select></label>
       <label for="gu">관할구<select id="gu"><option value="">선택하세요</option></select></label>
     </div>
   </div>
-  <p class="how"><b>제출 대상을 확인하는 방법은 2가지입니다.</b> 둘 중 하나로 하세요.</p>
+  <p class="small stepnote">점검구분은 기본이 ‘모두’입니다.</p>
+  <h3 class="sub"><span class="sn">2-2</span>협회 시스템에서 가져오기 · 엑셀 파일로 직접 하기 <span class="subhint">둘 중 하나만 하세요</span></h3>
+  <div class="methods">
   <div class="query auto">
     <div><b>방법 1. 협회 시스템에서 가져오기</b></div>
     <div class="go"><button type="button" id="kfmaGo">협회 제출대상 가져오기</button><span id="kfmaMsg" role="status">협회(fpsm.kfma.kr)에 로그인된 상태에서 눌러 주세요.</span></div>
@@ -272,6 +293,8 @@ thead th,#xtable th{background:var(--field);color:var(--fg);font-weight:600;font
     <p class="small" id="filemsg" role="status"></p>
     <p class="small">파일 내용은 이 브라우저에만 저장되며 서버로 전송하지 않습니다. 공용 PC에서는 사용 후 모두 삭제하세요.</p>
   </div>
+  </div>
+  <h3 class="sub"><span class="sn">2-3</span><span id="dueTitle2">오늘</span> 제출 대상</h3>
   <p id="found" role="status">위에서 기준 날짜·점검구분·관할구를 고른 뒤, 방법 1 또는 방법 2로 자료를 넣으면 제출 대상이 표시됩니다.</p>
   <p class="small" id="xnote"></p>
   <div class="table" id="xtable" hidden><table>
@@ -406,7 +429,7 @@ function renderMini(s, month = s.slice(0, 7)) {
 function renderDue(s) {
   const info = dueToday(s), isToday = s === kst().slice(0, 10);
   renderMini(s);
-  $("dueTitle").textContent = isToday ? "오늘" : s;
+  $("dueTitle").textContent = $("dueTitle2").textContent = isToday ? "오늘" : s;
   current.due = info
     ? info.dates.map(withDay).join("\n")
     : "주말·공휴일이므로 제출기한인 보고서가 없습니다";
