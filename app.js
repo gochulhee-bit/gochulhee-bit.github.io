@@ -1,7 +1,10 @@
 // 앱(PWA) 공통: 앱 설치 준비, 같은 화면이 다른 창에 이미 열려 있으면 알려 주기
 (() => {
   // jachae.pages.dev 는 자체점검·배치만 있는 별도 앱
-  if (/\.pages\.dev$/.test(location.hostname)) { const l = document.querySelector('link[rel="manifest"]'); if (l) l.href = "manifest-jachae.webmanifest"; }
+  if (/\.pages\.dev$/.test(location.hostname)) {
+    const l = document.querySelector('link[rel="manifest"]'); if (l) l.href = "manifest-jachae.webmanifest";
+    document.title = "자체점검 업무";   // jachae.pages.dev 홈페이지·앱 창 이름
+  }
   if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
   // 작업표시줄 아이콘의 바로가기(배치·달력 등)로 열면, 이미 열린 앱 창이 그 화면으로 바뀝니다
