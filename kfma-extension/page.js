@@ -19,5 +19,5 @@ window.addEventListener("message", e => {
     send({ ...m, type: "kfma-" + m.type });
   });
   port.onDisconnect.addListener(() => { if (!finished) send({ type: "kfma-error", message: "확장프로그램 연결이 끊겼습니다. 다시 눌러 주세요." }); });
-  port.postMessage({ cmd: "fetch", from: d.from, to: d.to, days: every ? [] : d.days, every });
+  port.postMessage({ cmd: "fetch", from: d.from, to: d.to, days: every ? [] : d.days, every, roads: d.roads === true });   // roads: 배치 페이지도 도로명주소까지
 });

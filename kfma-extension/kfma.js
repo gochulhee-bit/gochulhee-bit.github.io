@@ -117,7 +117,7 @@
   }
 
   // every: 신청일자 기간의 보고서를 모두 가져옴(배치 페이지). 아니면 배치종료가 days 인 것만(자체점검 페이지)
-  async function scrape({ from, to, days, every }) {
+  async function scrape({ from, to, days, every, roads: wantRoads }) {
     days = Array.isArray(days) ? days : [];
     // 로그인 확인 (화면 위쪽에 "님이 로그인하셨습니다"가 보여야 함)
     let logged = false;
@@ -220,10 +220,10 @@
       prev = JSON.stringify(items);
       const want = (rep[4].match(/외\s*(\d+)\s*건/) || [])[1];
       if (want && items.length !== +want + 1) throw new Error(rep[0] + ": '" + rep[4] + "'인데 대상물 " + items.length + "개만 읽혔습니다.");
-      const roads = every ? [] : await roadsFor(items);   // 배치 페이지는 대상물명·지번주소만 필요해 빠르게
+      const roads = every && !wantRoads ? [] : await roadsFor(items);   // 도로명주소가 필요 없을 때만 건너뛰어 빠르게
       items.forEach((x, i) => records.push({ end: rep[2].replace(/\./g, "-"), serial: rep[0], company: rep[6], name: x[0], address: x[1], road: roads[i] || "", use: x[2], kind: x[9] }));
     }
-    return { status: "ok", payload: { v: 1, ver: chrome.runtime.getManifest().version, period: from + " ~ " + to, days, every: !!every, total, reports: reports.length, records } };
+    return { status: "ok", payload: { v: 1, ver: chrome.runtime.getManifest().version, period: from + " ~ " + to, days, every: !!every, roads: !every || !!wantRoads, total, reports: reports.length, records } };
   }
 
   // 로그인한 채로 협회 화면이 열리면 알려 줍니다 (로그인 기다리는 중에 씀)
