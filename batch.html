@@ -230,17 +230,35 @@ tr.new.done td.no{background:var(--acc)!important}
 .way .per{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .step.last h2{margin-bottom:10px}
 .step.last #run{margin-top:0}
+/* 한 카드로: 위에 ①②③ 단계를 나란히, 아래에 처리 결과 */
+.card.one{margin-top:18px}
+.steps{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+.steps>.step,.steps>.step+.step{margin:0;padding:0;border:0}
+.steps>#stepA{grid-column:1/-1}
+.res{border-top:1px solid var(--zline);margin-top:24px;padding-top:22px}
+.res>h2{margin-top:0}
+@media(max-width:1100px){.steps{grid-template-columns:minmax(0,1fr)}}
+/* 처리 결과 머리 부분을 한 줄로 */
+.res{display:flex;flex-wrap:wrap;align-items:center;column-gap:16px}
+.res>*{flex:0 0 100%}
+.res>h2{flex:0 0 auto;margin:0}
+.res>#dl{flex:0 0 auto;order:1;margin:0}
+.res>#result{order:2}.res>#aview{order:3}.res>#dlmsg{order:4}.res>p{order:5}
+#aview .seg{display:inline-flex;margin:0 10px 8px 0;vertical-align:middle}
+#aview .tt{margin-top:14px!important}
+.lead{max-width:none}
+@media(min-width:1200px){#aview .scroll{max-height:calc(100vh - 170px)}}   /* 아래로 내리면 표가 화면을 채움 */
 </style>
 </head>
 <body>
 <nav class="pages"><a href="./">자체점검</a><a href="batch.html" aria-current="page">배치</a><a href="calendar.html">달력</a><a href="form.html">양식</a><a href="postpone.html">연기</a></nav>
 <div class="band">
   <h1>점검인력 배치 확인</h1>
-  <p class="lead">이 홈페이지는 <b>점검인력이 배치되었는지 확인</b>하는 홈페이지입니다. ① 배치 자료를 가져오고(협회에서 가져오기 또는 파일 직접 추가) ② 필터를 고른 뒤 ③ ‘새 행 찾기’를 누르세요. 처음에는 ‘점검인력배치신고완료’ 파일이 없어도 되고, 필터로 걸러낸 결과가 처음 ‘점검인력배치신고완료’ 파일이 됩니다. 그다음부터는 ‘점검인력배치신고완료’에 없는 건만 자동으로 붙고, 갱신된 파일이 다음번 기준이 됩니다.</p>
+  <p class="lead"><b>① 배치 자료 가져오기 → ② 필터 → ③ 새 행 찾기</b> 순서로 하세요. 처음에는 걸러낸 결과가 ‘점검인력배치신고완료’ 파일이 되고, 그다음부터는 그 파일에 없는 건만 자동으로 붙습니다.</p>
 
 
-  <div class="grid">
-    <div class="card">
+  <div class="card one">
+    <div class="steps">
       <div class="step" id="stepA" hidden>
         <h2><span class="n">1</span>점검인력배치신고완료</h2>
         <div class="saved" id="savedA" hidden></div>
@@ -283,7 +301,7 @@ tr.new.done td.no{background:var(--acc)!important}
       </div>
     </div>
 
-    <div class="card">
+    <div class="res">
       <h2>처리 결과</h2>
       <div id="result"><p class="empty">‘새 행 찾기’를 누르면 점검인력배치신고완료에 추가될 행 수와 미리보기가 여기에 나옵니다.</p></div>
       <div class="dl" id="dl"></div>
@@ -429,7 +447,9 @@ function renderA(){
   const v=$('aview');
   if(!S.A||!S.A.header){v.innerHTML='';return}
   const {header,data}=S.A,n=Math.min(S.newN||0,data.length),start=data.length-n;
-  const cols=header.map((h,i)=>[h,i]).filter(([h])=>h&&key(h)!=='배치통보일');   // 화면에는 '배치통보일' 열을 보여주지 않음
+  const ORDER=['점검구분','대상물명','도로명주소','점검종료일','배치신고업체명','업체연락처'];   // 화면에 보여주는 순서 (파일 안의 열 순서는 그대로)
+  const rank=h=>{const k=ORDER.indexOf(key(h));return k<0?ORDER.length:k};
+  const cols=header.map((h,i)=>[h,i]).filter(([h])=>h&&key(h)!=='배치통보일').sort((a,b)=>rank(a[0])-rank(b[0])||a[1]-b[1]);   // 화면에는 '배치통보일' 열을 보여주지 않음
   const tc=header.findIndex(h=>key(h).includes('점검구분'));
   const tcount={};if(tc>=0)data.forEach(r=>{const k=kindOf(r[tc]);if(k)tcount[k]=(tcount[k]||0)+1});
   const done=S.A.done,dn=done.filter(Boolean).length;
@@ -441,7 +461,7 @@ function renderA(){
     <div class="seg"><button type="button" data-v="all" class="${S.view!=='new'?'on':''}">전체 보기</button><button type="button" data-v="todo" class="${S.view==='todo'?'on':''}">미완료만 (<span id="todoN">${(data.length-dn).toLocaleString()}</span>)</button><button type="button" data-v="new" class="${S.view==='new'?'on':''}" ${n?'':'disabled'}>추가된 행만 (${n.toLocaleString()})</button></div>
     ${tc>=0?`<div class="seg kseg"><button type="button" data-k="" class="${!S.kind?'on':''}">점검구분 전체</button>${KINDS.map(k=>`<button type="button" data-k="${k.c}" class="kf-${k.c}${S.kind===k.c?' on':''}">${k.t} ${(tcount[k.c]||0).toLocaleString()}</button>`).join('')}</div>`:''}
     <p class="hint">입력완료 <b id="doneN">${dn.toLocaleString()}</b> / ${data.length.toLocaleString()}행 · <span id="doneSt">자동 저장됩니다</span></p>
-    <div class="scroll"><table><thead><tr><th class="no">#</th><th>입력완료</th>${cols.map(([h])=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body||`<tr><td colspan="${cols.length+2}">행이 없습니다.</td></tr>`}</tbody></table></div>
+    <div class="scroll"><table><thead><tr><th class="no">번호</th><th>입력완료</th>${cols.map(([h])=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body||`<tr><td colspan="${cols.length+2}">행이 없습니다.</td></tr>`}</tbody></table></div>
     ${n?'<p class="hint">번호 칸이 분홍색인 행이 이번에 추가된 행입니다. 맨 아래에 붙어 있습니다.</p>':''}`;
   if(n&&S.view!=='new'){const sc=v.querySelector('.scroll');const first=v.querySelector('tr.new');if(sc&&first)sc.scrollTop+=first.getBoundingClientRect().top-sc.getBoundingClientRect().top-40}
 }
