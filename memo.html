@@ -212,7 +212,15 @@ li textarea{background:var(--bg)}
 .phhd button{background:var(--soft);color:var(--soft-ink);padding:7px 14px}
 .phs{gap:8px}
 .phs button{border:0;border-radius:12px}
-.phs .cap{color:var(--sub);font-size:12.5px}
+.phs .cap{display:flex;align-items:center;gap:5px;color:var(--fg);font-size:13px;cursor:pointer}
+.phs .cap input{accent-color:var(--accent);margin:0;flex:none;width:15px;height:15px}
+.phs .cap{align-items:flex-start}.phs .cap input{margin-top:2px}
+.phs .cap span{min-width:0;overflow:hidden;white-space:normal;word-break:break-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4}
+.phs .it.done img{opacity:.45}
+.phs .it.done .cap span{color:var(--muted);text-decoration:line-through}
+.d .p.pic{padding-left:6px;cursor:pointer}
+.d .p.pic::before{display:none}
+.d .p.pic:hover{text-decoration:underline}
 #pv{padding:14px}
 #pv .hd{margin-bottom:10px}
 #pv .hd span{color:var(--sub);font-size:14px}
@@ -259,7 +267,7 @@ li textarea{background:var(--bg)}
   <section id="app" hidden>
     <div class="cols">
       <section class="cal" aria-label="달력">
-        <div class="calhead"><button type="button" id="prev" aria-label="이전 달">◀</button><b id="ym"></b><button type="button" id="next" aria-label="다음 달">▶</button><div class="srch"><input type="search" id="q" placeholder="🔍 달력 검색" aria-label="달력 일정·사진 설명 검색" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sres"><div class="sres" id="sres" role="listbox" hidden></div></div><button type="button" id="phTop" title="선택한 날짜에 사진 추가">📷 사진 추가</button><button type="button" id="goto">오늘</button><button type="button" id="relock">잠금</button></div>
+        <div class="calhead"><button type="button" id="prev" aria-label="이전 달">◀</button><b id="ym"></b><button type="button" id="next" aria-label="다음 달">▶</button><div class="srch"><input type="search" id="q" placeholder="🔍 달력 검색" aria-label="달력 일정·사진 설명 검색" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sres"><div class="sres" id="sres" role="listbox" hidden></div></div><button type="button" id="phTop" title="선택한 날짜 창을 열어 사진 추가">📷 사진 추가</button><button type="button" id="goto">오늘</button><button type="button" id="relock">잠금</button></div>
         <div class="dows" id="dows"></div>
         <div class="grid" id="grid"></div>
       </section>
@@ -421,12 +429,15 @@ function renderCal() {
     const l = document.createElement("span"); l.className = "l"; l.textContent = lu ? `${lu.leap ? "윤" : ""}${lu.m}.${lu.d}` : "";
     top.append(n, l); b.append(top);
     if (hn) { const e = document.createElement("span"); e.className = "hn"; e.textContent = hn; b.append(e); }
-    for (const p of ps.slice(0, MAXP())) {
-      const e = document.createElement("span"); e.className = "p" + (p.done ? " done" : ""); e.textContent = p.text;
+    // 일정 다음에 사진 설명을 한 줄씩 보여줍니다(설명이 없으면 '사진'). 사진 줄을 누르면 그 날짜 창이 열립니다.
+    const lines = [...ps.map(p => ({ p, ph: false })), ...photos(key).map(p => ({ p, ph: true }))];
+    for (const { p, ph } of lines.slice(0, MAXP())) {
+      const e = document.createElement("span"); e.className = "p" + (ph ? " pic" : "") + (p.done ? " done" : "");
+      e.textContent = ph ? `📷 ${capOf(p) || "사진"}` : p.text;
+      if (ph) { e.title = "눌러서 사진 보기"; e.onclick = ev => { ev.stopPropagation(); openDay(key); }; }
       b.append(e);
     }
-    if (ps.length > MAXP()) { const e = document.createElement("span"); e.className = "more"; e.textContent = `+${ps.length - MAXP()}`; b.append(e); }
-    if (pc) { const e = document.createElement("span"); e.className = "ph"; e.textContent = `📷 ${pc}`; e.title = "눌러서 사진 보기"; e.onclick = ev => { ev.stopPropagation(); openDay(key); }; b.append(e); }
+    if (lines.length > MAXP()) { const e = document.createElement("span"); e.className = "more"; e.textContent = `+${lines.length - MAXP()}`; b.append(e); }
     const c = dayColor(key); if (c) { b.style.background = c; b.classList.add("tint"); }
     // 한 번 누르면 날짜만 선택(창 없음), 두 번 누르면 칸에서 바로 쓰기
     b.onclick = () => { sel = key; g.querySelectorAll(".d.sel").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); };
@@ -656,8 +667,11 @@ function renderPhotos() {
     const b = document.createElement("button"); b.type = "button"; b.title = cap || "크게 보기"; b.setAttribute("aria-label", `사진 크게 보기${cap ? ": " + cap : ""}`); b.textContent = "…";
     b.onclick = () => viewPhoto(p);
     photoUrl(p.id, true).then(u => { if (!u) { b.textContent = "못 불러옴"; return; } const im = document.createElement("img"); im.alt = cap; im.src = u; b.replaceChildren(im); });
-    const c = document.createElement("span"); c.className = "cap"; c.textContent = cap;
-    it.append(b, c); list.append(it);
+    const c = document.createElement("label"); c.className = "cap";
+    const ck = document.createElement("input"); ck.type = "checkbox"; ck.checked = !!p.done; ck.setAttribute("aria-label", `사진 완료${cap ? ": " + cap : ""}`);
+    ck.onchange = () => { p.done = ck.checked; saveNow(); renderPhotos(); renderCal(); };
+    const t = document.createElement("span"); t.textContent = cap || "사진";
+    c.append(ck, t); it.classList.toggle("done", !!p.done); it.append(b, c); list.append(it);
   }
 }
 let viewing = null;
@@ -724,8 +738,8 @@ $("pvDel").onclick = async () => {
 };
 $("phAdd").onclick = () => $("phFile").click();
 $("phFile").onchange = () => { const fs = [...$("phFile").files]; $("phFile").value = ""; if (!fs.length) return; if (!$("day").open) openDay(sel); addPhotos(fs); };
-// 달력 위 '📷 사진 추가'(선택한 날짜, 없으면 오늘)와 날짜 오른쪽 클릭 메뉴에서 바로 사진을 고릅니다. 고른 뒤에만 그 날짜 창을 열어 올리는 과정을 보여줍니다.
-function pickPhotos() { if (!sel) sel = today(); $("phFile").click(); }
+// 달력 위 '📷 사진 추가'(선택한 날짜, 없으면 오늘)와 날짜 오른쪽 클릭 메뉴는 그 날짜 창을 엽니다. 창 안의 '📷 사진 추가'로 올립니다.
+function pickPhotos() { openDay(sel || today()); setTimeout(() => $("phAdd").focus(), 50); }   // 그 날짜 창을 열어 '사진 추가'를 바로 누를 수 있게
 $("phTop").onclick = pickPhotos;
 const day = $("day");
 day.addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); day.classList.add("drop"); } });
