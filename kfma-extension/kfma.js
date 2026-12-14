@@ -66,12 +66,12 @@
   async function roadsFor(items) {
     const out = items.map(() => "");
     const vp = document.querySelector("#grid1 .slick-viewport");
+    if (vp) await goto(vp, 0);
     for (let i = 0; i < items.length; i++) {
-      let cell = null;
-      if (vp) vp.scrollTop = 0;
-      for (let k = 0; k < 60 && !cell; k++) {          // 줄이 많으면 화면에 보이는 것만 그려지므로 내려가며 찾음
-        cell = nameCell(items[i][0]);
-        if (!cell && vp) { vp.scrollTop += Math.max(40, Math.floor(vp.clientHeight / 2)); await sleep(120); }
+      let cell = nameCell(items[i][0]);
+      if (!cell && vp) {                                 // 줄이 많으면 화면에 보이는 것만 그려지므로, 지금 자리부터 이어서 내려가며 찾음
+        const row = await findRow(vp, r => { const c = r.querySelector(".slick-cell"); return c && c.innerText.trim() === items[i][0]; });
+        cell = row ? row.querySelector(".slick-cell") : null;
       }
       if (!cell) continue;
       try { cell.click(); } catch (e) { continue; }
@@ -98,6 +98,22 @@
       if (ts.every(t => t === 0)) return;                    // 위치가 매겨지지 않은 목록이면 더 기다리지 않음
       if (Math.min(...ts) <= top + 1 && Math.max(...ts) + h >= end - 1) return;
     }
+  }
+
+  // 지금 보이는 자리부터 아래로 내려가며 찾고, 끝까지 없으면 맨 위에서 한 번만 다시 찾습니다.
+  // 목록 순서대로 하나씩 열어 보므로 매번 맨 위로 돌아가지 않아 빠릅니다.
+  async function findRow(vp, match) {
+    for (let round = 0; round < 2; round++) {
+      if (round === 1) await goto(vp, 0);
+      for (let k = 0; k < 400; k++) {
+        const r = [...vp.querySelectorAll(".slick-row")].find(match);
+        if (r) return r;
+        if (vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 2) break;
+        await goto(vp, vp.scrollTop + Math.max(40, Math.floor(vp.clientHeight / 2)));
+      }
+      if (vp.scrollTop <= 1) break;            // 이미 맨 위부터 찾았으면 다시 찾지 않음
+    }
+    return null;
   }
 
   // every: 신청일자 기간의 보고서를 모두 가져옴(배치 페이지). 아니면 배치종료가 days 인 것만(자체점검 페이지)
@@ -193,15 +209,9 @@
       const rep = reports[n];
       closePopups();
       progress("대상물 확인 중… " + (n + 1) + " / " + reports.length + " (" + rep[4] + ")");
-      let row = null;
-      await goto(vp, 0);
-      for (let k = 0; k < 400 && !row; k++) {
-        row = [...vp.querySelectorAll(".slick-row")].find(r => cellsOf(r).join("|") === rep.join("|"));
-        if (!row) {
-          if (vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 2) break;
-          await goto(vp, vp.scrollTop + Math.max(40, Math.floor(vp.clientHeight / 2)));
-        }
-      }
+      if (n === 0) await goto(vp, 0);         // 첫 신청서만 맨 위에서 시작, 그다음부터는 이어서 아래로
+      const key = rep.join("|");
+      const row = await findRow(vp, r => cellsOf(r).join("|") === key);
       if (!row) throw new Error(rep[0] + " 행을 찾지 못했습니다.");
       row.querySelector(".slick-cell").click();
       let items = [];
