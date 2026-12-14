@@ -224,6 +224,8 @@ li textarea{background:var(--bg)}
 .cm,.pal{background:var(--bg);border:0;border-radius:14px;box-shadow:0 8px 28px rgba(0,27,55,.16);padding:10px}
 .cm{gap:6px}
 .cm b{font-size:13px;color:var(--sub);padding:0 2px 2px}
+.cm .cmph{grid-column:1/-1;width:auto;height:34px;margin-top:4px;border:0;background:var(--soft);color:var(--soft-ink);font-weight:600;font-size:14px}
+.calhead #phTop{background:var(--soft);color:var(--soft-ink)}
 .cm button{border:1px solid var(--line);border-radius:8px;font-weight:500}
 .pal button{border-radius:6px}
 /* 메모장 카드 */
@@ -257,7 +259,7 @@ li textarea{background:var(--bg)}
   <section id="app" hidden>
     <div class="cols">
       <section class="cal" aria-label="달력">
-        <div class="calhead"><button type="button" id="prev" aria-label="이전 달">◀</button><b id="ym"></b><button type="button" id="next" aria-label="다음 달">▶</button><div class="srch"><input type="search" id="q" placeholder="🔍 달력 검색" aria-label="달력 일정·사진 설명 검색" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sres"><div class="sres" id="sres" role="listbox" hidden></div></div><button type="button" id="goto">오늘</button><button type="button" id="relock">잠금</button></div>
+        <div class="calhead"><button type="button" id="prev" aria-label="이전 달">◀</button><b id="ym"></b><button type="button" id="next" aria-label="다음 달">▶</button><div class="srch"><input type="search" id="q" placeholder="🔍 달력 검색" aria-label="달력 일정·사진 설명 검색" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sres"><div class="sres" id="sres" role="listbox" hidden></div></div><button type="button" id="phTop" title="선택한 날짜에 사진 추가">📷 사진 추가</button><button type="button" id="goto">오늘</button><button type="button" id="relock">잠금</button></div>
         <div class="dows" id="dows"></div>
         <div class="grid" id="grid"></div>
       </section>
@@ -491,6 +493,8 @@ function colorMenu(key, x, y) {
     };
     m.append(btn);
   }
+  const pb = document.createElement("button"); pb.type = "button"; pb.className = "cmph"; pb.setAttribute("role", "menuitem"); pb.textContent = "📷 이 날짜에 사진 추가";
+  pb.onclick = () => { closeColor(); sel = key; pickPhotos(); }; m.append(pb);
   document.body.append(m);
   const r = m.getBoundingClientRect();
   m.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 4)) + "px"; m.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 4)) + "px";
@@ -719,7 +723,10 @@ $("pvDel").onclick = async () => {
   phSay("사진을 지웠습니다.");
 };
 $("phAdd").onclick = () => $("phFile").click();
-$("phFile").onchange = () => { addPhotos($("phFile").files); $("phFile").value = ""; };
+$("phFile").onchange = () => { const fs = [...$("phFile").files]; $("phFile").value = ""; if (!fs.length) return; if (!$("day").open) openDay(sel); addPhotos(fs); };
+// 달력 위 '📷 사진 추가'(선택한 날짜, 없으면 오늘)와 날짜 오른쪽 클릭 메뉴에서 바로 사진을 고릅니다. 고른 뒤에만 그 날짜 창을 열어 올리는 과정을 보여줍니다.
+function pickPhotos() { if (!sel) sel = today(); $("phFile").click(); }
+$("phTop").onclick = pickPhotos;
 const day = $("day");
 day.addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); day.classList.add("drop"); } });
 day.addEventListener("dragleave", e => { if (e.target === day) day.classList.remove("drop"); });
