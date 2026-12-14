@@ -12,7 +12,7 @@ padding:5px 14px;background:var(--bg,#fff);border:1px solid var(--line,#d6d6d9);
 @media screen and (max-width:1000px){#clock2{bottom:calc(72px + env(safe-area-inset-bottom,0px))}   /* 좁은 화면: 왼쪽 아래 페이지 버튼 위 */
 body{padding-bottom:56px!important}}
 #weather{position:absolute;z-index:19;top:calc(3px + env(safe-area-inset-top,0px));left:calc(50% + 190px);box-sizing:border-box;
-white-space:nowrap;font:700 18px/28px "Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:var(--fg,#31333f);text-decoration:none;
+white-space:nowrap;font:700 18px/28px "Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:var(--fg,#31333f);text-decoration:none;cursor:default;user-select:none;
 padding:0 12px;background:var(--bg,#fff);border:1px solid var(--line,#d6d6d9);border-radius:10px}
 #weather[hidden],#weather2[hidden]{display:none}
 #weather2{position:fixed;z-index:19;bottom:calc(21px + env(safe-area-inset-bottom,0px));left:calc(50% + 190px);box-sizing:border-box;
@@ -50,9 +50,8 @@ body nav:has(>a[href$="batch.html"])>a[aria-current]{color:#e8343e!important;bor
   { let n = 0, t = 0;   // 아래쪽 날씨를 2초 안에 4번 누르면 메모 페이지로 이동
     bottomWeather.addEventListener("click", () => { const now = Date.now(); n = now - t < 2000 ? n + 1 : 1; t = now; if (n >= 4) { n = 0; location.href = "memo.html"; } }); }
   const two = n => String(n).padStart(2, "0");
-  const weather = document.createElement("a");   // 위쪽 시계 옆 별도 칸. 날씨를 누르면 자료 출처(Open-Meteo, CC BY 4.0)
+  const weather = document.createElement("div");   // 위쪽 시계 옆 별도 칸 (누르는 링크 없음). 자료 출처(Open-Meteo, CC BY 4.0)는 마우스를 올리면 보입니다
   weather.id = "weather"; weather.hidden = true;
-  weather.href = "https://open-meteo.com/"; weather.target = "_blank"; weather.rel = "noopener";
   // 서울 서대문구 연희동 날씨(그림)와 현재 기온: 10분마다 새로 받습니다. 30분 넘게 못 받으면 오래된 값은 숨깁니다.
   const API = "https://api.open-meteo.com/v1/forecast?latitude=37.5687&longitude=126.9300&current=temperature_2m,weather_code,is_day&timezone=Asia%2FSeoul";
   const SKY = [[0, "☀️", "맑음"], [1, "🌤️", "대체로 맑음"], [2, "⛅", "구름 조금"], [3, "☁️", "흐림"], [48, "🌫️", "안개"], [57, "🌦️", "이슬비"],
