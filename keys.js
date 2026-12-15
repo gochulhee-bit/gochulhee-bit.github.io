@@ -10,8 +10,8 @@ document.addEventListener("keydown", e => {
     if (time || (field.min && today < field.min) || (field.max && today > field.max)) return;
     field.value = today;
     for (const name of ["input", "change"]) field.dispatchEvent(new Event(name, { bubbles: true }));
-  } else if (field.matches("textarea, input[type=text], input[type=search], input:not([type])")) {
+  } else if (field.isContentEditable || field.matches("textarea, input[type=text], input[type=search], input:not([type])")) {   // 메모장(서식 있는 글)도 포함
     // insertText: 커서 위치에 넣고, 글자 수 제한과 실행 취소(Ctrl+Z)가 그대로 동작합니다.
     document.execCommand("insertText", false, time ? `${two(now.getHours())}:${two(now.getMinutes())}` : today);
   }
-});
+}, true);   // 먼저 받기(capture): 칸 안에서 키를 막는 곳(달력 칸 바로 쓰기 등)에서도 동작
