@@ -423,7 +423,7 @@ function holidays(y) {
   holCache.set(y, H); return H;
 }
 
-function render() { renderCal(); renderPlans(); }
+function render() { renderCal(); renderPlans(); syncPad(); }
 function renderCal() {
   $("ym").textContent = `${vy}년 ${vm + 1}월`;
   const g = $("grid"); g.replaceChildren();
@@ -487,7 +487,7 @@ function inlineEdit(key, b) {
       for (const ln of lines) {
         const j = pool.findIndex(p => flat(p.text) === ln);
         if (j >= 0) next.push(pool.splice(j, 1)[0]);
-        else { const it = { id: newId(), kind: "plan", text: ln, date: key, done: false, created: 0 }; items.push(it); next.push(it); }
+        else { const it = { id: newId(), kind: "plan", text: ln, date: key, done: false, created: 0 }; items.push(it); next.push(it); padQ.push(it.id); }
       }
       const changed = pool.length || next.length !== old.length || next.some((it, i) => it !== old[i]);
       if (changed) {
@@ -574,7 +574,7 @@ $("dclose").onclick = () => $("day").close();
 $("day").addEventListener("click", e => { if (e.target === $("day")) $("day").close(); });
 $("addplan").onsubmit = e => {
   e.preventDefault(); const v = $("ptext").value.trim(); if (!v) return;
-  items.push({ id: newId(), kind: "plan", text: v, date: sel, done: false, created: Date.now() });
+  const it = { id: newId(), kind: "plan", text: v, date: sel, done: false, created: Date.now() }; items.push(it); padQ.push(it.id);
   $("ptext").value = ""; saveNow(); render();
 };
 addEventListener("resize", () => { if (!$("app").hidden) renderCal(); });
@@ -811,8 +811,10 @@ function clean(html) {
       }
       const keep = [];
       for (const [k, ok] of Object.entries(STY)) { const v = el.style.getPropertyValue(k).trim(); if (v && ok(v)) keep.push(`${k}:${v}`); }
+      const pid = el.tagName === "DIV" ? el.getAttribute("data-plan") : null;   // 달력 일정과 이어진 줄 표시
       for (const a of [...el.attributes]) el.removeAttribute(a.name);
       if (keep.length) el.setAttribute("style", keep.join(";"));
+      if (pid && /^[\w-]{1,40}$/.test(pid)) el.setAttribute("data-plan", pid);
       walk(el);
     }
   };
@@ -828,6 +830,31 @@ function status() {
   $("s-len").textContent = `${(pad.innerText || "").replace(/\n$/, "").length.toLocaleString()}자`;
   $("s-save").textContent = saveNote;
   $("ttl").textContent = (saveNote === "저장됨" ? "" : "*") + "메모 - 메모장";
+}
+// 달력에 새로 쓴 일정은 메모장 맨 아래에 '날짜 내용' 한 줄로 적고, 완료하거나 지우면 메모장에서도 자동으로 뺍니다.
+// (메모장 줄에는 보이지 않는 표시(data-plan)가 붙어 있어 어떤 일정의 줄인지 압니다. 일정 글을 고치면 메모장 줄도 따라 바뀝니다)
+const padQ = [];
+const padLine = it => `${it.date} ${String(it.text).replace(/\s+/g, " ").trim()}`;
+function syncPad() {
+  if (!password || !pad) return;
+  const open = new Map(items.filter(i => i.kind === "plan" && !i.done && !isMark(i)).map(i => [i.id, i]));
+  const seen = new Set(); let dirty = false;
+  for (const el of [...pad.querySelectorAll("[data-plan]")]) {
+    const id = el.dataset.plan;
+    if (seen.has(id)) { el.removeAttribute("data-plan"); dirty = true; continue; }   // Enter로 줄이 나뉘면 새 줄은 내 글로
+    seen.add(id);
+    const it = open.get(id);
+    if (!it) { el.remove(); dirty = true; continue; }                                 // 완료·삭제된 일정
+    const t = padLine(it); if (el.textContent !== t) { el.textContent = t; dirty = true; }
+  }
+  for (const id of padQ.splice(0)) {
+    const it = open.get(id); if (!it || seen.has(id)) continue;
+    const d = document.createElement("div"); d.dataset.plan = id; d.textContent = padLine(it);
+    const last = pad.lastElementChild;                                                 // 맨 끝이 빈 줄이면 그 자리에
+    if (last && last.tagName === "DIV" && !last.dataset.plan && !last.textContent.trim() && !last.querySelector("img,hr")) last.replaceWith(d); else pad.append(d);
+    dirty = true;
+  }
+  if (dirty) changed();
 }
 function changed() {
   const html = pad.innerHTML;
