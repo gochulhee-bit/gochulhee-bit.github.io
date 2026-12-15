@@ -289,7 +289,7 @@ li.phr.done .th img{opacity:.45}
         <div class="tb"><span aria-hidden="true">📝</span><span id="ttl">메모 - 메모장</span></div>
         <div class="fmt" id="fmt" role="toolbar" aria-label="글자 서식" aria-controls="pad"></div>
         <div id="pad" contenteditable="true" role="textbox" aria-multiline="true" aria-label="메모장 내용" spellcheck="false" data-ph="여기에 메모를 적으세요. 입력하면 자동 저장됩니다."></div>
-        <div class="sb"><span id="s-save">저장됨</span><span class="x" id="s-len">0자</span><span class="x">Ctrl+B 굵게 · Ctrl+I 기울임 · Ctrl+U 밑줄 · Ctrl+; 오늘 날짜 · Ctrl+Shift+; 지금 시간 · F5 시간/날짜</span></div>
+        <div class="sb"><span id="s-save">저장됨</span><span class="x" id="s-len">0자</span><span class="x">Ctrl+B 굵게 · Ctrl+I 기울임 · Ctrl+U 밑줄 · Ctrl+; 오늘 날짜 · Ctrl+Shift+; 지금 시간</span></div>
       </section>
     </div>
   </section>
@@ -865,8 +865,10 @@ function syncPad() {
     if (!it) { el.remove(); dirty = true; continue; }                                 // 완료·삭제된 일정
     const t = padLine(it); if (el.textContent !== t) { el.textContent = t; dirty = true; }
   }
-  for (const id of padQ.splice(0)) {
-    const it = open.get(id); if (!it || seen.has(id)) continue;
+  padQ.length = 0;
+  const miss = [...open.values()].filter(it => !seen.has(it.id)).sort((a, b) => a.date.localeCompare(b.date) || a.created - b.created);
+  for (const it of miss) {                                                             // 아직 메모장에 없는 미완료 일정은 모두 적음 (기존 일정 포함)
+    const id = it.id;
     const d = document.createElement("div"); d.dataset.plan = id; d.textContent = padLine(it);
     const last = pad.lastElementChild;                                                 // 맨 끝이 빈 줄이면 그 자리에
     if (last && last.tagName === "DIV" && !last.dataset.plan && !last.textContent.trim() && !last.querySelector("img,hr")) last.replaceWith(d); else pad.append(d);
@@ -918,7 +920,7 @@ const B = [
   ["fore", "가", "글자 색"], ["hilite", "🖍", "형광펜 (글자 배경색)"], "|",
   ["justifyLeft", '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" style="vertical-align:middle"><rect x="0" y="1" width="16" height="2" rx="1" fill="currentColor"/><rect x="0" y="6" width="10" height="2" rx="1" fill="currentColor"/><rect x="0" y="11" width="13" height="2" rx="1" fill="currentColor"/></svg>', "왼쪽 정렬"], ["justifyCenter", '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" style="vertical-align:middle"><rect x="0" y="1" width="16" height="2" rx="1" fill="currentColor"/><rect x="3" y="6" width="10" height="2" rx="1" fill="currentColor"/><rect x="1.5" y="11" width="13" height="2" rx="1" fill="currentColor"/></svg>', "가운데 정렬"], ["justifyRight", '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" style="vertical-align:middle"><rect x="0" y="1" width="16" height="2" rx="1" fill="currentColor"/><rect x="6" y="6" width="10" height="2" rx="1" fill="currentColor"/><rect x="3" y="11" width="13" height="2" rx="1" fill="currentColor"/></svg>', "오른쪽 정렬"], "|",
   ["insertUnorderedList", "•", "글머리 기호 목록"], ["insertOrderedList", "1.", "번호 목록"], ["check", "☑", "체크 상자 넣기 (누르면 ☐↔☑)"], ["outdent", "⇤", "내어쓰기"], ["indent", "⇥", "들여쓰기"], "|",
-  ["insertHorizontalRule", "―", "가로줄 넣기"], ["stamp", "🕒", "지금 시간/날짜 넣기 (F5)"], ["removeFormat", "⌫서식", "선택한 글자의 서식 지우기"],
+  ["insertHorizontalRule", "―", "가로줄 넣기"], ["removeFormat", "⌫서식", "선택한 글자의 서식 지우기"],
 ];
 const fmtBar = $("fmt"), toggles = ["bold", "italic", "underline", "strikeThrough", "superscript", "subscript", "justifyLeft", "justifyCenter", "justifyRight", "insertUnorderedList", "insertOrderedList"];
 const mkSel = (label, opts, on) => { const s = document.createElement("select"); s.title = label; s.setAttribute("aria-label", label); s.innerHTML = opts; s.onmousedown = keepSel; s.onchange = () => { on(s.value); }; return s; };
@@ -934,7 +936,6 @@ for (const it of B) {
   b.onmousedown = e => e.preventDefault();      // 누를 때 선택이 풀리지 않게
   b.onclick = () => {
     if (cmd === "fore" || cmd === "hilite") return palette(b, cmd);
-    if (cmd === "stamp") return stamp();
     if (cmd === "check") return check();
     exec(cmd);
   };
@@ -965,11 +966,9 @@ function refresh() {
   if (document.activeElement !== pad && !pad.contains(getSelection().anchorNode)) return;
   for (const b of fmtBar.querySelectorAll("button[aria-pressed]")) { let on = false; try { on = document.queryCommandState(b.dataset.cmd); } catch {} b.setAttribute("aria-pressed", String(on)); }
 }
-const stamp = () => { pad.focus(); restoreSel(); document.execCommand("insertText", false, new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Seoul" }) + " " + today()); changed(); };
 pad.addEventListener("keydown", e => {
   const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
   if (mod && k === "s") { e.preventDefault(); saveNow(); }
-  else if (e.key === "F5") { e.preventDefault(); stamp(); }
   else if (mod && k === "y") { e.preventDefault(); exec("redo"); }
   else if (e.key === "Tab") { e.preventDefault(); exec(e.shiftKey ? "outdent" : "indent"); }
 });
