@@ -1,7 +1,7 @@
 // 앱(PWA) 공통: 앱 설치 준비, 같은 화면이 다른 창에 이미 열려 있으면 알려 주기
 (() => {
   // jachae.pages.dev 는 자체점검·배치만 있는 별도 앱
-  if (/\.pages\.dev$/.test(location.hostname)) {
+  if (/(^|\.)jachae\.pages\.dev$/.test(location.hostname)) {   // (toorang2.pages.dev 등 다른 주소는 모든 페이지가 있는 기본 홈페이지)
     const l = document.querySelector('link[rel="manifest"]'); if (l) l.href = "manifest-jachae.webmanifest";
     document.title = "자체점검 업무";   // jachae.pages.dev 홈페이지·앱 창 이름
   }
@@ -22,7 +22,7 @@
   if (new URLSearchParams(location.search).get("from") === "shortcut") history.replaceState(null, "", location.pathname + location.hash);
 
   // ---- 앱이 설치돼 있으면 인터넷 창 대신 앱으로 열기 ----
-  const PROTO = /\.pages\.dev$/.test(location.hostname) ? "web+jachae" : "web+selfcheck";
+  const PROTO = /(^|\.)jachae\.pages\.dev$/.test(location.hostname) ? "web+jachae" : "web+selfcheck";
   const PAGES = ["", "index.html", "batch.html", "calendar.html", "form.html", "postpone.html", "memo.html"];
   const inApp = () => matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: window-controls-overlay)").matches;
   // (앱 쪽) web+selfcheck:/batch.html 로 열리면 그 화면으로. 알려진 화면 이름만 받습니다.
