@@ -9,10 +9,14 @@
 
   // 작업표시줄 아이콘의 바로가기(배치·달력 등)로 열면, 이미 열린 앱 창이 그 화면으로 바뀝니다
   if ("launchQueue" in window) {
+    // 링크·즐겨찾기·바로가기로 다른 화면을 열면, 이미 열린 앱 창이 앞으로 오면서 그 화면으로 바뀝니다
     launchQueue.setConsumer(p => {
       if (!p.targetURL) return;
       const u = new URL(p.targetURL);
-      if (u.searchParams.get("from") === "shortcut" && u.pathname !== location.pathname) location.href = u.pathname;
+      if (u.origin !== location.origin) return;
+      u.searchParams.delete("from");
+      const norm = x => x.replace(/\/index\.html$/, "/");
+      if (norm(u.pathname) !== norm(location.pathname) || (u.search && u.search !== location.search)) location.href = u.pathname + u.search + u.hash;
     });
   }
   if (new URLSearchParams(location.search).get("from") === "shortcut") history.replaceState(null, "", location.pathname + location.hash);
