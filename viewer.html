@@ -18,6 +18,7 @@ p{margin:0;padding:10px 16px;text-align:center}
 #tabs button{padding:2px 12px;font-size:13px}
 #tabs button[aria-pressed=true]{border-color:#ff4b4b;color:#ff4b4b;font-weight:700}
 .sheet{justify-self:stretch;overflow:auto;text-align:center}
+.text{justify-self:center;width:min(100%,210mm);box-sizing:border-box;margin:0;padding:20mm 18mm;background:#fff;color:#000;box-shadow:0 1px 8px rgba(0,0,0,.18);white-space:pre-wrap;overflow-wrap:anywhere;font:11pt/1.6 "맑은 고딕","Malgun Gothic","Noto Sans KR",sans-serif;text-align:left;tab-size:4}
 .sheet table{display:inline-table;table-layout:fixed;border-collapse:collapse;background:#fff;text-align:left;font:11pt/1.3 "맑은 고딕","Malgun Gothic","Noto Sans KR",sans-serif;color:#000;box-shadow:0 1px 8px rgba(0,0,0,.18)}
 .sheet td{border:1px dotted #d3d5da;padding:0 3px;white-space:pre;overflow:hidden;vertical-align:bottom}
 @media print{
@@ -28,6 +29,7 @@ p{margin:0;padding:10px 16px;text-align:center}
   .sheet table{box-shadow:none}
   .sheet td{border:0}
   .sheet tr{break-inside:avoid}
+  .text{box-shadow:none;padding:0;width:auto}
   #pages{display:block;padding:0}
   #pages img{max-width:none;box-shadow:none;object-fit:contain;break-after:page}
   #pages img:last-child{break-after:auto}
@@ -282,6 +284,12 @@ async function showWorkbook(bytes) {
   await select(0);
 }
 
+function decodeText(b) {
+  if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder("utf-16le").decode(b);
+  if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder("utf-16be").decode(b);
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(b); }      // BOM이 있으면 저절로 빠짐
+  catch { return new TextDecoder("euc-kr").decode(b); }                    // 예전 메모장의 한글(ANSI) 저장
+}
 class Failure extends Error {}
 const fail = e => { console.error(e); say(e instanceof Failure ? e.message : "이 파일은 미리보기를 할 수 없습니다. 내려받아 원래 프로그램에서 열어 주세요."); };
 async function open() {
@@ -303,6 +311,13 @@ addEventListener("afterprint", () => document.title = "★★★★★");
     throw new Failure("파일을 불러오지 못했습니다. 서버 코드(worker-v4)가 적용됐는지, 인터넷 연결이 정상인지 확인하세요.");
   }
 
+  if (/\.txt$/i.test(name)) {                       // 메모장 파일: 글자 인코딩(UTF-8·UTF-16·한글 완성형)을 알아서 맞춰 보여 줌
+    $("note").textContent = "메모장(.txt) 파일입니다. 인쇄하면 A4 용지에 맞춰 인쇄합니다.";
+    const box = document.createElement("pre"); box.className = "text"; box.textContent = decodeText(bytes);
+    const style = document.createElement("style"); style.textContent = "@page{size:A4;margin:20mm 18mm}"; document.head.append(style);
+    $("pages").replaceChildren(box); say(box.textContent.trim() ? "" : "내용이 없는 파일입니다."); $("print").disabled = false;
+    return;
+  }
   if (/\.xlsx$/i.test(name)) {
     $("note").textContent = "그림·차트·머리글은 표시되지 않으며, 글꼴과 쪽 나눔이 원본과 다를 수 있습니다. 인쇄하면 지금 보는 시트만 너비에 맞춰 인쇄합니다.";
     return showWorkbook(bytes);
