@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>★★★★★</title>
-<script src="theme.js?v=4"></script><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8343e"><link rel="apple-touch-icon" href="app/apple-touch-icon.png"><link rel="icon" href="app/icon-192.png"><script src="app.js?v=9" defer></script><script src="clock.js?v=17"></script><script src="keys.js?v=3"></script>
+<script src="theme.js?v=4"></script><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8343e"><link rel="apple-touch-icon" href="app/apple-touch-icon.png"><link rel="icon" href="app/icon-192.png"><script src="app.js?v=9" defer></script><script src="clock.js?v=17"></script><script src="keys.js?v=3"></script><script src="phones.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -363,9 +363,9 @@ function fillSelect(sel,want){
 }
 const DEF_DROP=['배치일련번호','배치통보일','점검시작일','적합여부','관계인전달일','주용도명'];
 const guOf=s=>String(s??'').split(/\s+/).find(t=>/^[가-힣]+구$/.test(t))||'';
-// 협회에서 가져온 대상물을 점검인력배치신고완료와 같은 열 이름의 행으로 바꿉니다 (연락처는 협회 화면에 없어 빈칸)
+// 협회에서 가져온 대상물을 점검인력배치신고완료와 같은 열 이름의 행으로 바꿉니다 (연락처는 협회 업체 목록에서 기억해 둔 것으로 채움)
 const KCOLS=['배치신고업체명','업체 연락처','점검종료일','대상물명','점검구분','도로명 주소'];
-const KVAL={'배치신고업체명':r=>r.company,'업체연락처':()=>'','점검종료일':r=>r.end,'대상물명':r=>r.name,'점검구분':r=>r.kind,'도로명주소':r=>r.road||r.address};
+const KVAL={'배치신고업체명':r=>r.company,'업체연락처':r=>window.kfmaPhones?kfmaPhones.of(r.company,r.road||r.address):'','점검종료일':r=>r.end,'대상물명':r=>r.name,'점검구분':r=>r.kind,'도로명주소':r=>r.road||r.address};
 const KMATCH=['점검종료일','대상물명','점검구분'];   // 협회 자료는 이 세 칸이 같으면 같은 건으로 봄
 const hOf=n=>S.bHeader.find(h=>key(h)===key(n));
 const kRows=()=>S.K?S.K.records.map(r=>{const o={__k:1};S.bHeader.forEach(h=>{const f=KVAL[key(h)];if(f)o[h]=String(f(r)??'')});return o}):[];
@@ -706,6 +706,7 @@ $('run').addEventListener('click',run);
     $('kfClear').onclick=()=>{data=null;try{localStorage.removeItem(KEY)}catch(e){}render();say('가져온 자료를 지웠습니다.')};
   }
   function take(p){
+    if(Array.isArray(p.phones)&&window.kfmaPhones)kfmaPhones.save(p.phones);   // 업체 연락처 수첩을 새로 기억
     const seen=new Set(),records=[];
     for(const r of (p.records||[]).slice(0,5000)){
       const o={company:String(r.company||'').slice(0,100),end:String(r.end||'').slice(0,10),name:String(r.name||'').slice(0,200),address:String(r.address||'').slice(0,300),road:String(r.road||'').slice(0,300),kind:kindOf(r.kind).slice(0,20)};

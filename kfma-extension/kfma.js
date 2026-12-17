@@ -116,6 +116,16 @@
     return null;
   }
 
+  // 협회 '업체 및 기술자관리' 목록(조회만)에서 업체명·전화번호·영업상태·지역(시·구)만 골라 옴. 대표자·사업자번호 등은 가져오지 않음
+  async function phoneBook() {
+    try {
+      const r = await fetch("/fire/comp/page.json?size=5000&entrpsNm=&ctrdCode=&signguCode=&levelAt=&pageNumber=1", { credentials: "same-origin", cache: "no-store" });
+      const j = await r.json(), L = (j && j.data && Array.isArray(j.data.list)) ? j.data.list : [];
+      return L.filter(x => x && x.entrpsNm && /^[\d-]{7,15}$/.test(String(x.tel || "").trim()))
+        .map(x => [String(x.entrpsNm).trim(), String(x.tel).trim(), String(x.entrpsStat || ""), String(x.addressFull || "").trim().split(/\s+/).slice(0, 2).join(" ")]);
+    } catch (e) { return []; }
+  }
+
   // every: 신청일자 기간의 보고서를 모두 가져옴(배치 페이지). 아니면 배치종료가 days 인 것만(자체점검 페이지)
   async function scrape({ from, to, days, every, roads: wantRoads }) {
     days = Array.isArray(days) ? days : [];
@@ -223,7 +233,9 @@
       const roads = every && !wantRoads ? [] : await roadsFor(items);   // 도로명주소가 필요 없을 때만 건너뛰어 빠르게
       items.forEach((x, i) => records.push({ end: rep[2].replace(/\./g, "-"), serial: rep[0], company: rep[6], name: x[0], address: x[1], road: roads[i] || "", use: x[2], kind: x[9] }));
     }
-    return { status: "ok", payload: { v: 1, ver: chrome.runtime.getManifest().version, period: from + " ~ " + to, days, every: !!every, roads: !every || !!wantRoads, total, reports: reports.length, records } };
+    progress("업체 연락처 확인 중…");
+    const phones = await phoneBook();
+    return { status: "ok", payload: { v: 1, ver: chrome.runtime.getManifest().version, period: from + " ~ " + to, days, every: !!every, roads: !every || !!wantRoads, total, reports: reports.length, records, phones } };
   }
 
   // 로그인한 채로 협회 화면이 열리면 알려 줍니다 (로그인 기다리는 중에 씀)

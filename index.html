@@ -16,7 +16,7 @@ h2.cat label{font:inherit;color:inherit;cursor:pointer;margin:0}
 @media (min-width:1100px){.methods{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .layout #found{font-size:16px;font-weight:700;margin:0 0 2px}
 @media (min-width:1100px){.layout #xtable{max-height:max(200px,calc(100vh - 820px))}}   /* 결과가 많아도 한 화면 (표 안에서 스크롤) */
-</style><script src="theme.js?v=4"></script><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8343e"><link rel="apple-touch-icon" href="app/apple-touch-icon.png"><link rel="icon" href="app/icon-192.png"><script src="app.js?v=9" defer></script><script src="clock.js?v=17"></script><script src="keys.js?v=3"></script></head><body><title>★★★★★</title>
+</style><script src="theme.js?v=4"></script><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8343e"><link rel="apple-touch-icon" href="app/apple-touch-icon.png"><link rel="icon" href="app/icon-192.png"><script src="app.js?v=9" defer></script><script src="clock.js?v=17"></script><script src="keys.js?v=3"></script><script src="phones.js?v=1"></script></head><body><title>★★★★★</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&display=swap">
@@ -574,7 +574,8 @@ let files = [], records = null, matches = [];
 const kindOf = k => ["최초", "종합", "작동"].find(x => k.includes(x)) || "";
 const fields = r => [r.end, r.kind, r.name, r.address, r.company, r.phone];
 const withRoad = r => r.road ? r.address + " (" + r.road + ")" : r.address;   // 동 주소 뒤에 도로명주소
-const shown = r => [r.end, r.kind, r.use || "", r.name, withRoad(r), r.company, r.phone];
+const phoneOf = r => r.phone || (window.kfmaPhones ? kfmaPhones.of(r.company, r.road || r.address) : "");   // 협회에서 가져온 것은 업체 연락처 수첩에서 찾음
+const shown = r => [r.end, r.kind, r.use || "", r.name, withRoad(r), r.company, phoneOf(r)];
 const RECEIVED = "selfcheck.received.v1";
 let received = new Set();
 try { received = new Set(JSON.parse(localStorage.getItem(RECEIVED) || "[]")); } catch {}
@@ -750,6 +751,7 @@ restore();
 // ---- 협회 시스템 가져오기: 크롬 확장프로그램과 주고받음 ----
 function importKfma(data) {          // 협회에서 읽어 온 결과를 파일처럼 저장
   if (!data || data.v !== 1 || !Array.isArray(data.records) || data.records.length > 3000) throw new Error("형식");
+  if (Array.isArray(data.phones) && window.kfmaPhones) kfmaPhones.save(data.phones);   // 업체 연락처 수첩을 새로 기억
   const str = v => String(v ?? "").slice(0, 300);
   const list = data.records.map(r => ({
     name: str(r.name), kind: str(r.kind), end: toDate(str(r.end), false), address: str(r.address),
