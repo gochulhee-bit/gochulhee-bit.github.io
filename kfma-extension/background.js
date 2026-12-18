@@ -40,11 +40,14 @@ chrome.runtime.onConnect.addListener(port => {
     let keep = false;
     const origin = port.sender && port.sender.tab ? port.sender.tab : null;
     const beat = setInterval(() => {      // 한참 아무 소식이 없으면 알림창(팝업)을 의심
+      // Edge는 확장프로그램 백그라운드가 30초 동안 아무 일도 하지 않으면 꺼 버려 연결이 끊김.
+      // 가져오는 동안에는 20초마다 가벼운 확인을 해서 끝날 때까지 꺼지지 않게 함
+      chrome.runtime.getPlatformInfo().catch(() => {});
       if (lastBeat && Date.now() - lastBeat > 90000) {
         lastBeat = Date.now();
         try { port.postMessage({ type: "progress", text: "진행이 멈춘 것 같습니다. 협회 탭에 알림창이 떠 있으면 닫아 주세요." }); } catch (e) {}
       }
-    }, 15000);
+    }, 20000);
     try {
       port.postMessage({ type: "progress", text: "협회 시스템을 여는 중…" });
       lastBeat = Date.now();
