@@ -271,7 +271,7 @@ tr.new.done td.no{background:var(--acc)!important}
           <select id="addrCol" hidden></select><select id="typeCol" hidden></select>
           <label class="f" for="guSel">관할구</label><select id="guSel"></select>
           <p class="hint">협회에서 가져올 때 <b>이 관할구의 대상물만 도로명주소까지 확인</b>해서 빨리 가져옵니다. 다른 구는 지번주소로 들어옵니다.</p>
-          <div class="tt"><span class="f">점검구분</span><span><button type="button" class="mini" id="tAll">전체 선택</button> <button type="button" class="mini" id="tNone">전체 해제</button></span></div>
+          <div class="tt"><span class="f">점검구분</span></div>
           <div class="cols pick" id="types"></div>
         </div>
       </div>
@@ -683,8 +683,6 @@ $('addrCol').addEventListener('change',buildGu);
 buildGu();buildTypes();
 $('guSel').addEventListener('change',()=>{try{localStorage.setItem(GU_KEY,$('guSel').value)}catch(e){}});
 $('typeCol').addEventListener('change',buildTypes);
-$('tAll').addEventListener('click',()=>{$('types').querySelectorAll('input').forEach(c=>c.checked=true);saveTypes()});
-$('tNone').addEventListener('click',()=>{$('types').querySelectorAll('input').forEach(c=>c.checked=false);saveTypes()});
 $('types').addEventListener('change',saveTypes);
 setDrop($('dropA'),$('inA'),loadA);
 setDrop($('dropB'),$('inB'),loadB);
