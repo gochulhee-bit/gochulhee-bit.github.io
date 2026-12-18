@@ -393,10 +393,13 @@ function buildGu(){   // 가져오기 전에도 고를 수 있게 서울 25개 �
 }
 const TYPES=['종합','작동','최초'];   // 점검구분은 늘 이 세 가지로 보여 줌 ('작동점검'·'작동기능점검' 등도 '작동'으로 봄)
 const typeOf=v=>{const t=String(v??'');return TYPES.find(k=>t.includes(k))||''};
+const TYPE_KEY='batch.types';   // 고른 점검구분을 이 브라우저에 기억 (처음에는 아무것도 고르지 않음)
+const saveTypes=()=>{try{localStorage.setItem(TYPE_KEY,JSON.stringify([...$('types').querySelectorAll('input:checked')].map(c=>c.value)))}catch(e){}};
 function buildTypes(){
-  const was=new Map([...$('types').querySelectorAll('input')].map(c=>[c.value,c.checked]));
+  let was=new Map([...$('types').querySelectorAll('input')].map(c=>[c.value,c.checked]));
+  if(!was.size){try{const a=JSON.parse(localStorage.getItem(TYPE_KEY)||'[]');if(Array.isArray(a))was=new Map(TYPES.map(v=>[v,a.includes(v)]))}catch(e){}}
   const c=$('typeCol').value,n=new Map(allB().length&&c?counts(o=>typeOf(o[c])):[]);
-  $('types').innerHTML=TYPES.map(v=>`<label><input type="checkbox" value="${v}" ${(was.has(v)?was.get(v):v!=='종합')?'checked':''}>${v}${n.has(v)?` <small>${n.get(v).toLocaleString()}</small>`:''}</label>`).join('');
+  $('types').innerHTML=TYPES.map(v=>`<label><input type="checkbox" value="${v}" ${was.get(v)?'checked':''}>${v}${n.has(v)?` <small>${n.get(v).toLocaleString()}</small>`:''}</label>`).join('');
 }
 function ready(){
   const ok=S.B.some(f=>f.rows&&f.rows.length)||!!S.K;
@@ -680,8 +683,9 @@ $('addrCol').addEventListener('change',buildGu);
 buildGu();buildTypes();
 $('guSel').addEventListener('change',()=>{try{localStorage.setItem(GU_KEY,$('guSel').value)}catch(e){}});
 $('typeCol').addEventListener('change',buildTypes);
-$('tAll').addEventListener('click',()=>$('types').querySelectorAll('input').forEach(c=>c.checked=true));
-$('tNone').addEventListener('click',()=>$('types').querySelectorAll('input').forEach(c=>c.checked=false));
+$('tAll').addEventListener('click',()=>{$('types').querySelectorAll('input').forEach(c=>c.checked=true);saveTypes()});
+$('tNone').addEventListener('click',()=>{$('types').querySelectorAll('input').forEach(c=>c.checked=false);saveTypes()});
+$('types').addEventListener('change',saveTypes);
 setDrop($('dropA'),$('inA'),loadA);
 setDrop($('dropB'),$('inB'),loadB);
 $('run').addEventListener('click',run);
