@@ -89,6 +89,7 @@ tr.r-op td.no{box-shadow:inset 5px 0 #3d8fd6}
 tr.r-full td.no{box-shadow:inset 5px 0 #8a68d6}
 tr.r-first td.no{box-shadow:inset 5px 0 #e09a2e}
 tr.new td.no{background:var(--acc);color:#fff;font-weight:700}
+.auto{color:var(--mute)}   /* 파일에 없어 협회 업체 목록에서 찾아 보여 주는 전화번호 */
 .kseg button.kf-op.on{background:#3d8fd6;border-color:#3d8fd6;color:#fff}
 .kseg button.kf-full.on{background:#8a68d6;border-color:#8a68d6;color:#fff}
 .kseg button.kf-first.on{background:#e09a2e;border-color:#e09a2e;color:#fff}
@@ -458,13 +459,20 @@ function renderA(){
   const ORDER=['점검구분','대상물명','도로명주소','점검종료일','배치신고업체명','업체연락처'];   // 화면에 보여주는 순서 (파일 안의 열 순서는 그대로)
   const rank=h=>{const k=ORDER.indexOf(key(h));return k<0?ORDER.length:k};
   const cols=header.map((h,i)=>[h,i]).filter(([h])=>h&&key(h)!=='배치통보일').sort((a,b)=>rank(a[0])-rank(b[0])||a[1]-b[1]);   // 화면에는 '배치통보일' 열을 보여주지 않음
+  // 업체 연락처: 파일에 적힌 번호가 없으면 협회 업체 목록(이 브라우저에 기억한 것)에서 찾아 흐린 글씨로 보여 줌. 파일 내용은 바꾸지 않음
+  const pc=header.findIndex(h=>h&&key(h)==='업체연락처'),cc=header.findIndex(h=>h&&key(h)==='배치신고업체명'),ac=header.findIndex(h=>h&&key(h)==='도로명주소');
+  if(pc<0&&cc>=0){const at=cols.findIndex(([h])=>rank(h)>ORDER.indexOf('업체연락처'));cols.splice(at<0?cols.length:at,0,['업체 연락처',-1])}
+  const phone=i=>{const v=pc>=0?String(data[i][pc]??'').trim():'';if(v)return esc(v);
+    const f=cc>=0&&window.kfmaPhones?kfmaPhones.of(data[i][cc],ac>=0?data[i][ac]:''):'';
+    return f?`<span class="auto" title="협회 업체 목록에서 찾은 번호">${esc(f)}</span>`:''};
+  const cell=(i,c)=>c===tc?badge(data[i][c]):c===pc||c===-1?phone(i):esc(data[i][c]??'');
   const tc=header.findIndex(h=>key(h).includes('점검구분'));
   const tcount={};if(tc>=0)data.forEach(r=>{const k=kindOf(r[tc]);if(k)tcount[k]=(tcount[k]||0)+1});
   const done=S.A.done,dn=done.filter(Boolean).length;
   const all=data.map((r,i)=>i);
   let idx=S.view==='new'?all.slice(start):S.view==='todo'?all.filter(i=>!done[i]):all;
   if(S.kind&&tc>=0)idx=idx.filter(i=>kindOf(data[i][tc])===S.kind);
-  const body=idx.map(i=>`<tr data-i="${i}" class="${tc>=0?'r-'+(kindOf(data[i][tc])||'etc'):''}${i>=start?' new':''}${done[i]?' done':''}"><td class="no">${i+1}</td><td class="dc"><button type="button" class="dbtn" aria-pressed="${!!done[i]}">${done[i]?'✓ 입력완료':'입력완료'}</button></td>${cols.map(([,c])=>c===tc?`<td>${badge(data[i][c])}</td>`:`<td>${esc(data[i][c]??'')}</td>`).join('')}</tr>`).join('');
+  const body=idx.map(i=>`<tr data-i="${i}" class="${tc>=0?'r-'+(kindOf(data[i][tc])||'etc'):''}${i>=start?' new':''}${done[i]?' done':''}"><td class="no">${i+1}</td><td class="dc"><button type="button" class="dbtn" aria-pressed="${!!done[i]}">${done[i]?'✓ 입력완료':'입력완료'}</button></td>${cols.map(([,c])=>`<td>${cell(i,c)}</td>`).join('')}</tr>`).join('');
   v.innerHTML=`<div class="tt" style="margin-top:22px"><h2 style="margin:0">점검인력배치신고완료 내용</h2><span class="hint" style="margin:0">전체 ${data.length.toLocaleString()}행${n?` = 기존 ${start.toLocaleString()} + <b style="color:var(--acc)">추가 ${n.toLocaleString()}</b>`:''}</span></div>
     <div class="seg"><button type="button" data-v="all" class="${S.view!=='new'?'on':''}">전체 보기</button><button type="button" data-v="todo" class="${S.view==='todo'?'on':''}">미완료만 (<span id="todoN">${(data.length-dn).toLocaleString()}</span>)</button><button type="button" data-v="new" class="${S.view==='new'?'on':''}" ${n?'':'disabled'}>추가된 행만 (${n.toLocaleString()})</button></div>
     ${tc>=0?`<div class="seg kseg"><button type="button" data-k="" class="${!S.kind?'on':''}">점검구분 전체</button>${KINDS.map(k=>`<button type="button" data-k="${k.c}" class="kf-${k.c}${S.kind===k.c?' on':''}">${k.t} ${(tcount[k.c]||0).toLocaleString()}</button>`).join('')}</div>`:''}
