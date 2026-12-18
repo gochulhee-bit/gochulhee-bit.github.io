@@ -271,8 +271,8 @@ tr.new.done td.no{background:var(--acc)!important}
           <select id="addrCol" hidden></select><select id="typeCol" hidden></select>
           <label class="f" for="guSel">관할구</label><select id="guSel"></select>
           <p class="hint">협회에서 가져올 때 <b>이 관할구의 대상물만 도로명주소까지 확인</b>해서 빨리 가져옵니다. 다른 구는 지번주소로 들어옵니다.</p>
-          <div class="tt"><span class="f">점검구분 선택</span><span><button type="button" class="mini" id="tAll">전체 선택</button> <button type="button" class="mini" id="tNone">전체 해제</button></span></div>
-          <div class="cols pick" id="types"><span class="hint">배치 자료를 가져오면 점검구분 목록이 나타납니다.</span></div>
+          <div class="tt"><span class="f">점검구분</span><span><button type="button" class="mini" id="tAll">전체 선택</button> <button type="button" class="mini" id="tNone">전체 해제</button></span></div>
+          <div class="cols pick" id="types"></div>
         </div>
       </div>
       <div class="step">
@@ -391,11 +391,12 @@ function buildGu(){   // 가져오기 전에도 고를 수 있게 서울 25개 �
   $('guSel').innerHTML=`<option value="">전체 (구 제한 없음)</option>`+list.map(g=>`<option value="${esc(g)}">${esc(g)}${n.has(g)?` (${n.get(g).toLocaleString()})`:''}</option>`).join('');
   $('guSel').value=list.includes(prev)?prev:'';
 }
+const TYPES=['종합','작동','최초'];   // 점검구분은 늘 이 세 가지로 보여 줌 ('작동점검'·'작동기능점검' 등도 '작동'으로 봄)
+const typeOf=v=>{const t=String(v??'');return TYPES.find(k=>t.includes(k))||''};
 function buildTypes(){
-  if(!allB().length){$('types').innerHTML='<span class="hint">배치 자료를 가져오면 점검구분 목록이 나타납니다.</span>';return}
-  const c=$('typeCol').value;
-  const list=counts(o=>String(o[c]??'').trim());
-  $('types').innerHTML=list.length?list.map(([v,n])=>`<label><input type="checkbox" value="${esc(v)}" ${/작동|최초/.test(v)?'checked':''}>${esc(v||'(빈칸)')} <small>${n.toLocaleString()}</small></label>`).join(''):'<span class="hint">값이 없습니다.</span>';
+  const was=new Map([...$('types').querySelectorAll('input')].map(c=>[c.value,c.checked]));
+  const c=$('typeCol').value,n=new Map(allB().length&&c?counts(o=>typeOf(o[c])):[]);
+  $('types').innerHTML=TYPES.map(v=>`<label><input type="checkbox" value="${v}" ${(was.has(v)?was.get(v):v!=='종합')?'checked':''}>${v}${n.has(v)?` <small>${n.get(v).toLocaleString()}</small>`:''}</label>`).join('');
 }
 function ready(){
   const ok=S.B.some(f=>f.rows&&f.rows.length)||!!S.K;
@@ -574,8 +575,8 @@ async function run(){
       const ts=new Set([...$('types').querySelectorAll('input:checked')].map(c=>c.value));
       if(!ts.size)throw new Error('점검구분을 하나 이상 선택해 주세요.');
       if(g)rows=rows.filter(o=>guOf(o[ac])===g);
-      rows=rows.filter(o=>ts.has(String(o[tc]??'').trim()));
-      fdesc=`${g||'전체 구'} · ${[...ts].map(v=>v||'(빈칸)').join(', ')}`;
+      rows=rows.filter(o=>ts.has(typeOf(o[tc])));
+      fdesc=`${g||'전체 구'} · ${TYPES.filter(v=>ts.has(v)).join(', ')}`;
     }
     // 점검인력배치신고완료 파일이 아직 없으면: 걸러낸 결과로 처음 파일을 만듭니다.
     if(!S.A){
@@ -676,7 +677,7 @@ $('dl').addEventListener('click',async e=>{
 });
 $('useF').addEventListener('change',()=>{$('fbox').hidden=!$('useF').checked});
 $('addrCol').addEventListener('change',buildGu);
-buildGu();
+buildGu();buildTypes();
 $('guSel').addEventListener('change',()=>{try{localStorage.setItem(GU_KEY,$('guSel').value)}catch(e){}});
 $('typeCol').addEventListener('change',buildTypes);
 $('tAll').addEventListener('click',()=>$('types').querySelectorAll('input').forEach(c=>c.checked=true));
