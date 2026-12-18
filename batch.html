@@ -199,7 +199,7 @@ tr.new.done td.no{background:var(--acc)!important}
 .kf .go{min-height:48px;padding:0 22px;border-radius:12px}
 .kf .per{background:var(--field);border-radius:999px;padding:6px 12px;color:var(--mute);font-weight:600}
 @media(max-width:600px){.card{padding:20px;border-radius:16px}h2,.kf .top h2{font-size:19px}}
-/* 1단계: 두 가지 방법 상자 */
+/* 2단계: 두 가지 방법 상자 */
 .ways-hint{margin:0 0 10px}
 .way{background:var(--zbg);border-radius:16px;padding:14px 16px;margin:0 0 10px}
 .way.kf{margin-top:0}
@@ -232,7 +232,7 @@ tr.new.done td.no{background:var(--acc)!important}
 .step.last #run{margin-top:0}
 /* 한 카드로: 위에 ①②③ 단계를 나란히, 아래에 처리 결과 */
 .card.one{margin-top:18px}
-.steps{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+.steps{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,2.3fr) minmax(0,1fr);gap:28px;align-items:start}
 .steps>.step,.steps>.step+.step{margin:0;padding:0;border:0}
 .steps>#stepA{grid-column:1/-1}
 .res{border-top:1px solid var(--zline);margin-top:24px;padding-top:22px}
@@ -254,7 +254,7 @@ tr.new.done td.no{background:var(--acc)!important}
 <nav class="pages"><a href="./">자체점검</a><a href="batch.html" aria-current="page">배치</a><a href="calendar.html">달력</a><a href="form.html">양식</a><a href="postpone.html">연기</a></nav>
 <div class="band">
   <h1>점검인력 배치 확인</h1>
-  <p class="lead"><b>① 배치 자료 가져오기 → ② 필터 → ③ 새 행 찾기</b> 순서로 하세요. 처음에는 걸러낸 결과가 ‘점검인력배치신고완료’ 파일이 되고, 그다음부터는 그 파일에 없는 건만 자동으로 붙습니다.</p>
+  <p class="lead"><b>① 필터 → ② 배치 자료 가져오기 → ③ 새 행 찾기</b> 순서로 하세요. 처음에는 걸러낸 결과가 ‘점검인력배치신고완료’ 파일이 되고, 그다음부터는 그 파일에 없는 건만 자동으로 붙습니다.</p>
 
 
   <div class="card one">
@@ -265,7 +265,18 @@ tr.new.done td.no{background:var(--acc)!important}
         <label class="drop" id="dropA"><input type="file" id="inA" accept=".xlsx"><b id="dropAt">점검인력배치신고완료 엑셀 파일 1개 선택</b><br><span id="dropAs">한 번만 올리면 이 브라우저에 보관됩니다</span></label>
       </div>
       <div class="step">
-        <h2><span class="n sn">1</span>배치 자료 가져오기</h2>
+        <h2><span class="n sn">1</span>필터</h2>
+        <input type="checkbox" id="useF" checked hidden>
+        <div id="fbox">
+          <select id="addrCol" hidden></select><select id="typeCol" hidden></select>
+          <label class="f" for="guSel">관할구</label><select id="guSel"></select>
+          <p class="hint">협회에서 가져올 때 <b>이 관할구의 대상물만 도로명주소까지 확인</b>해서 빨리 가져옵니다. 다른 구는 지번주소로 들어옵니다.</p>
+          <div class="tt"><span class="f">점검구분 선택</span><span><button type="button" class="mini" id="tAll">전체 선택</button> <button type="button" class="mini" id="tNone">전체 해제</button></span></div>
+          <div class="cols pick" id="types"><span class="hint">배치 자료를 가져오면 점검구분 목록이 나타납니다.</span></div>
+        </div>
+      </div>
+      <div class="step">
+        <h2><span class="n sn">2</span>배치 자료 가져오기</h2>
         <p class="hint ways-hint">두 방법 중 <b>하나만</b> 해도 됩니다. 둘 다 하면 합쳐서 봅니다.</p>
         <div class="ways">
         <div class="way kf" id="wayK">
@@ -284,20 +295,10 @@ tr.new.done td.no{background:var(--acc)!important}
         </div>
         </div>
       </div>
-      <div class="step">
-        <h2><span class="n sn">2</span>필터</h2>
-        <input type="checkbox" id="useF" checked hidden>
-        <div id="fbox">
-          <select id="addrCol" hidden></select><select id="typeCol" hidden></select>
-          <label class="f" for="guSel">관할구</label><select id="guSel"><option value="">배치 자료를 가져오면 목록이 나타납니다</option></select>
-          <div class="tt"><span class="f">점검구분 선택</span><span><button type="button" class="mini" id="tAll">전체 선택</button> <button type="button" class="mini" id="tNone">전체 해제</button></span></div>
-          <div class="cols pick" id="types"><span class="hint">배치 자료를 가져오면 점검구분 목록이 나타납니다.</span></div>
-        </div>
-      </div>
       <div class="step last">
         <h2><span class="n sn">3</span>새 행 찾기</h2>
         <button class="acc" id="run" disabled>새 행 찾기</button>
-        <div class="msg" id="msg">1단계에서 배치 자료를 가져와 주세요. (점검인력배치신고완료 파일이 아직 없으면, 걸러낸 결과가 처음 파일이 됩니다.)</div>
+        <div class="msg" id="msg">2단계에서 배치 자료를 가져와 주세요. (점검인력배치신고완료 파일이 아직 없으면, 걸러낸 결과가 처음 파일이 됩니다.)</div>
       </div>
     </div>
 
@@ -380,12 +381,15 @@ function rebuild(){   // 파일·협회 자료의 열을 합쳐 필터 목록을
 }
 window.__batchK=d=>{S.K=d&&d.records&&d.records.length?d:null;rebuild();if(!$('msg').classList.contains('err'))$('msg').textContent='';ready()};
 function counts(fn){const m=new Map();for(const o of allB()){const v=fn(o);m.set(v,(m.get(v)||0)+1)}return[...m].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'ko'))}
-function buildGu(){
-  if(!allB().length){$('guSel').innerHTML='<option value="">배치 자료를 가져오면 목록이 나타납니다</option>';return}
-  const c=$('addrCol').value,prev=$('guSel').value;
-  const list=counts(o=>guOf(o[c])).filter(([g])=>g);
-  $('guSel').innerHTML=`<option value="">전체 (구 제한 없음)</option>`+list.map(([g,n])=>`<option value="${esc(g)}">${esc(g)} (${n.toLocaleString()})</option>`).join('');
-  const want=prev||'서대문구';if(list.some(([g])=>g===want))$('guSel').value=want;
+const SEOUL_GU='강남구 강동구 강북구 강서구 관악구 광진구 구로구 금천구 노원구 도봉구 동대문구 동작구 마포구 서대문구 서초구 성동구 성북구 송파구 양천구 영등포구 용산구 은평구 종로구 중구 중랑구'.split(' ');
+const GU_KEY='batch.gu';
+function buildGu(){   // 가져오기 전에도 고를 수 있게 서울 25개 구를 늘 보여 주고, 자료가 있으면 건수를 붙임
+  let prev=$('guSel').value;
+  if(!$('guSel').options.length){try{prev=localStorage.getItem(GU_KEY)}catch(e){}if(prev==null)prev='서대문구'}
+  const c=$('addrCol').value,n=new Map(allB().length&&c?counts(o=>guOf(o[c])).filter(([g])=>g):[]);
+  const list=[...new Set([...SEOUL_GU,...n.keys()])].sort((a,b)=>a.localeCompare(b,'ko'));
+  $('guSel').innerHTML=`<option value="">전체 (구 제한 없음)</option>`+list.map(g=>`<option value="${esc(g)}">${esc(g)}${n.has(g)?` (${n.get(g).toLocaleString()})`:''}</option>`).join('');
+  $('guSel').value=list.includes(prev)?prev:'';
 }
 function buildTypes(){
   if(!allB().length){$('types').innerHTML='<span class="hint">배치 자료를 가져오면 점검구분 목록이 나타납니다.</span>';return}
@@ -396,7 +400,7 @@ function buildTypes(){
 function ready(){
   const ok=S.B.some(f=>f.rows&&f.rows.length)||!!S.K;
   $('run').disabled=!ok;
-  if(!ok){$('msg').className='msg';$('msg').textContent='1단계에서 배치 자료를 가져와 주세요. (점검인력배치신고완료 파일이 아직 없으면, 걸러낸 결과가 처음 점검인력배치신고완료 파일이 됩니다.)'}
+  if(!ok){$('msg').className='msg';$('msg').textContent='2단계에서 배치 자료를 가져와 주세요. (점검인력배치신고완료 파일이 아직 없으면, 걸러낸 결과가 처음 점검인력배치신고완료 파일이 됩니다.)'}
   else if(!$('msg').classList.contains('err'))$('msg').textContent='';
 }
 
@@ -672,6 +676,8 @@ $('dl').addEventListener('click',async e=>{
 });
 $('useF').addEventListener('change',()=>{$('fbox').hidden=!$('useF').checked});
 $('addrCol').addEventListener('change',buildGu);
+buildGu();
+$('guSel').addEventListener('change',()=>{try{localStorage.setItem(GU_KEY,$('guSel').value)}catch(e){}});
 $('typeCol').addEventListener('change',buildTypes);
 $('tAll').addEventListener('click',()=>$('types').querySelectorAll('input').forEach(c=>c.checked=true));
 $('tNone').addEventListener('click',()=>$('types').querySelectorAll('input').forEach(c=>c.checked=false));
@@ -680,8 +686,8 @@ setDrop($('dropB'),$('inB'),loadB);
 $('run').addEventListener('click',run);
 }
 
-// ---- 1단계 방법 ①: 협회에서 가져오기 (확장프로그램이 협회 화면을 읽기만 함, 결과는 이 브라우저에만 보관) ----
-// 가져온 대상물은 파일로 추가한 행과 똑같이 2단계 필터와 3단계 '새 행 찾기'에 쓰입니다.
+// ---- 2단계 방법 ①: 협회에서 가져오기 (확장프로그램이 협회 화면을 읽기만 함, 결과는 이 브라우저에만 보관) ----
+// 가져온 대상물은 파일로 추가한 행과 똑같이 1단계 필터와 3단계 '새 행 찾기'에 쓰입니다.
 (()=>{
   const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const EXT_URL="https://microsoftedge.microsoft.com/addons/detail/pnmjdkkfjdmnfkomdkjoikmfenignbpo", KEY="batch.kfma.v2", PENDING="batch.kfmaPending";
@@ -699,10 +705,15 @@ $('run').addEventListener('click',run);
     window.__batchK&&window.__batchK(data);
     if(!data){out.innerHTML='';return}
     const r=range(),stale=data.range&&(data.range.from!==r.from||data.range.to!==r.to);
-    const noRoad=data.records.filter(x=>!x.road).length;
+    const guOf2=s=>String(s??'').split(/\s+/).find(t=>/^[가-힣]+구$/.test(t))||'';
+    const inGu=x=>!data.gu||!guOf2(x.address)||guOf2(x.address)===data.gu;
+    const noRoad=data.records.filter(x=>!x.road&&inGu(x)).length,outGu=data.gu?data.records.filter(x=>!inGu(x)).length:0;
+    const guNow=$('guSel')?$('guSel').value:'';
     out.innerHTML=`<div class="gl"><b>가져옴: 대상물 ${data.records.length.toLocaleString()}곳</b> <span>(신청서 ${data.reports.toLocaleString()}건 · ${esc(data.period)} · ${esc(data.at)})</span></div><button type="button" class="mini" id="kfClear">지우기</button>
       ${stale?'<p class="msg err">기준 날짜가 바뀌었습니다. 가져온 자료는 예전 기간의 것이니 다시 가져오세요.</p>':''}
-      ${noRoad?`<p class="hint">${noRoad.toLocaleString()}곳은 도로명주소를 받지 못해 지번주소로 넣었습니다. 확장프로그램을 1.1.1 이상으로 업데이트하면 도로명주소까지 가져옵니다.</p>`:''}`;
+      ${data.gu?`<p class="hint">도로명주소는 <b>${esc(data.gu)}</b> 대상물만 확인했습니다. 다른 구 ${outGu.toLocaleString()}곳은 지번주소로 넣었습니다.</p>`:''}
+      ${data.gu&&guNow!==data.gu?'<p class="msg err">1단계 관할구가 가져올 때와 다릅니다. 다른 구까지 도로명주소로 보려면 다시 가져오세요.</p>':''}
+      ${noRoad?`<p class="hint">${noRoad.toLocaleString()}곳은 도로명주소를 받지 못해 지번주소로 넣었습니다.</p>`:''}`;
     $('kfClear').onclick=()=>{data=null;try{localStorage.removeItem(KEY)}catch(e){}render();say('가져온 자료를 지웠습니다.')};
   }
   function take(p){
@@ -714,7 +725,8 @@ $('run').addEventListener('click',run);
       if(!o.name||seen.has(k))continue;seen.add(k);records.push(o);
     }
     const now=new Date();
-    data={period:'신청일자 '+String(p.period||''),range:range(),reports:+p.reports||0,records,at:`${now.getMonth()+1}/${now.getDate()} ${p2(now.getHours())}:${p2(now.getMinutes())}`};
+    const gu=typeof p.gu==='string'?p.gu.slice(0,10):'';   // 확장프로그램이 실제로 관할구만 확인했으면 그 구 (예전 버전은 빈칸 = 전부 확인)
+    data={period:'신청일자 '+String(p.period||''),range:range(),reports:+p.reports||0,gu,records,at:`${now.getMonth()+1}/${now.getDate()} ${p2(now.getHours())}:${p2(now.getMinutes())}`};
     try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
     render();return records.length;
   }
@@ -728,7 +740,8 @@ $('run').addEventListener('click',run);
       return say("확장프로그램 설치 페이지를 새 탭으로 열었습니다. '가져오기'(또는 'Chrome에 추가')를 누른 뒤 이 탭으로 돌아오면 자동으로 이어서 가져옵니다.");
     }
     busy=true;$('kfGo').disabled=true;say('협회 시스템에 연결하는 중…');
-    window.postMessage({type:'kfma-request',from:r.from,to:r.to,every:true,roads:true},location.origin);
+    // 1단계에서 고른 관할구만 도로명주소까지 확인 (빈칸이면 전부)
+    window.postMessage({type:'kfma-request',from:r.from,to:r.to,every:true,roads:true,gu:$('guSel').value},location.origin);
   };
   window.addEventListener('message',e=>{
     if(e.source!==window||e.origin!==location.origin||!e.data||!busy)return;
@@ -743,13 +756,14 @@ $('run').addEventListener('click',run);
       }
       end();say('가져오지 못했습니다: '+String(d.message),true)}
     else if(d.type==='kfma-done'){end();
-      try{if(!d.payload||!d.payload.every)throw 0;const n=take(d.payload);say(`완료: 신청서 ${d.payload.reports}건에서 대상물 ${n}곳을 가져왔습니다. 2단계 필터를 확인하고 3단계 '새 행 찾기'를 누르세요.`)}
+      try{if(!d.payload||!d.payload.every)throw 0;const n=take(d.payload);say(`완료: 신청서 ${d.payload.reports}건에서 대상물 ${n}곳을 가져왔습니다. 1단계 점검구분을 확인하고 3단계 '새 행 찾기'를 누르세요.`)}
       catch(x){say('협회에서 받은 자료를 읽지 못했습니다. 다시 시도해 주세요.',true)}}
   });
   // 설치하러 갔다가 돌아오면 새로고침 → 이어서 가져오기
   document.addEventListener('visibilitychange',()=>{let p=null;try{p=sessionStorage.getItem(PENDING)}catch(e){}if(document.visibilityState==='visible'&&p&&!busy&&!document.documentElement.dataset.kfmaExt)location.reload()});
   try{data=JSON.parse(localStorage.getItem(KEY)||'null');if(data&&!Array.isArray(data.records))data=null}catch(e){}
   $('kfBase').addEventListener('change',()=>{if(!$('kfBase').value)$('kfBase').value=isoToday();showPer();render()});
+  $('guSel').addEventListener('change',()=>{if(data)render()});
   $('kfBase').addEventListener('click',()=>{try{$('kfBase').showPicker()}catch(e){}});
   showPer();render();
   let pend=null;try{pend=JSON.parse(sessionStorage.getItem(PENDING)||'null');sessionStorage.removeItem(PENDING)}catch(e){}

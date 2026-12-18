@@ -63,11 +63,12 @@
   }
 
   // 대상물마다 한 번씩 눌러 도로명주소를 읽습니다. 못 읽으면 빈칸으로 둡니다.
-  async function roadsFor(items) {
+  async function roadsFor(items, need) {
     const out = items.map(() => "");
     const vp = document.querySelector("#grid1 .slick-viewport");
     if (vp) await goto(vp, 0);
     for (let i = 0; i < items.length; i++) {
+      if (need && !need[i]) continue;                    // 고른 관할구가 아닌 대상물은 도로명주소 확인을 건너뜀
       let cell = nameCell(items[i][0]);
       if (!cell && vp) {                                 // 줄이 많으면 화면에 보이는 것만 그려지므로, 지금 자리부터 이어서 내려가며 찾음
         const row = await findRow(vp, r => { const c = r.querySelector(".slick-cell"); return c && c.innerText.trim() === items[i][0]; });
@@ -127,7 +128,9 @@
   }
 
   // every: 신청일자 기간의 보고서를 모두 가져옴(배치 페이지). 아니면 배치종료가 days 인 것만(자체점검 페이지)
-  async function scrape({ from, to, days, every, roads: wantRoads }) {
+  async function scrape({ from, to, days, every, roads: wantRoads, gu }) {
+    gu = typeof gu === "string" && /^[가-힣]{1,10}구$/.test(gu) ? gu : "";
+    const guOf = s => String(s || "").split(/\s+/).find(t => /^[가-힣]+구$/.test(t)) || "";
     days = Array.isArray(days) ? days : [];
     // 로그인 확인 (화면 위쪽에 "님이 로그인하셨습니다"가 보여야 함)
     let logged = false;
@@ -230,12 +233,13 @@
       prev = JSON.stringify(items);
       const want = (rep[4].match(/외\s*(\d+)\s*건/) || [])[1];
       if (want && items.length !== +want + 1) throw new Error(rep[0] + ": '" + rep[4] + "'인데 대상물 " + items.length + "개만 읽혔습니다.");
-      const roads = every && !wantRoads ? [] : await roadsFor(items);   // 도로명주소가 필요 없을 때만 건너뛰어 빠르게
+      const need = every && gu ? items.map(x => { const g = guOf(x[1]); return !g || g === gu; }) : null;   // 구를 알 수 없으면 확인함
+      const roads = every && !wantRoads ? [] : need && !need.some(Boolean) ? [] : await roadsFor(items, need);   // 도로명주소가 필요 없을 때만 건너뛰어 빠르게
       items.forEach((x, i) => records.push({ end: rep[2].replace(/\./g, "-"), serial: rep[0], company: rep[6], name: x[0], address: x[1], road: roads[i] || "", use: x[2], kind: x[9] }));
     }
     progress("업체 연락처 확인 중…");
     const phones = await phoneBook();
-    return { status: "ok", payload: { v: 1, ver: chrome.runtime.getManifest().version, period: from + " ~ " + to, days, every: !!every, roads: !every || !!wantRoads, total, reports: reports.length, records, phones } };
+    return { status: "ok", payload: { v: 1, ver: chrome.runtime.getManifest().version, period: from + " ~ " + to, days, every: !!every, roads: !every || !!wantRoads, gu: every ? gu : "", total, reports: reports.length, records, phones } };
   }
 
   // 로그인한 채로 협회 화면이 열리면 알려 줍니다 (로그인 기다리는 중에 씀)

@@ -106,7 +106,7 @@ async function run(tabId, msg, port) {
   }
   if (!ready) throw new Error("협회 화면을 읽지 못했습니다. 협회 탭에 알림창(팝업)이 떠 있으면 닫고 다시 눌러 주세요.");
   lastBeat = Date.now();
-  const res = await chrome.tabs.sendMessage(tabId, { cmd: "scrape", from: msg.from, to: msg.to, days: msg.days, every: !!msg.every, roads: msg.roads === true });
+  const res = await chrome.tabs.sendMessage(tabId, { cmd: "scrape", from: msg.from, to: msg.to, days: msg.days, every: !!msg.every, roads: msg.roads === true, gu: typeof msg.gu === "string" ? msg.gu.slice(0, 10) : "" });
   if (!res) throw new Error("협회 화면에서 응답이 없습니다.");
   return res;
 }

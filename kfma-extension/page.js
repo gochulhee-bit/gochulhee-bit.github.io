@@ -19,5 +19,6 @@ window.addEventListener("message", e => {
     send({ ...m, type: "kfma-" + m.type });
   });
   port.onDisconnect.addListener(() => { if (!finished) send({ type: "kfma-error", message: "확장프로그램 연결이 끊겼습니다. 다시 눌러 주세요." }); });
-  port.postMessage({ cmd: "fetch", from: d.from, to: d.to, days: every ? [] : d.days, every, roads: d.roads === true });   // roads: 배치 페이지도 도로명주소까지
+  const gu = typeof d.gu === "string" && /^[가-힣]{1,10}구$/.test(d.gu) ? d.gu : "";   // 배치 페이지: 이 관할구만 도로명주소 확인
+  port.postMessage({ cmd: "fetch", from: d.from, to: d.to, days: every ? [] : d.days, every, roads: d.roads === true, gu });   // roads: 배치 페이지도 도로명주소까지
 });
