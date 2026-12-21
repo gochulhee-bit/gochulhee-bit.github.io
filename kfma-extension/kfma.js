@@ -127,6 +127,43 @@
     } catch (e) { return []; }
   }
 
+  // 빠른 방법: 협회 화면이 쓰는 조회용 자료(page.json, pstngreqbuldList.json)를 직접 받아 옴. 클릭이 필요 없어 몇 초면 끝남.
+  // 조회 범위(우리 소방서 등)는 방금 '검색'을 눌렀을 때 화면이 보낸 요청을 그대로 따라 씀. 무엇이든 이상하면 null → 기존 클릭 방식으로 넘어감
+  async function viaApi({ from, to, days, every, since }) {
+    try {
+      const ent = performance.getEntriesByType("resource").filter(e => e.startTime >= since && e.name.includes("/fire/batch/page.json"));
+      if (!ent.length) return null;
+      const u = new URL(ent[ent.length - 1].name, location.href);
+      if (u.origin !== location.origin || !u.searchParams.get("wardId")) return null;      // 조회 범위가 없으면 쓰지 않음 (전국 자료가 나옴)
+      const q = new URLSearchParams(u.search);
+      q.set("sDate", from.replace(/\./g, "")); q.set("eDate", to.replace(/\./g, "")); q.set("size", "2000"); q.set("pageNumber", "1"); q.delete("v");
+      const get = async url => { const r = await fetch(url, { credentials: "same-origin", cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
+      progress("조회 중… (신청일자 " + from + " ~ " + to + ")");
+      const j = await get("/fire/batch/page.json?" + q);
+      const L = j && j.data && Array.isArray(j.data.list) ? j.data.list : null, total = j && j.data ? +j.data.totalElements : -1;
+      if (!L || total !== L.length) return null;
+      const d8 = v => { const t = String(v || ""); return /^\d{8}$/.test(t) ? t.slice(0, 4) + "." + t.slice(4, 6) + "." + t.slice(6) : ""; };
+      const all = L.filter(x => x && x.reqId && x.entrpsSn && /^\d{8}$/.test(String(x.postngEndDe8 || "")));
+      if (all.length !== L.length) return null;
+      const reports = every ? all : all.filter(x => days.includes(d8(x.postngEndDe8)));
+      const records = [];
+      for (let n = 0; n < reports.length; n++) {
+        const x = reports[n];
+        if (n % 5 === 0) progress("대상물 확인 중… " + (n + 1) + " / " + reports.length);
+        const b = await get("/fire/batch/pstngreqbuldList.json?" + new URLSearchParams({ entrpsSn: x.entrpsSn, reqId: x.reqId }));
+        const items = b && Array.isArray(b.data) ? b.data : null;
+        if (!items || !items.length) return null;
+        const want = (String(x.objNm || "").match(/외\s*(\d+)\s*건/) || [])[1];
+        if (want && items.length !== +want + 1) return null;               // 신청서에 적힌 대상물 수와 다르면 믿지 않음
+        const serial = String(x.reqId).slice(0, 8) + "-" + String(x.reqId).slice(8);
+        for (const it of items) records.push({ end: d8(x.postngEndDe8).replace(/\./g, "-"), serial, company: String(x.entrpsNm || "").trim(),
+          name: String(it.objNm || "").trim(), address: String(it.addresFull || "").trim(), road: String(it.roadAdres || "").trim(),
+          use: String(it.mainPrposNm || "").trim(), kind: String(it.chckTypeNm || "").trim() });
+      }
+      return { total, reports: reports.length, records };
+    } catch (e) { return null; }
+  }
+
   // every: 신청일자 기간의 보고서를 모두 가져옴(배치 페이지). 아니면 배치종료가 days 인 것만(자체점검 페이지)
   async function scrape({ from, to, days, every, roads: wantRoads, gu }) {
     gu = typeof gu === "string" && /^[가-힣]{1,10}구$/.test(gu) ? gu : "";
@@ -157,6 +194,22 @@
     // 조회건수 + 목록 첫 줄로 '지금 화면에 보이는 결과'를 나타냄. 검색 전후가 같은지 비교하는 데 씀
     const stamp = () => { const r = vp.querySelector(".slick-row"); return countNow() + "/" + vp.querySelectorAll(".slick-row").length + "/" + (r ? cellsOf(r).join("|") : ""); };
     const datesOk = () => ins[0].isConnected && ins[1].isConnected && ins[0].value === from && ins[1].value === to;
+
+    // 먼저 빠른 방법: 날짜를 넣고 '검색'을 한 번 눌러 화면의 조회 요청을 확인한 뒤, 자료를 직접 받음
+    {
+      set(ins[0], from); set(ins[1], to); await sleep(300);
+      const since = performance.now();
+      btn.click();
+      for (let k = 0; k < 40 && !performance.getEntriesByType("resource").some(e => e.startTime >= since && e.name.includes("/fire/batch/page.json")); k++) await sleep(250);
+      const fast = await viaApi({ from, to, days, every, since });
+      if (fast) {
+        progress("업체 연락처 확인 중…");
+        const phones = await phoneBook();
+        return { status: "ok", payload: { v: 1, ver: chrome.runtime.getManifest().version, via: "api", period: from + " ~ " + to, days, every: !!every, roads: true, gu: "", total: fast.total, reports: fast.reports, records: fast.records, phones } };
+      }
+      progress("빠른 방법이 안 되어 화면을 하나씩 읽는 방법으로 가져옵니다…");
+      await sleep(2500);                      // 방금 누른 검색이 끝날 때까지 기다림
+    }
 
     // 검색을 눌러도 협회 서버 응답이 늦으면, 검색 전 화면(조회건수 0건)을 결과로 잘못 읽는 일이 있었음.
     // 그래서 ① 화면이 바뀌는 것을 보거나 ② 충분히(8초) 기다린 뒤에야 결과로 인정하고,
