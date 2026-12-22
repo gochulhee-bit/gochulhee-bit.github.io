@@ -83,7 +83,7 @@
     ask = document.createElement("dialog");
     ask.setAttribute("aria-labelledby", "appAskT");
     ask.style.cssText = "border:0;border-radius:14px;padding:22px 22px 18px;max-width:min(360px,calc(100% - 32px));box-shadow:0 10px 40px rgba(0,0,0,.3);font:15px/1.5 system-ui,sans-serif;color:#1f2024;background:#fff";
-    ask.innerHTML = '<div style="display:flex;gap:12px;align-items:center"><img src="app/icon-192.png" alt="" width="48" height="48" style="border-radius:10px"><b id="appAskT" style="font-size:17px">앱으로 설치하겠습니까?</b></div>'
+    ask.innerHTML = '<div style="display:flex;gap:12px;align-items:center"><img src="app/icon-192.png" alt="" width="48" height="48" style="border-radius:10px"><b id="appAskT" style="font-size:17px">' + (/(^|\.)jachae\.pages\.dev$/.test(location.hostname) ? "'자체점검 업무' 앱으로 설치하겠습니까?" : "앱으로 설치하겠습니까?") + '</b></div>'
       + '<p style="margin:12px 0 16px;color:#55575f">설치하면 인터넷 창이 아닌 별도 프로그램 창으로 열리고, 작업표시줄 아이콘으로 바로 열 수 있습니다.</p>'
       + '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-a="later" style="font:inherit;padding:8px 14px;border-radius:9px;border:1px solid #c9cad1;background:#fff;color:#1f2024;cursor:pointer">나중에</button>'
       + '<button type="button" data-a="go" style="font:inherit;font-weight:700;padding:8px 16px;border-radius:9px;border:0;background:#e8343e;color:#fff;cursor:pointer">설치</button></div>';
