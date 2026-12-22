@@ -82,6 +82,11 @@ body nav:has(>a[href$="batch.html"])>a[aria-current]{color:#e8343e!important;bor
 
 // jachae.pages.dev(두 번째 홈페이지)에서는 '자체점검'과 '배치'만 보이도록, 나머지 메뉴 버튼을 숨깁니다.
 if (/(^|\.)jachae\.pages\.dev$/.test(location.hostname)) {
+  // 화면이 그려지기 전에 먼저 숨겨, 잠깐 나타났다 사라지는 일이 없게 함 (아래 a.remove()는 그다음에 실제로 지움)
+  const st = document.createElement("style");
+  st.textContent = ["calendar", "form", "postpone", "memo", "viewer"].map(p =>
+    `html body nav:has(>a[href$="batch.html"])>a[href][href$="${p}.html"],html body nav>a[href][href$="${p}"]`).join(",") + "{display:none!important}";
+  (document.head || document.documentElement).appendChild(st);
   const hide = () => document.querySelectorAll("nav a").forEach(a => {
     if (/\/(calendar|form|postpone|memo|viewer)(\.html)?$/.test(new URL(a.href, location.href).pathname)) a.remove();
   });
