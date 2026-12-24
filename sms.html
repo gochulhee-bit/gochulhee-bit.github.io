@@ -56,6 +56,7 @@ button.plain{background:var(--field);color:var(--ink)}
 .tpl .txt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:pre-line;overflow-wrap:anywhere}.tpl .pick small{display:block;color:var(--mute);font-weight:600}
 .tpl .del{flex:0 0 auto;min-width:44px;padding:4px 12px;background:none;color:var(--mute);font-size:14px}.tpl .del.sure{background:var(--redbg);color:var(--red)}
 .empty{margin:0;padding:12px;font-size:14px;color:var(--mute)}
+#login input:read-only{background:var(--row);color:var(--mute);border:1px dashed var(--zline);cursor:not-allowed}
 .sum{margin:0 0 16px;display:grid;gap:0}
 .sum div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid var(--zline)}
 .sum dt{color:var(--mute);font-size:14px}.sum dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
@@ -91,7 +92,7 @@ nav{display:flex}
         <label class="f" for="lgCode">인증번호</label>
         <input type="text" id="lgCode" maxlength="100" autocomplete="off" spellcheck="false" placeholder="메일로 받은 인증번호">
         <p class="hint" id="lgMsg" role="status"></p>
-        <div class="row"><button type="button" id="lgRetry" hidden>이 정보로 다시 시도</button><button type="button" class="plain" id="lgClear" hidden>로그인 정보 지우기</button></div>
+        <div class="row"><button type="button" id="lgRetry" hidden>이 정보로 다시 시도</button><button type="button" class="plain" id="lgLock" aria-pressed="false">잠금</button></div>
       </div>
     </section>
     <section class="card">
@@ -294,7 +295,7 @@ async function loadTpl() {                                 // 이메일주소가
 }
 async function change(path, body, done) {
   if (busy) return;
-  if (!owner) { $("lgMail").focus(); return note("로그인 칸에 이메일주소를 먼저 적어 주세요."); }
+  if (!owner) { lock(false); $("lgMail").focus(); return note("로그인 칸에 이메일주소를 먼저 적어 주세요."); }
   busy = true; $("tplSave").disabled = true;
   try { await phrases(path, body); showTpl(); note(done); }
   catch (e) { showTpl(); note(e instanceof TypeError ? "인터넷 연결을 확인해 주세요. 처리하지 못했습니다." : (e.message || "처리하지 못했습니다.")); }
@@ -357,7 +358,7 @@ const EMPTY = { id: "", email: "", code: "" };
 let seen = "";
 function login(act, more) {
   if (helper() >= 3) return window.postMessage({ type: helper() >= 4 ? "sms-login4" : "sms-login", act, ...more }, location.origin);
-  if (act === "save") setTemp(more); if (act === "clear") setTemp(null);
+  if (act === "save") setTemp(more.id || more.email || more.code ? more : null);
   showLogin({ ...EMPTY, ...temp() });
 }
 const LG = ["lgId", "lgMail", "lgCode"];
@@ -366,23 +367,29 @@ function showLogin(v) {
   if (document.activeElement !== $("lgId")) $("lgId").value = v.id;
   if (document.activeElement !== $("lgMail")) $("lgMail").value = v.email;
   if (document.activeElement !== $("lgCode")) $("lgCode").value = v.code;
+  if (locked === null) lock(!!(v.id || v.email || v.code));
   if (mail() !== seen) { seen = mail(); loadTpl(); }
   if (helper() < 3) {
-    $("lgClear").hidden = !(v.id || v.email || v.code);
     $("lgMsg").textContent = "확장프로그램을 설치하면 이 정보로 자동 로그인합니다. 그 전까지는 이 탭을 닫으면 지워집니다.";
     return;
   }
   const kept = temp();
   if (kept) { setTemp(null); if (!v.id && !v.email && !v.code) return login("save", { ...EMPTY, ...kept }); }
-  const full = v.id && v.email && v.code, any = v.id || v.email || v.code;
+  const full = v.id && v.email && v.code;
   $("lgMsg").textContent = v.stop && full ? "지난번 자동 로그인이 확인되지 않아 멈춰 두었습니다. 5번 연속 틀리면 계정이 정지되니 정보를 확인하세요."
     : full ? "저장했습니다. 로그인이 안 되어 있으면 자동으로 로그인합니다." : "세 칸을 모두 적으면 자동으로 로그인합니다. 이 PC에만 저장됩니다.";
-  $("lgRetry").hidden = !(v.stop && full); $("lgClear").hidden = !any;
+  $("lgRetry").hidden = !(v.stop && full);
 }
 const saveLogin = () => login("save", { id: $("lgId").value, email: $("lgMail").value, code: $("lgCode").value });
 for (const id of LG) { $(id).addEventListener("change", saveLogin); $(id).addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) $(id).blur(); }); }
 $("lgRetry").onclick = () => login("retry");
-$("lgClear").onclick = () => { if (confirm("저장한 로그인 정보를 지울까요?")) { for (const id of LG) $(id).value = ""; login("clear"); } };
+// 실수로 고치지 않게 잠가 둠(비밀번호 같은 보안 장치는 아님). 저장된 값이 있으면 잠긴 채로 열리고, 셋 다 비어 있으면 바로 적을 수 있음
+let locked = null;
+function lock(on) {
+  locked = on; for (const id of LG) $(id).readOnly = on;
+  $("lgLock").textContent = on ? "잠금 해제" : "잠금"; $("lgLock").setAttribute("aria-pressed", on);
+}
+$("lgLock").onclick = () => { const on = !locked; lock(on); if (on) saveLogin(); else $("lgId").focus(); };
 login("state");
 if (helper()) try {                                        // 설치하고 돌아왔으면 적던 받는 사람·내용을 한 번만 되살림
   const d = JSON.parse(sessionStorage.getItem(DRAFT) || "null"); sessionStorage.removeItem(DRAFT);
