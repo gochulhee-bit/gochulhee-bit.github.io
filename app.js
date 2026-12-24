@@ -23,7 +23,7 @@
 
   // ---- 앱이 설치돼 있으면 인터넷 창 대신 앱으로 열기 ----
   const PROTO = /(^|\.)jachae\.pages\.dev$/.test(location.hostname) ? "web+jachae" : "web+selfcheck";
-  const PAGES = ["", "index.html", "batch.html", "calendar.html", "form.html", "postpone.html", "memo.html"];
+  const PAGES = ["", "index.html", "batch.html", "calendar.html", "form.html", "postpone.html", "sms.html", "memo.html"];
   const inApp = () => matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: window-controls-overlay)").matches;
   // (앱 쪽) web+selfcheck:/batch.html 로 열리면 그 화면으로. 알려진 화면 이름만 받습니다.
   const opened = new URLSearchParams(location.search).get("open");

@@ -9,7 +9,7 @@ white-space:pre;font:700 20px/28px "Pretendard","Malgun Gothic","맑은 고딕",
 white-space:pre;font:700 20px/28px "Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:var(--fg,#31333f);pointer-events:none;
 padding:5px 14px;background:var(--bg,#fff);border:1px solid var(--line,#d6d6d9);border-radius:10px}
 @media (max-width:480px){#clock2{font-size:min(16px,3.8vw)}}
-@media screen and (max-width:1000px){#clock2{bottom:calc(72px + env(safe-area-inset-bottom,0px))}   /* 좁은 화면: 왼쪽 아래 페이지 버튼 위 */
+@media screen and (max-width:1200px){#clock2{bottom:calc(72px + env(safe-area-inset-bottom,0px))}   /* 좁은 화면: 왼쪽 아래 페이지 버튼 위 */
 body{padding-bottom:56px!important}}
 #weather{position:absolute;z-index:19;top:calc(3px + env(safe-area-inset-top,0px));left:calc(50% + 190px);box-sizing:border-box;
 white-space:nowrap;font:700 18px/28px "Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:var(--fg,#31333f);text-decoration:none;cursor:default;user-select:none;
@@ -18,7 +18,7 @@ padding:0 12px;background:var(--bg,#fff);border:1px solid var(--line,#d6d6d9);bo
 #weather2{position:fixed;z-index:19;bottom:calc(21px + env(safe-area-inset-bottom,0px));left:calc(50% + 190px);box-sizing:border-box;
 white-space:nowrap;font:700 18px/28px "Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:var(--fg,#31333f);cursor:default;-webkit-tap-highlight-color:transparent;user-select:none;
 padding:0 12px;background:var(--bg,#fff);border:1px solid var(--line,#d6d6d9);border-radius:10px}   /* 위쪽 날씨와 같은 모양·같은 자리(시계 오른쪽) */
-@media screen and (max-width:1000px){#weather2{bottom:calc(77px + env(safe-area-inset-bottom,0px))}}
+@media screen and (max-width:1200px){#weather2{bottom:calc(77px + env(safe-area-inset-bottom,0px))}}
 @media screen and (max-width:800px){#weather2{bottom:calc(122px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:16px;line-height:22px}}   /* 좁은 화면: 시계 위 */
 @media screen and (max-width:1100px){body:has(#weather:not([hidden])) h1:first-of-type{margin-top:36px!important}}
 @media screen and (max-width:800px){#weather{top:calc(34px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:16px;line-height:22px}   /* 좁은 화면: 시계 아래 */
@@ -39,6 +39,8 @@ border:1px solid var(--line,#d6d6d9)!important;border-radius:8px!important}
 body nav:has(>a[href$="batch.html"])>a[href]:hover{border-color:#ff4b4b!important}
 body nav:has(>a[href$="batch.html"])>a[aria-current]{color:#e8343e!important;border-color:#ff4b4b!important;background:#fff0f0!important}
 :root[data-theme="dark"] body nav:has(>a[href$="batch.html"])>a[aria-current]{color:#ff8a8f!important;border-color:#ff6b6b!important;background:#3d2224!important}}
+@media screen and (max-width:480px){body nav:has(>a[href$="batch.html"]){gap:4px!important;padding:5px!important}
+body nav:has(>a[href$="batch.html"])>a[href]{padding:0 8px!important;font-size:13px!important}}   /* 휴대폰: 버튼 6개가 한 줄에 들어가게 */
 @media print{#clock,#clock2,#weather,#weather2{display:none}}`;
   document.head.append(style);
   const clock = document.createElement("div");
@@ -84,11 +86,11 @@ body nav:has(>a[href$="batch.html"])>a[aria-current]{color:#e8343e!important;bor
 if (/(^|\.)jachae\.pages\.dev$/.test(location.hostname)) {
   // 화면이 그려지기 전에 먼저 숨겨, 잠깐 나타났다 사라지는 일이 없게 함 (아래 a.remove()는 그다음에 실제로 지움)
   const st = document.createElement("style");
-  st.textContent = ["calendar", "form", "postpone", "memo", "viewer"].map(p =>
+  st.textContent = ["calendar", "form", "postpone", "sms", "memo", "viewer"].map(p =>
     `html body nav:has(>a[href$="batch.html"])>a[href][href$="${p}.html"],html body nav>a[href][href$="${p}"]`).join(",") + "{display:none!important}";
   (document.head || document.documentElement).appendChild(st);
   const hide = () => document.querySelectorAll("nav a").forEach(a => {
-    if (/\/(calendar|form|postpone|memo|viewer)(\.html)?$/.test(new URL(a.href, location.href).pathname)) a.remove();
+    if (/\/(calendar|form|postpone|sms|memo|viewer)(\.html)?$/.test(new URL(a.href, location.href).pathname)) a.remove();
   });
   document.readyState === "loading" ? addEventListener("DOMContentLoaded", hide) : hide();
 }

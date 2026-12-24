@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>★★★★★</title>
+<script src="theme.js?v=4"></script><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8343e"><link rel="apple-touch-icon" href="app/apple-touch-icon.png"><link rel="icon" href="app/icon-192.png"><script src="app.js?v=11" defer></script><script src="clock.js?v=19"></script><script src="keys.js?v=3"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* 배치 페이지와 같은 모양: 연회색 바탕 + 흰 카드 + 파랑 */
+:root{color-scheme:light dark;--zbg:light-dark(#f2f4f6,#17171c);--card:light-dark(#ffffff,#202027);--ink:light-dark(#191f28,#f2f4f6);--mute:light-dark(#5f6b7a,#a6a6ad);--zline:light-dark(#e5e8eb,#2c2c35);
+  --acc:#3182f6;--acc-d:#1b64da;--field:light-dark(#f2f4f6,#2c2c35);--soft:light-dark(#e8f3ff,#1c2a3f);--soft-ink:light-dark(#1b64da,#6ea8ff);--red:light-dark(#d92d3c,#ff8088);--redbg:light-dark(#fff0f1,#3d2224);--row:light-dark(#f9fafb,#26262d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--zbg);color:var(--ink);font:16px/1.55 "Pretendard Variable",Pretendard,"Malgun Gothic","Noto Sans KR",system-ui,sans-serif;letter-spacing:-.01em;overflow-x:clip}
+main{max-width:1400px;margin:0 auto;padding:52px max(5vw,16px) 110px}
+h1{font-size:clamp(26px,3.2vw,34px);line-height:1.15;margin:0 0 10px;letter-spacing:-.03em}
+.lead{margin:0;color:var(--mute);font-size:15px}.lead b{color:var(--ink)}
+.steps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,.8fr);gap:16px;margin-top:18px;align-items:start}
+@media(max-width:1100px){.steps{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:20px;padding:24px}
+@media(max-width:600px){.card{padding:18px;border-radius:16px}}
+h2{font-size:20px;margin:0 0 14px;letter-spacing:-.02em}
+.n{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:8px;border-radius:50%;background:var(--soft);color:var(--soft-ink);font-size:13px;font-weight:700;vertical-align:2px}
+label.f{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:0 0 6px}
+textarea,select,input[type=text]{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid transparent;border-radius:12px;padding:12px 14px}
+textarea{display:block;resize:vertical;line-height:1.6}
+#to{height:230px;font-variant-numeric:tabular-nums}
+#body{height:230px}
+select,input[type=text]{min-height:46px}
+textarea:focus,select:focus,input:focus{outline:0;border-color:var(--acc);background:var(--card)}
+textarea::placeholder{color:var(--mute);opacity:.85}
+button,a.btn{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;border:0;border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--soft);color:var(--soft-ink);text-decoration:none}
+button:hover:not(:disabled),a.btn:hover{filter:brightness(.96)}
+button:focus-visible,a.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.main{width:100%;min-height:56px;border-radius:16px;font-size:17px;background:var(--acc);color:#fff}
+button.main:hover:not(:disabled){background:var(--acc-d);filter:none}
+button.plain{background:var(--field);color:var(--ink)}
+.count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:8px 0 0;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.count b{color:var(--ink)}
+.bad{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--redbg);color:var(--red);font-size:14px;overflow-wrap:anywhere}
+.save{margin-top:18px;padding-top:16px;border-top:1px solid var(--zline)}
+.row{display:flex;gap:8px;margin-top:8px}.row>*{flex:0 0 auto}.row>select,.row>input{flex:1 1 0}
+.sum{margin:0 0 16px;display:grid;gap:0}
+.sum div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid var(--zline)}
+.sum dt{color:var(--mute);font-size:14px}.sum dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.sum .big dd{font-size:22px}
+.hint{font-size:13px;color:var(--mute);margin:10px 0 0}
+#msg{margin:10px 0 0;font-size:14px;min-height:1.5em;color:var(--soft-ink);font-weight:600}
+dialog{width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:20px;padding:24px;background:var(--card);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.pv{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--row);border-radius:14px;padding:14px 16px;margin:0 0 14px;max-height:220px;overflow:auto}
+.names{font-size:14px;color:var(--mute);margin:0 0 14px;max-height:84px;overflow:auto;overflow-wrap:anywhere}
+.do{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.do li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--row);border-radius:14px;padding:10px 12px}
+.do .t{flex:1 1 200px;font-weight:600}
+.do button,.do a{flex:0 0 auto}
+.do .ok{background:light-dark(#e3f8ef,#173a2c);color:light-dark(#087a53,#6fdcb0)}
+.end{display:flex;justify-content:flex-end;gap:8px}
+nav{display:flex}
+</style>
+</head>
+<body>
+<nav class="pages"><a href="./">자체점검</a><a href="batch.html">배치</a><a href="calendar.html">달력</a><a href="form.html">양식</a><a href="postpone.html">연기</a><a href="sms.html" aria-current="page">문자</a></nav>
+<main>
+  <h1>문자</h1>
+  <p class="lead"><b>① 받는 사람 → ② 문자 내용 → ③ 확인</b> 순서로 준비합니다. 실제 전송은 아직 <b>서울시 문자전송시스템</b>에서 합니다.</p>
+  <div class="steps">
+    <section class="card">
+      <h2><span class="n">1</span>받는 사람</h2>
+      <label class="f" for="to">한 줄에 한 명 (이름은 없어도 됩니다)</label>
+      <textarea id="to" spellcheck="false" autocomplete="off" placeholder="홍길동 010-1234-5678&#10;01098765432&#10;엑셀에서 이름·번호 칸을 복사해 붙여 넣어도 됩니다"></textarea>
+      <p class="count"><span id="toCount" role="status"></span></p>
+      <p class="bad" id="toBad" hidden></p>
+      <div class="save">
+        <label class="f" for="grp">자주 쓰는 받는 사람</label>
+        <div class="row"><select id="grp"></select><button type="button" id="grpAdd">넣기</button><button type="button" class="plain" id="grpDel">삭제</button></div>
+        <div class="row"><input type="text" id="grpName" maxlength="30" placeholder="묶음 이름 (예: 우리 팀)" aria-label="저장할 묶음 이름"><button type="button" class="plain" id="grpSave">지금 목록 저장</button></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2><span class="n">2</span>문자 내용</h2>
+      <label class="f" for="body">내용</label>
+      <textarea id="body" placeholder="보낼 내용을 입력하세요"></textarea>
+      <p class="count"><span><b id="bytes">0</b> / <span id="limit">90</span>바이트 · <b id="kind">단문</b></span><span id="toLong"></span></p>
+      <p class="bad" id="bodyBad" hidden></p>
+      <div class="save">
+        <label class="f" for="tpl">자주 쓰는 문구</label>
+        <div class="row"><select id="tpl"></select><button type="button" id="tplAdd">넣기</button><button type="button" class="plain" id="tplDel">삭제</button></div>
+        <div class="row"><input type="text" id="tplName" maxlength="30" placeholder="문구 이름 (예: 회의 안내)" aria-label="저장할 문구 이름"><button type="button" class="plain" id="tplSave">지금 내용 저장</button></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2><span class="n">3</span>확인</h2>
+      <dl class="sum">
+        <div class="big"><dt>받는 사람</dt><dd id="sN">0명</dd></div>
+        <div><dt>문자 종류</dt><dd id="sK">-</dd></div>
+        <div><dt>예상 요금</dt><dd id="sW">-</dd></div>
+      </dl>
+      <button type="button" class="main" id="go" disabled>보낼 준비하기</button>
+      <p id="msg" role="status"></p>
+      <p class="hint">예상 요금은 문자전송시스템에 공지된 건당 단가(2025.05.09 기준 단문 7.92원, 장문 26.004원)로 계산했습니다.</p>
+      <p class="hint">전화번호와 내용은 서버로 보내지 않습니다. 저장한 받는 사람과 문구는 이 브라우저에만 남으니, 공용 PC에서는 저장하지 마세요.</p>
+      <button type="button" class="plain" id="clear" style="margin-top:12px">모두 비우기</button>
+    </section>
+  </div>
+</main>
+<dialog id="dlg" aria-labelledby="dlgT">
+  <h2 id="dlgT"></h2>
+  <p class="names" id="dNames"></p>
+  <div class="pv" id="dBody"></div>
+  <ol class="do">
+    <li><span class="t">1. 받는 번호</span><button type="button" id="cpTo">번호 복사</button><button type="button" class="plain" id="xls">엑셀 받기</button></li>
+    <li><span class="t">2. 문자 내용</span><button type="button" id="cpBody">내용 복사</button></li>
+    <li><span class="t">3. 붙여 넣고 전송</span><a class="btn" href="https://sms.eseoul.go.kr/sms/main/main.do" target="_blank" rel="noopener noreferrer">문자전송시스템 열기</a></li>
+  </ol>
+  <p class="hint" style="margin:0 0 14px">이 화면에서는 문자가 전송되지 않습니다. 문자전송시스템에 로그인해 붙여 넣은 뒤 전송하세요.</p>
+  <div class="end"><button type="button" class="plain" id="dClose">닫기</button></div>
+</dialog>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const PRICE = { "단문": 7.92, "장문": 26.004 };          // 문자전송시스템 첫 화면 공지 단가 (2025.05.09)
+const SHORT = 90, LONG = 2000;                            // 바이트: 한글 2, 영문·숫자·줄바꿈 1
+
+// ---- 받는 사람 ----
+const MOBILE = /^01(?:0\d{8}|[16789]\d{7,8})$/;
+const dash = n => n.replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3");
+function people(text) {
+  const list = [], bad = [], seen = new Set(); let dup = 0;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim(); if (!line) continue;
+    // 번호 모양(숫자와 - . 공백, +82)을 모두 찾음. 한 줄에 쉼표로 여러 번호가 있어도 됨
+    const found = [...line.matchAll(/(?:\+?82[\s.-]?\(?0?\)?|0)?1[016789][\s.-]?\d{3,4}[\s.-]?\d{4}(?!\d)/g)].filter(m => !/\d/.test(line[m.index - 1] || ""));
+    const nums = found.map(m => { let d = m[0].replace(/\D/g, "").replace(/^82/, ""); return d[0] === "0" ? d : "0" + d; }).filter(d => MOBILE.test(d));   // 엑셀에서 맨 앞 0이 빠진 번호도 되살림
+    if (!nums.length) { bad.push(line); continue; }
+    let name = line; for (const m of found) name = name.replace(m[0], " ");
+    const left = name.replace(/\D/g, "");
+    name = name.replace(/[\t,;|/:()<>"]+/g, " ").replace(/\s+/g, " ").trim();
+    if (left.length >= 7) { bad.push(line); continue; }   // 알아보지 못한 번호가 남아 있으면 빠뜨리지 않고 알려 줌
+    for (const d of nums) { if (seen.has(d)) { dup++; continue; } seen.add(d); list.push({ name: nums.length === 1 ? name : "", tel: d }); }
+  }
+  return { list, bad, dup };
+}
+
+// ---- 바이트 수: 휴대폰 문자(EUC-KR 계열) 기준. 이 글자표에 없는 이모지 등은 깨질 수 있어 알려 줌 ----
+let table = null;
+function euckr() {
+  if (table) return table;
+  table = new Set(); const dec = new TextDecoder("euc-kr"), b = new Uint8Array(2);
+  for (let i = 0x81; i <= 0xfe; i++) for (let j = 0x41; j <= 0xfe; j++) { b[0] = i; b[1] = j; const s = dec.decode(b); if (s.length === 1 && s !== "\ufffd") table.add(s); }
+  return table;
+}
+function measure(text) {
+  let n = 0; const odd = new Set();
+  for (const ch of text.replace(/\r\n?/g, "\n")) {
+    if (ch.codePointAt(0) < 0x80) { n++; continue; }
+    n += 2; if (!euckr().has(ch)) odd.add(ch);
+  }
+  return { n, odd: [...odd].filter(c => !/[\ufe0f\u200d]/.test(c)) };
+}
+
+// ---- 화면 갱신 ----
+let now = { list: [], text: "", kind: "단문" };
+const won = v => v < 100 ? v.toFixed(1) + "원" : Math.round(v).toLocaleString() + "원";
+function draw() {
+  const { list, bad, dup } = people($("to").value), text = $("body").value, { n, odd } = measure(text);
+  const kind = n > SHORT ? "장문" : "단문", over = n > LONG;
+  now = { list, text, kind };
+  $("toCount").innerHTML = ""; $("toCount").append(`받는 사람 ${list.length.toLocaleString()}명` + (dup ? ` · 같은 번호 ${dup}개는 한 번만` : ""));
+  $("toBad").hidden = !bad.length;
+  $("toBad").textContent = bad.length ? `휴대폰 번호로 볼 수 없어 뺀 줄 ${bad.length}개: ${bad.slice(0, 5).join(" / ")}${bad.length > 5 ? " …" : ""}` : "";
+  $("bytes").textContent = n.toLocaleString(); $("limit").textContent = (kind === "장문" ? LONG : SHORT).toLocaleString(); $("kind").textContent = kind;
+  $("toLong").textContent = kind === "단문" ? `장문까지 ${SHORT - n}바이트 남음` : "";
+  const w = []; if (over) w.push(`${(n - LONG).toLocaleString()}바이트를 줄여 주세요. 장문은 ${LONG.toLocaleString()}바이트까지입니다.`);
+  if (odd.length) w.push(`휴대폰에 따라 깨질 수 있는 글자: ${odd.slice(0, 10).join(" ")}`);
+  $("bodyBad").hidden = !w.length; $("bodyBad").textContent = w.join(" ");
+  $("sN").textContent = list.length.toLocaleString() + "명";
+  $("sK").textContent = text.trim() ? kind : "-";
+  $("sW").textContent = text.trim() && list.length ? "약 " + won(PRICE[kind] * list.length) : "-";
+  $("go").disabled = !list.length || !text.trim() || over;
+}
+let mt; const say = t => { $("msg").textContent = t; clearTimeout(mt); mt = setTimeout(() => $("msg").textContent = "", 5000); };
+
+// ---- 작성 중인 내용은 이 탭을 닫을 때까지만 기억 ----
+const DRAFT = "sms.draft";
+function keep() { try { sessionStorage.setItem(DRAFT, JSON.stringify({ to: $("to").value, body: $("body").value })); } catch {} }
+try { const d = JSON.parse(sessionStorage.getItem(DRAFT) || "null"); if (d) { $("to").value = String(d.to || ""); $("body").value = String(d.body || ""); } } catch {}
+for (const id of ["to", "body"]) $(id).addEventListener("input", () => { draw(); keep(); });
+$("clear").onclick = () => { if (!$("to").value && !$("body").value) return; if (!confirm("받는 사람과 문자 내용을 모두 비울까요? (저장해 둔 것은 남습니다)")) return; $("to").value = $("body").value = ""; draw(); keep(); };
+
+// ---- 자주 쓰는 받는 사람 / 문구 (이 브라우저에만 저장) ----
+function store(key, sel, name, field, words, join) {
+  let items = [];
+  const read = () => { try { const a = JSON.parse(localStorage.getItem(key) || "[]"); items = Array.isArray(a) ? a.filter(x => x && typeof x.name === "string" && typeof x.text === "string") : []; } catch { items = []; } };
+  const show = pick => { const s = $(sel); s.replaceChildren(...(items.length ? items.map(x => new Option(x.name, x.name)) : [new Option("저장한 것이 없습니다", "")])); if (pick) s.value = pick; s.disabled = $(sel + "Add").disabled = $(sel + "Del").disabled = !items.length; };
+  const write = () => { try { localStorage.setItem(key, JSON.stringify(items)); return true; } catch { say("이 브라우저에 저장하지 못했습니다."); return false; } };
+  $(sel + "Save").onclick = () => {
+    const nm = $(name).value.trim(), text = $(field).value.trim();
+    if (!text) return say(`저장할 ${words}이(가) 없습니다.`);
+    if (!nm) { $(name).focus(); return say("이름을 적어 주세요."); }
+    read(); const old = items.find(x => x.name === nm);
+    if (old && !confirm(`'${nm}'이(가) 이미 있습니다. 지금 것으로 바꿀까요?`)) return;
+    old ? old.text = text : items.push({ name: nm, text });
+    items.sort((a, b) => a.name.localeCompare(b.name, "ko")); if (!write()) return; show(nm); $(name).value = ""; say(`'${nm}' 저장했습니다.`);
+  };
+  $(sel + "Add").onclick = () => {
+    const x = items.find(x => x.name === $(sel).value); if (!x) return; const f = $(field), cur = f.value.trim();
+    if (!join && cur && cur !== x.text && !confirm("지금 적은 내용을 지우고 저장한 문구로 바꿀까요?")) return;
+    f.value = join && cur ? cur + "\n" + x.text : x.text; draw(); keep(); f.focus();
+  };
+  $(sel + "Del").onclick = () => { const nm = $(sel).value; if (!nm || !confirm(`저장한 '${nm}'을(를) 삭제할까요?`)) return; read(); items = items.filter(x => x.name !== nm); if (write()) { show(); say(`'${nm}' 삭제했습니다.`); } };
+  read(); show();
+  addEventListener("storage", e => { if (e.key === key) { read(); show($(sel).value); } });
+}
+store("sms.groups", "grp", "grpName", "to", "받는 사람", true);
+store("sms.templates", "tpl", "tplName", "body", "내용", false);
+
+// ---- 보낼 준비 ----
+// 서울시에서 연계 승인을 받으면, 이 창의 1~3 대신 [전송] 단추를 넣고 now.list / now.text 를 넘기면 됩니다.
+$("go").onclick = () => {
+  draw(); if ($("go").disabled) return;
+  $("dlgT").textContent = `${now.list.length.toLocaleString()}명에게 ${now.kind} · 약 ${won(PRICE[now.kind] * now.list.length)}`;
+  $("dNames").textContent = now.list.map(p => (p.name ? p.name + " " : "") + dash(p.tel)).join(", ");
+  $("dBody").textContent = now.text;
+  for (const [id, t] of [["cpTo", "번호 복사"], ["cpBody", "내용 복사"]]) { $(id).textContent = t; $(id).classList.remove("ok"); }
+  $("dlg").showModal();
+};
+$("dClose").onclick = () => $("dlg").close();
+async function copy(btn, text) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch {
+    const t = document.createElement("textarea"); t.value = text; $("dlg").append(t); t.select(); try { ok = document.execCommand("copy"); } catch {} t.remove();
+  }
+  btn.textContent = ok ? "✓ 복사됨" : "복사하지 못했습니다"; btn.classList.toggle("ok", ok);
+}
+$("cpTo").onclick = e => copy(e.currentTarget, now.list.map(p => p.tel).join("\n"));
+$("cpBody").onclick = e => copy(e.currentTarget, now.text);
+let lib; const xlsx = () => lib ||= new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = ok; s.onerror = () => { lib = null; s.remove(); no(); }; document.head.append(s); });
+$("xls").onclick = async e => {
+  const b = e.currentTarget; b.disabled = true;
+  try {
+    await xlsx();
+    const ws = XLSX.utils.aoa_to_sheet([["이름", "휴대폰번호"], ...now.list.map(p => [p.name, p.tel])]);   // 글자로 넣어 맨 앞 0이 빠지지 않음
+    ws["!cols"] = [{ wch: 16 }, { wch: 16 }];
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "받는 사람"); XLSX.writeFile(wb, "문자 받는 사람.xlsx");
+  } catch { b.textContent = "받지 못했습니다"; setTimeout(() => b.textContent = "엑셀 받기", 3000); }
+  b.disabled = false;
+};
+draw();
+</script>
+</body>
+</html>
