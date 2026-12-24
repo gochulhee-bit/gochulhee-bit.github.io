@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<!-- 넣은 파일이 밖으로 나가지 않게, 이 화면이 연결할 수 있는 곳을 변환 도구 내려받기(cdn)와 날씨로만 묶어 둡니다 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://unpkg.com https://api.open-meteo.com; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net data: blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>★★★★★</title>
+<script src="theme.js?v=4"></script><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8343e"><link rel="apple-touch-icon" href="app/apple-touch-icon.png"><link rel="icon" href="app/icon-192.png"><script src="app.js?v=12" defer></script><script src="clock.js?v=20"></script><script src="keys.js?v=3"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* 문자·배치 페이지와 같은 모양: 연회색 바탕 + 흰 카드 + 파랑 */
+:root{color-scheme:light dark;--zbg:light-dark(#f2f4f6,#17171c);--card:light-dark(#ffffff,#202027);--ink:light-dark(#191f28,#f2f4f6);--mute:light-dark(#5f6b7a,#a6a6ad);--zline:light-dark(#e5e8eb,#2c2c35);
+  --acc:#3182f6;--acc-d:#1b64da;--field:light-dark(#f2f4f6,#2c2c35);--soft:light-dark(#e8f3ff,#1c2a3f);--soft-ink:light-dark(#1b64da,#6ea8ff);--red:light-dark(#d92d3c,#ff8088);--redbg:light-dark(#fff0f1,#3d2224);--row:light-dark(#f9fafb,#26262d);--warn:light-dark(#8a5a00,#ffc266);--warnbg:light-dark(#fff6e0,#3a2f1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--zbg);color:var(--ink);font:16px/1.55 "Pretendard Variable",Pretendard,"Malgun Gothic","Noto Sans KR",system-ui,sans-serif;letter-spacing:-.01em;overflow-x:clip}
+main{max-width:1400px;margin:0 auto;padding:52px max(5vw,16px) 110px}
+nav{display:flex}
+h1{font-size:clamp(26px,3.2vw,34px);line-height:1.15;margin:0 0 10px;letter-spacing:-.03em}
+.lead{margin:0;color:var(--mute);font-size:15px}.lead b{color:var(--ink)}
+.steps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,.95fr);gap:16px;margin-top:18px;align-items:start}
+@media(max-width:1100px){.steps{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:20px;padding:24px}
+@media(max-width:600px){.card{padding:18px;border-radius:16px}}
+h2{font-size:20px;margin:0 0 14px;letter-spacing:-.02em}
+.n{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:8px;border-radius:50%;background:var(--soft);color:var(--soft-ink);font-size:13px;font-weight:700;vertical-align:2px}
+button,a.btn{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;border:0;border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--soft);color:var(--soft-ink);text-decoration:none}
+button:hover:not(:disabled){filter:brightness(.96)}
+button:focus-visible,.drop:focus-within,.job:focus-within,.seg label:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.main{width:100%;min-height:56px;border-radius:16px;font-size:17px;background:var(--acc);color:#fff}
+button.main:hover:not(:disabled){background:var(--acc-d);filter:none}
+button.plain{background:var(--field);color:var(--ink)}
+button.mini{min-height:32px;padding:4px 12px;font-size:13px;border-radius:9px}
+.hint{font-size:13px;color:var(--mute);margin:10px 0 0}
+.bad{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--redbg);color:var(--red);font-size:14px;overflow-wrap:anywhere;white-space:pre-line}
+.note{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--warnbg);color:var(--warn);font-size:14px;overflow-wrap:anywhere;white-space:pre-line}
+textarea,input:is([type=text],[type=number]){width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid transparent;border-radius:12px;padding:10px 14px;min-height:44px}
+textarea:focus,input:is([type=text],[type=number]):focus{outline:0;border-color:var(--acc);background:var(--card)}
+input::placeholder{color:var(--mute);opacity:.85}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* 1 파일 넣기 */
+.drop{display:grid;place-items:center;gap:2px;padding:22px 14px;border:2px dashed var(--zline);border-radius:16px;background:var(--row);text-align:center;cursor:pointer}
+.drop:hover,body.over .drop{border-color:var(--acc);background:var(--soft)}
+.drop b{font-size:17px;color:var(--soft-ink)}.drop span{font-size:14px;color:var(--mute)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+#head{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:16px 0 6px}#head span{flex:1 1 auto;font-size:14px;font-weight:600;color:var(--mute)}
+#list{list-style:none;margin:0;padding:0;max-height:430px;overflow-y:auto}
+#list li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--zline)}
+#list li.off{opacity:.5}
+.tag{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;overflow:hidden;font-size:12px;font-weight:700;background:var(--field);color:var(--mute)}
+.tag.hwp{background:light-dark(#e6f3ff,#1c2f45);color:light-dark(#0b62b8,#7cb8f0)}.tag.pdf{background:light-dark(#ffecec,#43262a);color:light-dark(#c22a35,#ff9ca1)}
+.tag img{width:100%;height:100%;object-fit:cover}
+#list .nm{font-size:15px;font-weight:600;overflow-wrap:anywhere;line-height:1.35}#list small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.mv{display:flex;gap:2px}.mv button{width:34px;min-height:36px;padding:0;border-radius:9px;background:none;color:var(--mute);font-size:16px}.mv button:hover:not(:disabled){background:var(--field)}
+.pw{grid-column:1/4;display:flex;gap:6px}.pw input{flex:1 1 0;border-color:var(--red)}.pw button{flex:0 0 auto}
+/* 2 할 일 */
+#jobs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(max-width:340px){#jobs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.job{display:grid;align-content:center;gap:2px;min-height:84px;padding:12px;border-radius:14px;background:var(--field);cursor:pointer;text-align:center;border:2px solid transparent}
+.job:hover{background:var(--soft)}.job:has(:checked){border-color:var(--acc);background:var(--soft)}
+.job b{font-size:16px;letter-spacing:-.02em}.job:has(:checked) b{color:var(--soft-ink)}.job span{font-size:13px;color:var(--mute);line-height:1.35}
+@media(max-width:600px){#jobs{gap:6px}.job{padding:10px 4px;min-height:72px}.job b{font-size:15px}.job span{font-size:12px}}
+@media(pointer:coarse){.drop .dnd{display:none}}
+.job input,.seg input{position:absolute;opacity:0;width:1px;height:1px}
+/* 3 바꾸기 */
+#opts{display:grid;gap:14px;margin-bottom:16px}#opts:empty{display:none}
+fieldset{border:0;margin:0;padding:0}legend,.lb{display:block;padding:0;margin:0 0 6px;font-size:14px;font-weight:600;color:var(--mute)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{flex:1 1 auto;display:grid;place-items:center;min-height:40px;padding:6px 12px;border-radius:11px;background:var(--field);font-size:15px;font-weight:600;cursor:pointer;text-align:center;border:2px solid transparent}
+.seg label:has(:checked){border-color:var(--acc);background:var(--soft);color:var(--soft-ink)}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:600;cursor:pointer}.chk input{width:18px;height:18px;accent-color:var(--acc)}
+#prog{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+#prog p{margin:0;font-size:14px;font-weight:600;color:var(--soft-ink);overflow-wrap:anywhere}
+#prog .bar{grid-column:1/3;height:8px;border-radius:4px;background:var(--field);overflow:hidden}#prog i{display:block;height:100%;width:0;border-radius:4px;background:var(--acc);transition:width .2s}
+#prog i.run{width:35%;animation:run 1.2s linear infinite}@keyframes run{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
+#out{margin-top:16px;padding-top:16px;border-top:1px solid var(--zline)}
+#out h3{font-size:16px;margin:0 0 10px;color:var(--soft-ink)}
+#all{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}#all button{flex:1 1 140px;background:var(--acc);color:#fff}#all button.plain{background:var(--field);color:var(--ink)}
+#res{list-style:none;margin:0;padding:0;max-height:360px;overflow-y:auto}
+#res li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--zline);font-size:15px}#res li:first-child{border-top:0}
+#res .nm{flex:1 1 0;font-weight:600;overflow-wrap:anywhere;line-height:1.35}#res small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+/* 쪽 그림 (회전·나누기) */
+#sheet{margin-top:16px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}.tools h2{flex:1 1 auto;margin:0}.tools button{min-height:40px;padding:6px 14px;font-size:15px}
+#pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;max-height:75vh;overflow-y:auto;padding:4px}
+#pages h3{grid-column:1/-1;font-size:15px;margin:6px 0 0;overflow-wrap:anywhere}
+.pg{display:grid;gap:6px;padding:8px;border-radius:14px;background:var(--row);color:var(--ink);border:2px solid transparent;font-weight:600;font-size:14px;align-content:start}
+.pg .box{display:grid;place-items:center;width:100%;aspect-ratio:1;overflow:hidden}
+.pg canvas{max-width:100%;max-height:100%;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.28);transition:transform .18s}
+.pg.on{border-color:var(--acc);background:var(--soft)}.pg.ask{border-color:var(--warn);background:var(--warnbg)}
+.pg .st{font-size:13px;color:var(--mute);font-weight:500}.pg.on .st{color:var(--soft-ink)}.pg.ask .st{color:var(--warn)}
+#txt{height:min(60vh,560px);resize:vertical;line-height:1.6}
+[inert]{opacity:.55}
+@media(prefers-reduced-motion:reduce){.pg canvas,#prog i{transition:none}}
+</style>
+</head>
+<body>
+<nav class="pages"><a href="./">자체점검</a><a href="batch.html">배치</a><a href="calendar.html">달력</a><a href="form.html">양식</a><a href="postpone.html">연기</a><a href="sms.html">문자</a><a href="convert.html" aria-current="page">변환</a></nav>
+<main>
+  <h1>변환</h1>
+  <p class="lead">한글·PDF·사진 파일을 서로 바꾸고 정리합니다. <b>파일은 지금 쓰는 기기 안에서만 처리하고 인터넷으로 보내지 않습니다.</b></p>
+  <div class="steps">
+    <section class="card" id="c1">
+      <h2><span class="n">1</span>파일 넣기</h2>
+      <label class="drop"><input type="file" id="pick" multiple><b>파일 고르기</b><span class="dnd">끌어다 놓아도 됩니다</span><span>한글(HWP·HWPX) · PDF · 사진</span></label>
+      <p class="bad" id="addBad" role="alert" hidden></p>
+      <div id="head" hidden><span id="cnt" role="status"></span><button type="button" class="plain mini" id="byName">이름순</button><button type="button" class="plain mini" id="clear">모두 빼기</button></div>
+      <ol id="list"></ol>
+    </section>
+    <section class="card" id="c2">
+      <h2 id="t2"><span class="n">2</span>할 일 고르기</h2>
+      <div id="jobs" role="radiogroup" aria-labelledby="t2"></div>
+    </section>
+    <section class="card">
+      <h2><span class="n">3</span><span id="t3">바꾸기</span></h2>
+      <div id="opts"></div>
+      <button type="button" class="main" id="go" disabled>파일을 먼저 넣으세요</button>
+      <div id="prog" hidden><p id="say" role="status"></p><button type="button" class="plain mini" id="stop">취소</button><div class="bar"><i id="fill"></i></div></div>
+      <p class="bad" id="bad" role="alert" hidden></p>
+      <p class="note" id="note" role="status" hidden></p>
+      <div id="out" hidden><h3 id="outT"></h3><div id="all"></div><ul id="res"></ul></div>
+    </section>
+  </div>
+  <section class="card" id="sheet" hidden>
+    <div class="tools"><h2 id="sheetT"></h2><span id="sheetB" style="display:contents"></span></div>
+    <div id="pages"></div>
+    <textarea id="txt" aria-label="뽑은 글자" spellcheck="false" hidden></textarea>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const h = (tag, p = {}, ...kids) => { const e = Object.assign(document.createElement(tag), p); e.append(...kids.filter(k => k != null)); return e; };
+const kb = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)).toLocaleString() + "KB" : (n / 1048576).toFixed(1) + "MB";
+class Stop extends Error {}                 // 취소
+class Say extends Error {}                  // 화면에 그대로 보여 줄 안내
+const memo = { get(k, d) { try { return JSON.parse(localStorage.getItem("convert." + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem("convert." + k, JSON.stringify(v)); } catch {} } };
+
+/* ---------- 변환 도구 내려받기 ----------
+   공개된 도구를 버전과 파일 지문까지 고정해서 받습니다. 받은 내용이 한 글자라도 다르면 브라우저가 쓰지 않습니다.
+   rhwp(한글, MIT) · pdf.js(PDF 보기, Apache-2.0) · pdf-lib(PDF 고치기, MIT) · tesseract(글자 읽기, Apache-2.0) */
+const CDN = ["https://cdn.jsdelivr.net/npm/", "https://unpkg.com/"];      // 앞의 것이 안 되면 다음 것
+const PDFJS = "pdfjs-dist@6.5.438/", TDATA = "@tesseract.js-data/";
+const TOOL = {
+  rhwp: ["@rhwp/core@0.9.2/rhwp.js", "sha384-SV2606x5yd+1eVGl1qwkyzyzskXjvJBd6d+JZUSjUR3oqOI2jtM6xFGyMbi0ZoiD"],
+  rhwpWasm: ["@rhwp/core@0.9.2/rhwp_bg.wasm", "sha384-n0qZ8RbqZqlGdyITeY6MLBri9ShhiVC6DisDwAJrYsR8iOQBcT9KVM6FLga6N8eo"],
+  pdfjs: [PDFJS + "legacy/build/pdf.min.mjs", "sha384-8Nzt4NtLKsO5Ksqwrdc+JzLh0297H8590bi0lcBPKcMRxReio/DNZsRsiBMZydqe"],
+  pdfjsW: [PDFJS + "legacy/build/pdf.worker.min.mjs", "sha384-h2OX4gf3I6e1sZFfB/7wpAKzqaygzUba1e7GWT5x1gZqWrNDRIrSERQHlEFPSfu+"],
+  pdflib: ["@cantoo/pdf-lib@2.11.1/dist/pdf-lib.esm.min.js", "sha384-CX+yKdE3UJwNFr1M12ziMpV0/PPB/cGugVgPjt+z7HF/dbs1Qr/KMB1PjJLEFypw"],
+  tess: ["tesseract.js@7.0.0/dist/tesseract.esm.min.js", "sha384-fDdNU3AFf+hEiUiSjD96lSEFawtCYOWQFSrFyHZOkX2jhwuUQKiSOAgWNfuKg4B6"],
+  tessW: ["tesseract.js@7.0.0/dist/worker.min.js", "sha384-iUyp1FxLBc4DYaSwxT1/G6elMdSh3vvQffNSmMiySoXDpk2XfS9ZcM4RjPSiqiw3"],
+  tessCore: ["tesseract.js-core@7.0.0/tesseract-core-simd.wasm.js", "sha384-gpz9/t+jZdomf+FlGTkRAUaiNDkFeqJsU7cFNLNiCfbUF2QqjQBwuqTDrskKLPTp"]
+};
+const NET = "변환 도구를 내려받지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.";
+let good = 0;                                                              // 지금 되는 주소
+async function grab(key) {
+  for (const k of [good, ...CDN.keys()].filter((v, i, a) => a.indexOf(v) === i)) {
+    try {
+      const r = await fetch(CDN[k] + TOOL[key][0], { integrity: TOOL[key][1], credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(120000) });
+      if (r.ok) { const b = await r.blob(); good = k; return b; }
+    } catch {}
+  }
+  throw new Say(NET);
+}
+const once = {};
+const only = (key, fn) => once[key] ??= fn().catch(e => { delete once[key]; throw e; });      // 한 번만 준비하고, 실패하면 다음에 다시
+const jsUrl = key => only("u:" + key, async () => URL.createObjectURL(new Blob([await grab(key)], { type: "text/javascript" })));
+const pdfjs = () => only("pdfjs", async () => { const [m, w] = await Promise.all([jsUrl("pdfjs").then(u => import(u)), jsUrl("pdfjsW")]); m.GlobalWorkerOptions.workerSrc = w; return m; });
+let PL = null; const pdflib = () => only("pdflib", async () => PL = await import(await jsUrl("pdflib")));    // PL: 준비된 뒤 바로 쓰는 이름
+
+/* ---------- 한글 파일 처리 일꾼 ---------- */
+const HWP_SRC = `
+let lib, n = 0; const docs = new Map();
+const op = {
+  async init(js, urls, integrity) {
+    lib = await import(js);
+    const cx = new OffscreenCanvas(1, 1).getContext("2d"); let last = "";
+    globalThis.measureTextWidth = (f, t) => { if (f !== last) { cx.font = f; last = f; } return cx.measureText(t).width; };
+    for (const u of urls) {
+      let r; try { r = await fetch(u, { integrity, credentials: "omit", referrerPolicy: "no-referrer" }); } catch { continue; }
+      if (!r.ok) continue;
+      await lib.default({ module_or_path: r }); return true;
+    }
+    throw new Error("NET");
+  },
+  ready() { return true; },
+  open(data, pw) { const d = pw ? lib.HwpDocument.openWithPassword(data, pw) : new lib.HwpDocument(data); docs.set(++n, d); return { id: n, n: d.pageCount() }; },
+  svg(id, i) { return docs.get(id).renderPageSvg(i); },
+  runs(id, i) { return JSON.parse(docs.get(id).getPageTextLayout(i)).runs.filter(r => r.text && r.text.trim()).map(r => ({ t: r.text, x: r.x, y: r.y, fs: r.fontSize, cx: r.charX })); },
+  text(id) { return docs.get(id).getTextFileUnicode(); },
+  hwpx(id) { return docs.get(id).exportHwpx(); },
+  fromPdf(data, layout, password) {
+    const d = lib.HwpDocument.importPdf(data, password ? { layout, password } : { layout });
+    try { return { n: d.pageCount(), data: d.exportHwpx() }; } finally { d.free(); }
+  },
+  close(id) { docs.get(id)?.free(); docs.delete(id); }
+};
+onmessage = async e => {
+  const { i, k, a } = e.data;
+  try { const v = await op[k](...a), b = v instanceof Uint8Array ? v : v?.data; postMessage({ i, v }, b instanceof Uint8Array ? [b.buffer] : []); }
+  catch (x) { postMessage({ i, e: String(x?.message ?? x), dead: x instanceof WebAssembly.RuntimeError || x instanceof RangeError }); }
+};`;
+let hw = null;
+function hwpKill() { if (!hw) return; const x = hw; hw = null; x.w.terminate(); for (const [, no] of x.wait.values()) no(new Stop()); x.wait.clear(); }
+async function hwp(k, a = [], move = []) {
+  if (!hw) {
+    const w = new Worker(URL.createObjectURL(new Blob([HWP_SRC], { type: "text/javascript" })), { type: "module" }), wait = new Map(), me = hw = { w, wait, n: 0 };
+    me.call = (k, a, move) => new Promise((ok, no) => { const i = ++me.n; wait.set(i, [ok, no]); w.postMessage({ i, k, a }, move); });
+    w.onmessage = ({ data: d }) => { const p = wait.get(d.i); if (!p) return; wait.delete(d.i); if ("e" in d) { p[1](new Error(d.e)); if (d.dead && hw === me) hwpKill(); } else p[0](d.v); };
+    w.onerror = e => { e.preventDefault(); for (const [, no] of wait.values()) no(new Error(e.message || "worker")); wait.clear(); if (hw === me) hwpKill(); };
+    me.ready = (async () => me.call("init", [await jsUrl("rhwp"), [CDN[good], ...CDN].map(c => c + TOOL.rhwpWasm[0]), TOOL.rhwpWasm[1]], []))();
+    me.ready.catch(() => { if (hw === me) hwpKill(); });
+  }
+  const me = hw;
+  try { await me.ready; } catch (e) { throw e.message === "NET" ? new Say(NET) : e; }
+  return me.call(k, a, move);
+}
+
+/* ---------- 파일 열기 ---------- */
+const bytes = async f => new Uint8Array(await f.file.arrayBuffer());
+const askPw = f => { const no = !!f.pw; f.ask = no ? "암호가 맞지 않습니다. 다시 입력" : "이 파일의 암호"; f.pw = ""; draw(); return new Say(`${f.name}\n${no ? "암호가 맞지 않습니다." : "암호가 있는 파일입니다."} '파일 넣기' 목록에 암호를 넣어 주세요.`); };
+async function openHwp(f) {
+  const d = await bytes(f);
+  try { return await hwp("open", [d, f.pw || ""], [d.buffer]); }
+  catch (e) {
+    if (e instanceof Stop || e instanceof Say) throw e;
+    if (/비밀번호|암호|password/i.test(e.message)) throw askPw(f);
+    console.warn(f.name, e); throw new Say(`${f.name}\n열 수 없는 한글 파일입니다.`);
+  }
+}
+async function openPdf(f) {
+  const L = await pdfjs(), at = CDN[good] + PDFJS;
+  const task = L.getDocument({ data: await bytes(f), password: f.pw || undefined, cMapUrl: at + "cmaps/", cMapPacked: true, standardFontDataUrl: at + "standard_fonts/", wasmUrl: at + "wasm/", iccUrl: at + "iccs/", verbosity: 0 });
+  try { return await task.promise; }
+  catch (e) { task.destroy(); if (e?.name === "PasswordException") throw askPw(f); console.warn(f.name, e); throw new Say(`${f.name}\n열 수 없는 PDF입니다.`); }
+}
+const shut = d => d.loadingTask.destroy();
+async function editPdf(f) {                                                // 고칠 PDF (원본 쪽을 그대로 옮기거나 돌릴 때)
+  const { PDFDocument } = await pdflib();
+  try { const d = await PDFDocument.load(await bytes(f), { password: f.pw || "", updateMetadata: false, parseSpeed: 1500 }); if (!d.getPageCount()) throw new Error("쪽 없음"); return d; }
+  catch (e) {
+    const d = await openPdf(f); shut(d);                                   // 암호 문제면 여기서 안내가 나감
+    console.warn(f.name, e); return null;                                  // 보기는 되는데 고칠 수 없는 PDF
+  }
+}
+
+/* ---------- 그림 다루기 ---------- */
+const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const MAXPX = APPLE ? 16e6 : 9e7;                                          // 한 장의 최대 크기(아이폰은 작음)
+const cv = (w, hh) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(hh)); return c; };
+const paper = c => { const g = c.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high"; return g; };
+const toBlob = (c, type = "image/jpeg", q = .92) => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Say("그림으로 바꾸지 못했습니다. 화질을 낮춰 다시 해 주세요.")), type, q));
+const buf = async b => new Uint8Array(await b.arrayBuffer());
+const scaleFor = (dpi, w, hh) => { const s = dpi / 72; return Math.min(s, Math.sqrt(MAXPX / (w * hh))); };   // w,h는 포인트(1/72인치)
+
+// 파일 하나를 쪽 단위로 그려 주는 공통 모양
+async function source(f) {
+  if (f.kind === "hwp") {
+    const d = await openHwp(f);
+    return { n: d.n, runs: i => hwp("runs", [d.id, i]), close: () => hw && hwp("close", [d.id]).catch(() => {}),
+      async draw(i, dpi) {
+        let svg = await hwp("svg", [d.id, i]);
+        const m = svg.match(/^\s*<svg\b[^>]*?\swidth="([\d.]+)"[^>]*?\sheight="([\d.]+)"/), w = m[1] * .75, hh = m[2] * .75, s = scaleFor(dpi, w, hh), c = cv(w * s, hh * s);
+        svg = svg.replace(/(<svg\b[^>]*?\swidth=")[\d.]+("[^>]*?\sheight=")[\d.]+"/, `$1${c.width}$2${c.height}"`);
+        const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })), im = new Image();
+        try { im.src = url; await im.decode(); if (APPLE) await new Promise(r => setTimeout(r, 200)); paper(c).drawImage(im, 0, 0, c.width, c.height); }
+        finally { URL.revokeObjectURL(url); }
+        return { c, w, h: hh };
+      } };
+  }
+  if (f.kind === "pdf") {
+    const d = await openPdf(f);
+    return { n: d.numPages, doc: d, close: () => shut(d), async draw(i, dpi) { const p = await d.getPage(i + 1), r = await drawPdf(p, dpi); p.cleanup(); return r; } };
+  }
+  return { n: 1, close() {}, async draw() { const b = await bitmap(f), c = cv(b.width, b.height); paper(c).drawImage(b, 0, 0); b.close(); return { c, w: c.width * .75, h: c.height * .75 }; } };
+}
+async function drawPdf(p, dpi, rotation = p.rotate) {
+  const v = p.getViewport({ scale: 1, rotation }), s = scaleFor(dpi, v.width, v.height), vp = p.getViewport({ scale: s, rotation }), c = cv(vp.width, vp.height);
+  await p.render({ canvas: c, viewport: vp, intent: "print", background: "#fff" }).promise;      // print: 다른 창을 보고 있어도 멈추지 않음
+  return { c, w: v.width, h: v.height };
+}
+async function bitmap(f, blob = f.file) { try { return await createImageBitmap(blob); } catch { throw new Say(`${f.name}\n열 수 없는 사진입니다.`); } }
+
+// JPEG 머리 읽기: 크기와 돌림 표시(휴대폰 사진)
+function jpgHead(u) {
+  const v = new DataView(u.buffer, u.byteOffset, u.length); let o = 1;
+  for (let p = 2; p + 9 < u.length;) {
+    if (u[p] !== 255) return null;
+    const k = u[p + 1], len = v.getUint16(p + 2);
+    if (k === 0xE1 && v.getUint32(p + 4) === 0x45786966) {
+      const t = p + 10, le = u[t] === 0x49, a = t + v.getUint32(t + 4, le);
+      if (a + 2 < u.length) for (let i = 0, n = v.getUint16(a, le); i < n && a + 14 + i * 12 <= u.length; i++) if (v.getUint16(a + 2 + i * 12, le) === 0x112) o = v.getUint16(a + 10 + i * 12, le) || 1;
+    }
+    if (k >= 0xC0 && k <= 0xCF && k !== 0xC4 && k !== 0xC8 && k !== 0xCC) return { h: v.getUint16(p + 5), w: v.getUint16(p + 7), n: u[p + 9], o: o > 8 ? 1 : o };
+    p += 2 + len;
+  }
+  return null;
+}
+// 사진 한 장 준비: 그대로 쓸 수 있는 JPEG는 원본 그대로, 아니면 다시 그려서. max = 긴 쪽 최대 점 수
+async function photo(f, { max = 0, upright = false } = {}) {
+  if (f.sub === "jpg") {
+    const u = await bytes(f), j = jpgHead(u);
+    if (j && j.w && (j.n === 1 || j.n === 3) && !(max && Math.max(j.w, j.h) > max) && !(upright && j.o !== 1)) return { u, ext: "jpg", ...(j.o > 4 ? { w: j.h, h: j.w } : { w: j.w, h: j.h }), pw: j.w, ph: j.h, o: j.o, n: j.n };
+  }
+  const b = await bitmap(f), s = Math.min(1, max ? max / Math.max(b.width, b.height) : 1, Math.sqrt(MAXPX / (b.width * b.height))), c = cv(b.width * s, b.height * s);
+  paper(c).drawImage(b, 0, 0, c.width, c.height); b.close();
+  return { c, w: c.width, h: c.height, o: 1 };
+}
+// JPEG 안에 적힌 인쇄 밀도(dpi)를 실제 값으로
+async function withDpi(blob, dpi) { const u = await buf(blob); if (u[2] === 255 && u[3] === 0xE0 && u[6] === 0x4A) { u[13] = 1; u[14] = u[16] = dpi >> 8; u[15] = u[17] = dpi & 255; } return new Blob([u], { type: "image/jpeg" }); }
+
+/* ---------- 압축·ZIP ---------- */
+const through = async (u, s) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(s)).arrayBuffer());
+const deflate = (u, k = "deflate") => through(u, new CompressionStream(k)), inflate = (u, k = "deflate-raw") => through(u, new DecompressionStream(k));
+const CRC = Uint32Array.from({ length: 256 }, (_, i) => { for (let k = 0; k < 8; k++) i = i & 1 ? i >>> 1 ^ 0xEDB88320 : i >>> 1; return i >>> 0; });
+const crc32 = u => { let c = -1; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ c >>> 8; return (c ^ -1) >>> 0; };
+const enc = new TextEncoder(), dec = new TextDecoder();
+// items: { name, data(Uint8Array 또는 Blob), squeeze(압축할지) } 또는 이미 압축된 { name, raw, method, crc, size }
+async function zip(items, type = "application/zip") {
+  const t = new Date(), time = t.getHours() << 11 | t.getMinutes() << 5 | t.getSeconds() >> 1, date = t.getFullYear() - 1980 << 9 | t.getMonth() + 1 << 5 | t.getDate(), body = [], dir = []; let at = 0, dirLen = 0;
+  for (const it of items) {
+    let { raw, method, crc, size } = it;
+    if (!raw) {
+      const u = it.data instanceof Blob ? await buf(it.data) : it.data; crc = crc32(u); size = u.length; raw = u; method = 0;
+      if (it.squeeze) { const z = await deflate(u, "deflate-raw"); if (z.length < u.length) { raw = z; method = 8; } }
+    }
+    const name = enc.encode(it.name), flag = name.length === it.name.length ? 0 : 0x800;
+    const part = (sig, extra) => { const b = new DataView(new ArrayBuffer(sig === 0x04034b50 ? 30 : 46)); let p = 0; const w2 = v => { b.setUint16(p, v, true); p += 2; }, w4 = v => { b.setUint32(p, v, true); p += 4; };
+      w4(sig); if (extra) w2(20); w2(20); w2(flag); w2(method); w2(time); w2(date); w4(crc); w4(raw.length); w4(size); w2(name.length); w2(0); if (extra) { w2(0); w2(0); w2(0); w4(0); w4(at); } return b; };
+    dir.push(part(0x02014b50, true), name); dirLen += 46 + name.length;
+    body.push(part(0x04034b50), name, raw instanceof Uint8Array && it.data instanceof Blob ? it.data : raw); at += 30 + name.length + raw.length;
+  }
+  const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, items.length, true); e.setUint16(10, items.length, true); e.setUint32(12, dirLen, true); e.setUint32(16, at, true);
+  return new Blob([...body, ...dir, e], { type });
+}
+function unzip(u) {
+  const v = new DataView(u.buffer, u.byteOffset, u.length), out = []; let e = u.length - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("zip");
+  for (let i = 0, n = v.getUint16(e + 10, true), p = v.getUint32(e + 16, true); i < n; i++) {
+    const nl = v.getUint16(p + 28, true), at = v.getUint32(p + 42, true), csize = v.getUint32(p + 20, true), s = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true);
+    out.push({ name: dec.decode(u.subarray(p + 46, p + 46 + nl)), method: v.getUint16(p + 10, true), crc: v.getUint32(p + 16, true), size: v.getUint32(p + 24, true), raw: u.subarray(s, s + csize) });
+    p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  return out;
+}
+
+/* ---------- 쪽 그림을 작고 또렷하게 ----------
+   글자·표는 색 256개짜리 무손실 그림으로, 사진 부분만 JPEG로 나눠 담습니다(전부 JPEG로 하는 것보다 또렷하고 작음). */
+async function pack(c) {
+  const W = c.width, H = c.height, T = 32, tw = Math.ceil(W / T), th = Math.ceil(H / T), N = tw * th;
+  const px = new Uint32Array(c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, W, H).data.buffer);
+  const at = n => { const x = n % tw * T, y = (n / tw | 0) * T; return [y * W + x, Math.min(H - y, T), Math.min(W - x, T)]; };        // 칸의 첫 점, 줄 수, 폭
+  const hot = new Uint8Array(N), one = new Uint32Array(N), seen = new Uint32Array(2048), mark = new Uint32Array(2048);
+  for (let n = 0; n < N; n++) {                                            // 색이 아주 많은 칸 = 사진(hot), 색이 하나뿐인 칸(one)은 뒤에서 건너뜀
+    const [s, rows, w] = at(n), first = px[s]; let u = 1, prev = first; mark[Math.imul(first, 2654435761) >>> 21] = n + 1; seen[Math.imul(first, 2654435761) >>> 21] = first;
+    for (let r = 0; r < rows && u <= 400; r++) for (let k = s + r * W, e = k + w; k < e; k++) { const v = px[k]; if (v === prev) continue; prev = v; let q = Math.imul(v, 2654435761) >>> 21; while (mark[q] === n + 1 && seen[q] !== v) q = q + 1 & 2047; if (mark[q] !== n + 1) { mark[q] = n + 1; seen[q] = v; u++; } }
+    if (u > 400) hot[n] = 1; else if (u === 1) one[n] = first;
+  }
+  const SZ = 1 << 18, keys = new Uint32Array(SZ), cnt = new Uint32Array(SZ), find = v => { let q = Math.imul(v, 2654435761) >>> 14; while (keys[q] && keys[q] !== v) q = q + 1 & SZ - 1; return q; };
+  const count = skip => { keys.fill(0); cnt.fill(0); let uniq = 0;          // 색마다 몇 점인지 (많은 순서로)
+    for (let n = 0; n < N; n++) { if (skip[n]) continue; const [s, rows, w] = at(n);
+      if (one[n]) { const q = find(one[n]); if (!keys[q]) { keys[q] = one[n]; uniq++; } cnt[q] += rows * w; continue; }
+      let prev = 0, pq = 0; for (let r = 0; r < rows; r++) for (let k = s + r * W, e = k + w; k < e; k++) { const v = px[k]; if (v !== prev) { pq = find(v); if (!keys[pq]) { keys[pq] = v; uniq++; } prev = v; } cnt[pq]++; }
+      if (uniq > SZ * .7) return null; }
+    const l = []; for (let q = 0; q < SZ; q++) if (keys[q]) l.push(q); return l.sort((a, b) => cnt[b] - cnt[a]); };
+  const whole = async () => ({ W, H, spots: [{ x: 0, y: 0, w: W, h: H, b: await buf(await toBlob(c, "image/jpeg", .9)) }] });
+  let list = count(hot); if (!list) return whole();
+  const inPal = new Uint8Array(SZ); for (const q of list.slice(0, 256)) inPal[q] = 1;
+  if (list.length > 256) for (let n = 0; n < N; n++) if (!hot[n] && !one[n]) {      // 자주 쓰는 색으로 안 되는 칸도 사진으로
+    const [s, rows, w] = at(n); let out = 0, prev = 0, ok = 1; for (let r = 0; r < rows; r++) for (let k = s + r * W, e = k + w; k < e; k++) { const v = px[k]; if (v !== prev) { prev = v; ok = inPal[find(v)]; } if (!ok) out++; } if (out > rows * w * .3) hot[n] = 1; }
+  let box = [];                                                            // 붙어 있는 칸끼리 네모로 묶기
+  { const done = new Uint8Array(N); for (let s = 0; s < N; s++) if (hot[s] && !done[s]) { const st = [s]; done[s] = 1; let x0 = tw, y0 = th, x1 = 0, y1 = 0;
+    while (st.length) { const n = st.pop(), x = n % tw, y = n / tw | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); for (let dy = -2; dy < 3; dy++) for (let dx = -2; dx < 3; dx++) { const X = x + dx, Y = y + dy, m = Y * tw + X; if (X >= 0 && Y >= 0 && X < tw && Y < th && hot[m] && !done[m]) { done[m] = 1; st.push(m); } } }
+    box.push([x0, y0, x1, y1]); } }
+  for (let again = true; again;) { again = false; for (let i = 0; i < box.length && !again; i++) for (let j = i + 1; j < box.length; j++) { const a = box[i], b = box[j]; if (a[0] <= b[2] + 1 && b[0] <= a[2] + 1 && a[1] <= b[3] + 1 && b[1] <= a[3] + 1) { box[i] = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]; box.splice(j, 1); again = true; break; } } }
+  if (box.length > 60) box = [box.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])])];
+  const cut = new Uint8Array(N), spots = [];
+  for (const [x0, y0, x1, y1] of box) for (let y = y0; y <= y1; y++) cut.fill(1, y * tw + x0, y * tw + x1 + 1);
+  if (cut.every(Boolean)) return whole();
+  for (const [x0, y0, x1, y1] of box) {
+    const x = x0 * T, y = y0 * T, w = Math.min(W, (x1 + 1) * T) - x, hh = Math.min(H, (y1 + 1) * T) - y, k = cv(w, hh); paper(k).drawImage(c, x, y, w, hh, 0, 0, w, hh);
+    spots.push({ x, y, w, h: hh, b: await buf(await toBlob(k, "image/jpeg", .9)) }); k.width = 0;
+  }
+  if (box.length) list = count(cut);
+  // 색표: 많이 쓴 색 216개 + 거기서 가장 동떨어진 색 40개. 나머지는 가장 가까운 색으로
+  const M = Math.min(list.length, list.length > 256 ? 216 : 256), pal = list.slice(0, M).map(q => keys[q]), idx = new Uint8Array(SZ), rest = list.slice(M), R = rest.map(q => keys[q] & 255), G = rest.map(q => keys[q] >> 8 & 255), B = rest.map(q => keys[q] >> 16 & 255), gap = new Int32Array(rest.length).fill(1e9), near = new Uint8Array(rest.length);
+  const closer = p => { const P = pal[p], r = P & 255, g = P >> 8 & 255, b = P >> 16 & 255; for (let i = 0; i < rest.length; i++) { const x = r - R[i], y = g - G[i], z = b - B[i], d = x * x + y * y + z * z; if (d < gap[i]) { gap[i] = d; near[i] = p; } } };
+  for (let i = 0; i < M; i++) idx[list[i]] = i;
+  if (rest.length) { for (let p = 0; p < M; p++) closer(p); while (pal.length < 256) { let far = -1, top = 0; for (let i = 0; i < rest.length; i++) { const s = gap[i] * cnt[rest[i]]; if (s > top) { top = s; far = i; } } if (far < 0) break; pal.push(keys[rest[far]]); closer(pal.length - 1); } rest.forEach((q, i) => { idx[q] = near[i]; }); }
+  const raw = new Uint8Array(W * H), white = Math.max(0, pal.indexOf(0xFFFFFFFF)); if (white) raw.fill(white);
+  for (let n = 0; n < N; n++) { if (cut[n]) continue; const [s, rows, w] = at(n);
+    if (one[n]) { const v = idx[find(one[n])]; if (v !== white) for (let r = 0; r < rows; r++) raw.fill(v, s + r * W, s + r * W + w); continue; }
+    let prev = 0, pi = 0; for (let r = 0; r < rows; r++) for (let k = s + r * W, e = k + w; k < e; k++) { const v = px[k]; if (v !== prev) { prev = v; pi = idx[find(v)]; } raw[k] = pi; } }
+  return { W, H, spots, pal: pal.map(v => [v, v >> 8, v >> 16].map(x => (x & 255).toString(16).padStart(2, "0")).join("")).join(""), n: pal.length, z: await deflate(raw) };
+}
+
+/* ---------- PDF 만들기 ---------- */
+const num = v => String(+v.toFixed(3));
+async function newPdf(title) { const { PDFDocument } = await pdflib(), d = await PDFDocument.create(); d.setProducer(""); d.setCreator(""); if (title) d.setTitle(title); return d; }
+const image = (d, dict, data) => d.context.register(d.context.stream(data, { Type: "XObject", Subtype: "Image", BitsPerComponent: 8, ...dict }));
+function addPage(d, w, hh, ops) { const p = d.addPage([w, hh]); return { p, put(ref) { return p.node.newXObject("I", ref).toString(); }, end(s) { p.node.addContentStream(d.context.register(d.context.flateStream(s))); } }; }
+async function putPacked(d, k, w, hh, runs) {
+  const { PDFHexString } = await pdflib(), g = addPage(d, w, hh), sx = w / k.W, sy = hh / k.H; let s = "";
+  if (k.z) s += `q ${num(w)} 0 0 ${num(hh)} 0 0 cm ${g.put(image(d, { Width: k.W, Height: k.H, ColorSpace: ["Indexed", "DeviceRGB", k.n - 1, PDFHexString.of(k.pal)], Filter: "FlateDecode" }, k.z))} Do Q\n`;
+  for (const o of k.spots) s += `q ${num(o.w * sx)} 0 0 ${num(o.h * sy)} ${num(o.x * sx)} ${num(hh - (o.y + o.h) * sy)} cm ${g.put(image(d, { Width: o.w, Height: o.h, ColorSpace: "DeviceRGB", Filter: "DCTDecode" }, o.b))} Do Q\n`;
+  if (runs?.length) { const T = blankFont(d, await inflate(b64(FONT))); g.p.node.setFontDictionary(g.p.node.context.obj("T"), T); s += textLayer(runs, hh); }
+  g.end(s);
+}
+// 눈에 안 보이는 글자층: PDF에서 찾기·복사가 되도록 그림 위 같은 자리에 글자를 얹습니다
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const FONT = "hVE9S8NQFD0vSasW0UUcJYqIICKKOAlCsYKLhbi56KPGFJq0IW2hbh0d/RuCo5uOjg6Cv0AQ9A84x/M+lKYKHrj33XNy8+5570EAqGAIF379eGOrhoN9QKxSPWskMsU0uuTX5NtRfHkBDfGkUjOU5+v3N0usbxk7TQpu5mas3xjLzaQ3cD90/xVTOe40pP3/UfFEDlLOdcgnyf22TMK1+uYL+TN5lna6PRyqfoeesALllXGyEDyczu5+wjW7vwd3i6Orhd7ZjCNJc3ow/UYpQGjF+eEOxsFZvIUSPPyPwu57hDodfOshxWCs3x9xZma7jDlmoVdPdTB7mvt5bnL++uscCmUcWV3Q77cbBxNkwnaU9AzhTVGp8I1N7WAG87YuK70ay3YrCKN+LDNUEUOijRYChIjQ1zz787aKUN9rwBc=";
+const fontOf = new WeakMap();
+function blankFont(d, ttf) {
+  if (fontOf.has(d)) return fontOf.get(d);
+  const c = d.context, reg = o => c.register(o); let map = "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n";
+  for (let i = 0; i < 256; i += 100) { const n = Math.min(100, 256 - i); map += `${n} beginbfrange\n`; for (let k = i; k < i + n; k++) { const x = k.toString(16).padStart(2, "0"); map += `<${x}00> <${x}FF> <${x}00>\n`; } map += "endbfrange\n"; }
+  map += "endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend";
+  const gid = new Uint8Array(131072); for (let i = 1; i < gid.length; i += 2) gid[i] = 1;
+  const { PDFString } = PL, info = { Registry: PDFString.of("Adobe"), Ordering: PDFString.of("Identity"), Supplement: 0 };
+  const desc = reg(c.obj({ Type: "FontDescriptor", FontName: "AAAAAA+Blank", Flags: 4, FontBBox: [0, -120, 1000, 880], ItalicAngle: 0, Ascent: 880, Descent: -120, CapHeight: 700, StemV: 80, FontFile2: reg(c.flateStream(ttf, { Length1: ttf.length })) }));
+  const cid = reg(c.obj({ Type: "Font", Subtype: "CIDFontType2", BaseFont: "AAAAAA+Blank", CIDSystemInfo: info, FontDescriptor: desc, DW: 1000, CIDToGIDMap: reg(c.flateStream(gid)) }));
+  const ref = reg(c.obj({ Type: "Font", Subtype: "Type0", BaseFont: "AAAAAA+Blank", Encoding: "Identity-H", DescendantFonts: [cid], ToUnicode: reg(c.flateStream(map)) }));
+  fontOf.set(d, ref); return ref;
+}
+function textLayer(runs, hh) {                                             // runs: { t 글자, x·y 왼쪽 위(px), fs 글자 크기(px), cx 글자마다 시작 위치 }
+  let s = "BT 3 Tr /T 1 Tf\n";
+  for (const r of runs) for (const m of r.t.matchAll(/\S+\s*/g)) {
+    const a = r.cx[m.index] ?? 0, z = r.cx[m.index + m[0].length] ?? r.cx.at(-1) ?? a, w = (z - a) * .75, f = r.fs * .75; if (!(w > 0) || !(f > 0)) continue;
+    let x = ""; for (let i = 0; i < m[0].length; i++) x += m[0].charCodeAt(i).toString(16).padStart(4, "0");
+    s += `${num(w / m[0].length)} 0 0 ${num(f)} ${num((r.x + a) * .75)} ${num(hh - (r.y + r.fs * .85) * .75)} Tm <${x}> Tj\n`;
+  }
+  return s + "ET\n";
+}
+const save = (d, o = {}) => d.save({ updateFieldAppearances: false, objectsPerTick: 400, ...o });
+const A4 = [595.28, 841.89];
+// 사진을 네모(x,y,w,h) 안에: 휴대폰 사진의 돌림 표시까지 맞춰서 원본 JPEG 그대로 넣기
+const TURN = { 1: (x, y, w, q) => [w, 0, 0, q, x, y], 2: (x, y, w, q) => [-w, 0, 0, q, x + w, y], 3: (x, y, w, q) => [-w, 0, 0, -q, x + w, y + q], 4: (x, y, w, q) => [w, 0, 0, -q, x, y + q], 5: (x, y, w, q) => [0, -q, -w, 0, x + w, y + q], 6: (x, y, w, q) => [0, -q, w, 0, x, y + q], 7: (x, y, w, q) => [0, q, w, 0, x, y], 8: (x, y, w, q) => [0, q, -w, 0, x + w, y] };
+const gridOf = (per, wide) => per === 1 ? [1, 1, wide] : per === 2 ? (wide ? [1, 2, false] : [2, 1, true]) : per === 4 ? [2, 2, wide] : wide ? [2, 3, false] : [3, 2, true];   // 칸 수(가로, 세로), 종이를 눕힐지
+async function photosToPdf(d, list, step) {
+  const raw = opt.fit === "raw", per = raw ? 1 : +opt.per, ps = [];
+  for (let at = 0; at < list.length; at += per) {
+    const part = []; for (const f of list.slice(at, at + per)) { await step(f.name); part.push(await photo(f, { max: opt.light ? 2000 : 0 })); }
+    const wide = part.filter(p => p.w > p.h).length * 2 > part.length || (part.length === 1 && part[0].w > part[0].h);
+    if (raw) { const p = part[0], k = A4[1] / Math.max(p.w, p.h); await onePhoto(d, addPage(d, p.w * k, p.h * k), [p], [[0, 0, p.w * k, p.h * k]]); continue; }
+    const [cols, rows, flat] = gridOf(per, wide), W = A4[flat ? 1 : 0], H = A4[flat ? 0 : 1], m = 28, gap = 14, cw = (W - m * 2 - gap * (cols - 1)) / cols, ch = (H - m * 2 - gap * (rows - 1)) / rows;
+    await onePhoto(d, addPage(d, W, H), part, part.map((p, i) => { const k = Math.min(cw / p.w, ch / p.h, 1.125), w = p.w * k, q = p.h * k, x = m + i % cols * (cw + gap) + (cw - w) / 2, y = H - m - (i / cols | 0) * (ch + gap) - (ch + q) / 2; return [x, y, w, q]; }));
+  }
+}
+async function onePhoto(d, g, part, boxes) {
+  const { PDFHexString } = await pdflib(); let s = "";
+  for (const [i, p] of part.entries()) {
+    const [x, y, w, q] = boxes[i];
+    if (p.u) { s += `q ${TURN[p.o](x, y, w, q).map(num).join(" ")} cm ${g.put(image(d, { Width: p.pw, Height: p.ph, ColorSpace: p.n === 1 ? "DeviceGray" : "DeviceRGB", Filter: "DCTDecode" }, p.u))} Do Q\n`; continue; }
+    const k = await pack(p.c), sx = w / k.W, sy = q / k.H; p.c.width = 0;
+    if (k.z) s += `q ${num(w)} 0 0 ${num(q)} ${num(x)} ${num(y)} cm ${g.put(image(d, { Width: k.W, Height: k.H, ColorSpace: ["Indexed", "DeviceRGB", k.n - 1, PDFHexString.of(k.pal)], Filter: "FlateDecode" }, k.z))} Do Q\n`;
+    for (const o of k.spots) s += `q ${num(o.w * sx)} 0 0 ${num(o.h * sy)} ${num(x + o.x * sx)} ${num(y + q - (o.y + o.h) * sy)} cm ${g.put(image(d, { Width: o.w, Height: o.h, ColorSpace: "DeviceRGB", Filter: "DCTDecode" }, o.b))} Do Q\n`;
+  }
+  g.end(s);
+}
+async function docToPdf(d, f, step) {                                      // 한글(또는 고칠 수 없는 PDF)을 쪽 그림 + 글자층으로
+  const src = await source(f);
+  try { for (let i = 0; i < src.n; i++) { await step(`${f.name} ${i + 1}/${src.n}쪽`, i / src.n); const { c, w, h: hh } = await src.draw(i, 300), k = await pack(c); c.width = 0; await putPacked(d, k, w, hh, src.runs ? await src.runs(i) : null); } }
+  finally { src.close(); }
+}
+async function pdfInto(d, f, pages, step) {                                // PDF 쪽을 원본 그대로 옮기기
+  const s = await editPdf(f); if (!s) return docToPdf(d, f, step);
+  try { if (s.catalog.has(PL.PDFName.of("AcroForm"))) s.getForm().flatten({ updateFieldAppearances: false }); } catch (e) { console.warn("form", e); }    // 양식 칸에 쓴 내용이 사라지지 않게 굳힘
+  let ps; try { ps = await d.copyPages(s, pages ?? s.getPageIndices()); } catch (e) { console.warn(f.name, e); return docToPdf(d, f, step); }      // 옮길 수 없는 쪽은 그림으로
+  for (const p of ps) d.addPage(p);
+}
+async function join(d, list, step) {                                       // 여러 파일을 순서대로 한 PDF에
+  const marks = [];
+  for (let i = 0; i < list.length;) {
+    const f = list[i], at = d.getPageCount(); await step(f.name);
+    if (f.kind === "img") { let j = i; while (j < list.length && list[j].kind === "img") j++; await photosToPdf(d, list.slice(i, j), step); i = j; }
+    else { if (f.kind === "pdf") await pdfInto(d, f, null, step); else await docToPdf(d, f, step); i++; }
+    if (d.getPageCount() > at) marks.push([base(f.name), at]);
+  }
+  if (marks.length > 1) bookmarks(d, marks);
+}
+function bookmarks(d, marks) {                                             // 합친 PDF 옆에 파일 이름으로 책갈피
+  const { PDFHexString, PDFName } = PL, c = d.context, root = c.nextRef(), refs = marks.map(() => c.nextRef());
+  marks.forEach(([t, p], i) => c.assign(refs[i], c.obj({ Title: PDFHexString.fromText(t), Parent: root, Dest: [d.getPage(p).ref, "Fit"], ...(i ? { Prev: refs[i - 1] } : {}), ...(i + 1 < refs.length ? { Next: refs[i + 1] } : {}) })));
+  c.assign(root, c.obj({ Type: "Outlines", First: refs[0], Last: refs.at(-1), Count: refs.length })); d.catalog.set(PDFName.of("Outlines"), root);
+}
+
+// 돌아가 있거나 잘려 있는 쪽을 바로 세운 사본. turns[i] = 쪽을 오른쪽으로 몇 도 돌려 보이게 할지
+async function flatPdf(d, turns) {
+  const { PDFName } = PL, N = s => PDFName.of(s), cx = d.context;
+  try { if (d.catalog.has(N("AcroForm"))) d.getForm().flatten({ updateFieldAppearances: false }); } catch (e) { console.warn("form", e); }
+  d.getPages().forEach((p, i) => {
+    const m = p.getMediaBox(), c = p.getCropBox(), x0 = Math.max(m.x, c.x), y0 = Math.max(m.y, c.y), x1 = Math.min(m.x + m.width, c.x + c.width), y1 = Math.min(m.y + m.height, c.y + c.height), w = x1 - x0, q = y1 - y0, r = ((turns[i] ?? p.getRotation().angle) % 360 + 360) % 360;
+    if (!r && !x0 && !y0 && w === m.width && q === m.height && !p.getRotation().angle) return;
+    const M = { 0: [1, 0, 0, 1, -x0, -y0], 90: [0, -1, 1, 0, -y0, x1], 180: [-1, 0, 0, -1, x1, y1], 270: [0, 1, -1, 0, y1, -x0] }[r]; if (!M) return;
+    const [W, H] = r % 180 ? [q, w] : [w, q], n = p.node;
+    n.normalize(); n.wrapContentStreams(cx.register(cx.stream(`q 0 0 ${num(W)} ${num(H)} re W n ${M.map(num).join(" ")} cm\n`)), cx.register(cx.stream("\nQ")));
+    n.set(N("MediaBox"), cx.obj([0, 0, W, H])); n.set(N("CropBox"), cx.obj([0, 0, W, H])); n.set(N("Rotate"), cx.obj(0)); n.delete(N("Annots"));
+  });
+  return save(d, { useObjectStreams: false });
+}
+
+/* ---------- 한글(HWPX) 만들기 ---------- 틀은 한글 프로그램이 만든 빈 문서에서 가져왔습니다 */
+const HEADER = "7V1Nb9vIGf4rhPayPcQUKerLWO9CluVYiSwZllw3lwQjaiRyza+SVBTvKUVRYIEe2kMWWLR7aFCgzQYBGrQ9BEX7h1bOf+g7MyRF0VxJ9FprWx5fzCHnnXneed9nvjXz2RcvTEN4jl1Pt62dnLSVzwnYUu2Bbo12cie9/QeVnOD5yBogw7bwTu4ceznhi88/07RtDaOBAOKWt62hnZzm+862KE4mky0NQRLmlmpvnbmiNnFMQ5TzkiQix8mFEs5KEg5y0chFjjaTk/IrSJZSJL2VcvSw6kNZRFLqSlKq7eJIRFtJhBTfTGQ1cJru+bZ7HomZK0mZyPOx+8BBoxlGZ/jjop6qYRMFOTrDUGYwKwpn7BpbtjsSB6qIDWxiy/dEaUsSw7h2In194AypgJzPl0X4Ootpw39VQ66/klln0cMEsDPuL8zLC2OqtjXUwa3HrrVtI0/3ti1kYm/bVwEvtga2OiaabMdjb1NKBIU2ccaW7pPcV8J6MHFOIH4d4ufiHJOBUlitW6CxlKNU6uORbrXHpkBsRN4KQ9v2LdtnAcAWPTu6Sv/7fYN9+/UY+SzhnEgTc/GwBX5Cn4e25Q+Rij1B97FJsyzn5r4IBiJUP6i1H560SL6WT6PJs2iCPtjJQSmQ6Du5j9+8ufj319PX76Z/+P3Fn18CknMHXvd6+zlB9xpmHw8GmArQBMjXpjW0QdrUjfMejbxfr/WePez0Dpr1nDDB+kiDHEugnGs7tsvUUXICmMB3wXlp7p7v2mf4l8jVI30F5Jpd/9xgJWNgH9x8aLsmDZr6wNAt9unFQZAHLSMx0GteQemygu9fffztN3daQTFm6TSzt2q9Zptb/Z5ZHcj+qMatfs+s/qh2VGs3ug1u+HtmeEDYOOZWv2dW7z453O3wHt19M/tJl3N9w40eD3ls/Gi7A+zu64YRG+gVcolvYfn4movxHgOroYE9oY8qDH2x26JQ2p02dBP6LkZndWwYXUxmU3zMPgYF5hnI04JCZfHrrg2aMyfTvbo9JgmSEBuX9pF61s0qZOChv0s1mJOa6AMfplnyW5JgmsQAhg1Cn+TpXzgOJkV5RVnfdq4o2bd93zavKDzQ0ci2kBEIdjut5t4KkuKcmdOsLnOrb5zVNXV7CPbddceeRkMT3aIBWgHWWXwLZm1zgoZg1ip480mV/kGlZDhk3jbwoLnEljtU4Y471KVClrO4VBbppFNlkU1xqyzi11SdzIdZi0MmQY+gFcTQCqbMLrLPYY9DC1s1koHg4xd+fT5T6kDzLjv28D60cV2HNuZ5+uIxdi26MEEkzs1D5J5FThbha+4d4+FcxwfCwABrNGYzpga0y6xZhpdfIvr0JXKQhT3WCtu+RnxHopn0bSYF2buxOVbSts8SJSqEyZLnMGHyHEuaBMPE8/lY8vl8lEFkPA80B2WjTGZZzDKYS36WeCzpKOHImbHR/Wq9yO3h0MP+tQIXI59Kupd0q9zruozE3euWuJc8c68q9y7uXdfrXYXb5F28adww71J43XUd3vWgGOVBHoMsyOMsBxIKMiCPYfrkmSUPT5vpZMVY/6uU9DK5UVZ2i9zLeB12VfcqxdxL4pUYd6+f6l7ipckLNkuD+mnTGcEcOv0azmagsW/3UL8FU0rx8DHz0mjaJxKREiLSchF5WS7R+sAcbpqKNYalDRdsH1Mj2GYWfQpxwc5O14+m4sjs3AHZ1Bm8pmsVzzHr5CFDH4ERWo39Hi3bpuX5p2wmKVCoaQ0wy4xNMdUGX46DNRFC2g61K1tXOWoc1xvtXvwDtCQQERDuw8IIguBe82ETYjBbBbRU5KpSLZXlapF8wOoZ6htsKvGptEXLI9RhiULyDSjEttg96z5ptWq7rcbqqsmZVCvcflsVfpFFIeUu2UrJpFrx1tvq06fFTBqV7pCxPn1ayqRb+QZ0qzeP663G3rMMVoPK/mk5i16VG9TrSrYjGlayaFi9Oa98VDvsrOqR4rJmOH8Dehx3DmvtZ93DWqu1qnWCvknU3UgEvUjNtC6XLOVi38NOF+3nBPnm6Y4LUDLo/pFeOllTDDdPkH6ghZye/dAN+zljx3Gx55FYbQrDY8kQ1LFNILRwBc129a8gTQRF/uik22vuP6H7931dJa92a91GqwnDBjH6GQzpUsVXI/VBCDSwXLSgR9ZCu7ABhEjQQIt0bk9h/LGTe9xoHD077RzvBWumbdtK/wpmtScdF5ZvWbf4DGPnVPe1NlgxekF0ZVqSHxXskgR3Mew6YWVGtpycws9jQJ3jRu1xAI+4TzcYOeCapyOrEQyYWAjKbqaLiVz41QJdedZhtRX23zxHxjgYbsHvHoACp0cnbai22GI1WYNdEoWutC6JA4Z8viSKBeWwKIoYRw+Lw1AWodb+PC+CRGBmIy2ncFk0bfwosHFM1H9nwajHH4R7thML7dLl3tDBLfglElvPHllgtkMKODaiYQRJckXiXNkwrhToHAeny1roIs/TRYrTRb5lfOmc9Og3TplllJE5ZdZHmcJGUEbilJmjjMIpsz7KKBtBGZlTZo4yJU6Z9VGmuBGUKXDKzFGmwimzPsqUNoIyCqfMHGWkPOfM+jhT3gjOFDln5jnDJwDWyJnKRnCmxDkzzxk+A7BGzlT5skzg13wN84bIUrw7a5h8wf9OtS4P5JK8gYQp3B3C3OCqP9uJxNuWe9223CGq3OSKP+fK7eWKrORXoEspf+82lCXW+2XetnC+rNa2SMr9Y4vC2bJRbJHlPCfMOglT5ITZKMIoCifMWgmzaJn/hifHnG1vQi7IoI8q8rAA/124okJ38eABvW2D/SI/0wUumZZ1Kqz0WPYUxwAP0djwM1JajEuKcc34klHEGr6dZ51EL3OiLyB6lRP9Z/09BSf62ohe4URfQPQyJ/rP16LzPe3rJDrfBcJ/yH7loe51LT3cnX0g8g3uAyFlRm5S4XTh5z7cTq6Ilw5RYSf/kYtm4uepBGcZ0vfRcSpM3doxXANIOnE7OXZLzg8fXpLrRkdt+q5NjoAxiCORXGIkjJ8CQ06LgXKn99vMXpHLiJp7ZCuXAmVi2OrZPr3wJjqfMEIjpaL514fpuw8xKLv24DwBRFoORMoCRE4D8sP77y7+9EqQYlA6Y594Dnk3h0dejkfOgqewAI+cgkdO4Cksx1PIgkdZgKeQgqeQwKMsx6NkwVNcgEdJwaMk8BSX4ylmwVNagKeYgqeYwFNajqeUBU95AZ5SCp5SAk95OZ5yFjyVBXjKKXjKCTyV5XgqWfBUF+CppOCpJOufFQBVM9WE+QWIqimIqklEK7iQlK1ylhZVivm0WjGfBLWCH0mZKmopqqnrB7XjENTF2/8J039+/fHbeLNxBF0ggXX8ljRj0k9txlKr6+mbD9O/vZv+/Y8xTORst0twqgk4ckohZaqtpR+prn9z8df/xsDsB/eMJ42WLJ5CCp5MtbWUWl1P//FhHk+DXXV+FTiZKmsptbaefv9q+vZNDM4hNu0klmS/Q0nBkqmillJr6ov3b6avXwoXf/lu+vb7GKRepy4csLFHElmyB1JMQZapypYqC5BJCVDJ/pCU7ICUUuBkqrGl6gI4cgJOsjskKSvAyVRfy/kFcAoJOMnekFRcDkfOVAPJqXX1xX9eX/zu2xiYOnLIvZRJONUVeq/LamkxGn6wZxcPW7rH5mlhRtiBQS2cELlnq2OTDBvheMsR9mH4ApPCJh1hwTTxr9hoxUDn9hgOemdCuqH75+FB3pcSYned2WqHKhYO7c50cpsnRIWTMdlYuGnBMeG6H0wdsHov9i5Ifz4huNdTPYOCGcH58tZQHwlDA41geF0shfHJPMDn/wc=";
+const NS = `xmlns:ha="http://www.hancom.co.kr/hwpml/2011/app" xmlns:hp="http://www.hancom.co.kr/hwpml/2011/paragraph" xmlns:hp10="http://www.hancom.co.kr/hwpml/2016/paragraph" xmlns:hs="http://www.hancom.co.kr/hwpml/2011/section" xmlns:hc="http://www.hancom.co.kr/hwpml/2011/core" xmlns:hh="http://www.hancom.co.kr/hwpml/2011/head" xmlns:hhs="http://www.hancom.co.kr/hwpml/2011/history" xmlns:hm="http://www.hancom.co.kr/hwpml/2011/master-page" xmlns:hpf="http://www.hancom.co.kr/schema/2011/hpf" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf/" xmlns:ooxmlchart="http://www.hancom.co.kr/hwpml/2016/ooxmlchart" xmlns:epub="http://www.idpf.org/2007/ops" xmlns:config="urn:oasis:names:tc:opendocument:xmlns:config:1.0" xmlns:hwpunitchar="http://www.hancom.co.kr/hwpml/2016/HwpUnitChar"`;
+const SEC = `<hp:secPr id="" textDirection="HORIZONTAL" spaceColumns="1134" tabStop="8000" outlineShapeIDRef="1" memoShapeIDRef="0" textVerticalWidthHead="0" masterPageCnt="0"><hp:grid lineGrid="0" charGrid="0" wonggojiFormat="0"/><hp:startNum pageStartsOn="BOTH" page="0" pic="0" tbl="0" equation="0"/><hp:visibility hideFirstHeader="0" hideFirstFooter="0" hideFirstMasterPage="0" border="SHOW_ALL" fill="SHOW_ALL" hideFirstPageNum="0" hideFirstEmptyLine="0" showLineNumber="0"/><hp:lineNumberShape restartType="0" countBy="0" distance="0" startNumber="0"/><hp:pagePr landscape="WIDELY" width="59528" height="84186" gutterType="LEFT_ONLY"><hp:margin header="4252" footer="4252" gutter="0" left="8504" right="8504" top="5668" bottom="4252"/></hp:pagePr><hp:footNotePr><hp:autoNumFormat type="DIGIT" userChar="" prefixChar="" suffixChar=")" supscript="0"/><hp:noteLine length="-1" type="SOLID" width="0.12 mm" color="#000000"/><hp:noteSpacing betweenNotes="283" belowLine="567" aboveLine="850"/><hp:numbering type="CONTINUOUS" newNum="1"/><hp:placement place="EACH_COLUMN" beneathText="0"/></hp:footNotePr><hp:endNotePr><hp:autoNumFormat type="DIGIT" userChar="" prefixChar="" suffixChar=")" supscript="0"/><hp:noteLine length="14692344" type="SOLID" width="0.12 mm" color="#000000"/><hp:noteSpacing betweenNotes="0" belowLine="567" aboveLine="850"/><hp:numbering type="CONTINUOUS" newNum="1"/><hp:placement place="END_OF_DOCUMENT" beneathText="0"/></hp:endNotePr><hp:pageBorderFill type="BOTH" borderFillIDRef="1" textBorder="PAPER" headerInside="0" footerInside="0" fillArea="PAPER"><hp:offset left="1417" right="1417" top="1417" bottom="1417"/></hp:pageBorderFill><hp:pageBorderFill type="EVEN" borderFillIDRef="1" textBorder="PAPER" headerInside="0" footerInside="0" fillArea="PAPER"><hp:offset left="1417" right="1417" top="1417" bottom="1417"/></hp:pageBorderFill><hp:pageBorderFill type="ODD" borderFillIDRef="1" textBorder="PAPER" headerInside="0" footerInside="0" fillArea="PAPER"><hp:offset left="1417" right="1417" top="1417" bottom="1417"/></hp:pageBorderFill></hp:secPr>`;
+const xml = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "");
+const mm = v => Math.round(v * 283.465);                                   // 밀리미터 → 한글 단위(1/7200인치)
+// secs: [{ w, h, m 여백, flat 눕힘, body: [문단 XML] }], pics: [{ ext, data }]
+async function hwpx(secs, pics, title) {
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>', now = new Date().toISOString().slice(0, 19) + "Z", files = [], add = (name, s, squeeze = true) => files.push({ name, data: typeof s === "string" ? enc.encode(s) : s, squeeze });
+  const head = dec.decode(await inflate(b64(HEADER))).replace('secCnt="1"', `secCnt="${secs.length}"`);
+  add("mimetype", "application/hwp+zip", false);
+  add("version.xml", X + '<hv:HCFVersion xmlns:hv="http://www.hancom.co.kr/hwpml/2011/version" tagetApplication="WORDPROCESSOR" major="5" minor="1" micro="0" buildNumber="1" os="1" xmlVersion="1.2" application="Hancom Office Hangul" appVersion="11, 0, 0, 2129 WIN32LEWindows_8"/>', false);
+  add("Contents/header.xml", head);
+  secs.forEach((s, i) => {
+    const m = s.m, sec = SEC.replace(/<hp:pagePr .*?<\/hp:pagePr>/s, `<hp:pagePr landscape="${s.flat ? "NARROWLY" : "WIDELY"}" width="${s.w}" height="${s.h}" gutterType="LEFT_ONLY"><hp:margin header="0" footer="0" gutter="0" left="${m}" right="${m}" top="${m}" bottom="${m}"/></hp:pagePr>`);
+    const first = `<hp:run charPrIDRef="0">${sec}<hp:ctrl><hp:colPr id="" type="NEWSPAPER" layout="LEFT" colCount="1" sameSz="1" sameGap="0"/></hp:ctrl></hp:run>`;
+    add(`Contents/section${i}.xml`, X + `<hs:sec ${NS}>` + s.body.map((b, k) => `<hp:p id="${3121190098 + k}" paraPrIDRef="20" styleIDRef="0" pageBreak="${k ? 1 : 0}" columnBreak="0" merged="0">${k ? "" : first}<hp:run charPrIDRef="0">${b.x}<hp:t/></hp:run>${seg1(b.h, (s.flat ? s.h : s.w) - m * 2)}</hp:p>`).join("") + "</hs:sec>");
+  });
+  pics.forEach((p, i) => add(`BinData/image${i + 1}.${p.ext}`, p.data, false));
+  add("Preview/PrvText.txt", "\r\n");
+  add("settings.xml", X + '<ha:HWPApplicationSetting xmlns:ha="http://www.hancom.co.kr/hwpml/2011/app" xmlns:config="urn:oasis:names:tc:opendocument:xmlns:config:1.0"><ha:CaretPosition listIDRef="0" paraIDRef="0" pos="0"/></ha:HWPApplicationSetting>');
+  const R = "http://www.hancom.co.kr/hwpml/2016/meta/pkg#", part = (n, k) => `<rdf:Description rdf:about=""><ns0:hasPart xmlns:ns0="${R}" rdf:resource="${n}"/></rdf:Description><rdf:Description rdf:about="${n}"><rdf:type rdf:resource="${R}${k}"/></rdf:Description>`;
+  add("META-INF/container.rdf", X + `<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">${part("Contents/header.xml", "HeaderFile")}${secs.map((_, i) => part(`Contents/section${i}.xml`, "SectionFile")).join("")}<rdf:Description rdf:about=""><rdf:type rdf:resource="${R}Document"/></rdf:Description></rdf:RDF>`);
+  add("Contents/content.hpf", X + `<opf:package ${NS} version="" unique-identifier="" id=""><opf:metadata><opf:title>${xml(title)}</opf:title><opf:language>ko</opf:language><opf:meta name="creator" content="text"/><opf:meta name="subject" content="text"/><opf:meta name="description" content="text"/><opf:meta name="CreatedDate" content="text">${now}</opf:meta><opf:meta name="ModifiedDate" content="text">${now}</opf:meta><opf:meta name="keyword" content="text"/></opf:metadata><opf:manifest><opf:item id="header" href="Contents/header.xml" media-type="application/xml"/>${pics.map((p, i) => `<opf:item id="image${i + 1}" href="BinData/image${i + 1}.${p.ext}" media-type="image/${p.ext}" isEmbeded="1"/>`).join("")}${secs.map((_, i) => `<opf:item id="section${i}" href="Contents/section${i}.xml" media-type="application/xml"/>`).join("")}<opf:item id="settings" href="settings.xml" media-type="application/xml"/></opf:manifest><opf:spine><opf:itemref idref="header" linear="yes"/>${secs.map((_, i) => `<opf:itemref idref="section${i}" linear="yes"/>`).join("")}</opf:spine></opf:package>`);
+  add("META-INF/container.xml", X + '<ocf:container xmlns:ocf="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:hpf="http://www.hancom.co.kr/schema/2011/hpf"><ocf:rootfiles><ocf:rootfile full-path="Contents/content.hpf" media-type="application/hwpml-package+xml"/><ocf:rootfile full-path="Preview/PrvText.txt" media-type="text/plain"/><ocf:rootfile full-path="META-INF/container.rdf" media-type="application/rdf+xml"/></ocf:rootfiles></ocf:container>');
+  add("META-INF/manifest.xml", X + '<odf:manifest xmlns:odf="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"/>');
+  return zip(files, "application/hwp+zip");
+}
+const seg1 = (hh, w) => `<hp:linesegarray><hp:lineseg textpos="0" vertpos="0" vertsize="${hh}" textheight="${hh}" baseline="${Math.round(hh * .85)}" spacing="600" horzpos="0" horzsize="${w}" flags="393216"/></hp:linesegarray>`;   // 줄 정보: 한글 프로그램이 적는 값과 같은 계산
+let uid = 1000;
+const pic = (n, w, q, pw, ph, page) => { const id = ++uid; w = Math.round(w); q = Math.round(q); const W = pw * 75, H = ph * 75; return `<hp:pic id="${1500000000 + id}" zOrder="${id - 1000}" numberingType="PICTURE" textWrap="${page ? "BEHIND_TEXT" : "TOP_AND_BOTTOM"}" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" href="" groupLevel="0" instid="${400000000 + id}" reverse="0"><hp:offset x="0" y="0"/><hp:orgSz width="${w}" height="${q}"/><hp:curSz width="0" height="0"/><hp:flip horizontal="0" vertical="0"/><hp:rotationInfo angle="0" centerX="${w >> 1}" centerY="${q >> 1}" rotateimage="1"/><hp:renderingInfo><hc:transMatrix e1="1" e2="0" e3="0" e4="0" e5="1" e6="0"/><hc:scaMatrix e1="1" e2="0" e3="0" e4="0" e5="1" e6="0"/><hc:rotMatrix e1="1" e2="0" e3="0" e4="0" e5="1" e6="0"/></hp:renderingInfo><hc:img binaryItemIDRef="image${n}" bright="0" contrast="0" effect="REAL_PIC" alpha="0"/><hp:imgRect><hc:pt0 x="0" y="0"/><hc:pt1 x="${w}" y="0"/><hc:pt2 x="${w}" y="${q}"/><hc:pt3 x="0" y="${q}"/></hp:imgRect><hp:imgClip left="0" right="${W}" top="0" bottom="${H}"/><hp:inMargin left="0" right="0" top="0" bottom="0"/><hp:imgDim dimwidth="${W}" dimheight="${H}"/><hp:effects/><hp:sz width="${w}" widthRelTo="ABSOLUTE" height="${q}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="${page ? 0 : 1}" affectLSpacing="0" flowWithText="${page ? 0 : 1}" allowOverlap="${page ? 1 : 0}" holdAnchorAndSO="0" vertRelTo="${page ? "PAPER" : "PARA"}" horzRelTo="${page ? "PAPER" : "PARA"}" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="0" right="0" top="0" bottom="0"/><hp:shapeComment/></hp:pic>`; };
+const cell = (r, c, w, q, line, inner = "", ih = 1000) => `<hp:tc name="" header="0" hasMargin="0" protect="0" editable="0" dirty="0" borderFillIDRef="${line ? 3 : 1}"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0"><hp:p id="2147483648" paraPrIDRef="20" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="0">${inner}<hp:t/></hp:run>${seg1(ih, w - 282)}</hp:p></hp:subList><hp:cellAddr colAddr="${c}" rowAddr="${r}"/><hp:cellSpan colSpan="1" rowSpan="1"/><hp:cellSz width="${w}" height="${q}"/><hp:cellMargin left="141" right="141" top="141" bottom="141"/></hp:tc>`;
+async function photosToHwpx(list, step) {
+  const per = +opt.per, cap = !!opt.cap, pics = [], secs = [], ps = [];
+  for (const f of list) {
+    await step(f.name); const p = await photo(f, { max: opt.light ? 2000 : 0, upright: true });
+    let ext = "jpg", data = p.u; if (!data) { const png = f.sub === "png" && !(opt.light && Math.max(p.w, p.h) >= 2000); data = await buf(await toBlob(p.c, png ? "image/png" : "image/jpeg")); if (png) ext = "png"; p.c.width = 0; }
+    pics.push({ ext, data }); ps.push({ n: pics.length, w: p.w, h: p.h });
+  }
+  const most = ps.filter(p => p.w > p.h).length * 2 > ps.length;
+  for (let at = 0; at < ps.length; at += per) {
+    const part = ps.slice(at, at + per), [cols, rows, flat] = gridOf(per, per === 1 ? part[0].w > part[0].h : most), W = mm(flat ? 297 : 210), H = mm(flat ? 210 : 297), m = mm(15), iw = W - m * 2 - 600, ih = H - m * 2 - 5600; let body;
+    if (per === 1 && !cap) { const p = part[0], k = Math.min(iw / p.w, ih / p.h); body = { x: pic(p.n, p.w * k, p.h * k, p.w, p.h), h: Math.round(p.h * k) }; }
+    else {
+      const cw = Math.floor(iw / cols), low = cap ? 2400 : 0, ch = Math.floor(ih / rows) - low; let tr = "";
+      for (let r = 0; r < rows; r++) {
+        const at = c => part[r * cols + c], C = [...Array(cols).keys()];
+        tr += `<hp:tr>${C.map(c => { const p = at(c); if (!p) return cell(cap ? r * 2 : r, c, cw, ch, cap); const k = Math.min((cw - 600) / p.w, (ch - 600) / p.h); return cell(cap ? r * 2 : r, c, cw, ch, cap, pic(p.n, p.w * k, p.h * k, p.w, p.h), Math.round(p.h * k)); }).join("")}</hp:tr>`;
+        if (cap) tr += `<hp:tr>${C.map(c => cell(r * 2 + 1, c, cw, low, true)).join("")}</hp:tr>`;
+      }
+      const R = cap ? rows * 2 : rows, id = ++uid;
+      body = { h: (ch + low) * rows, x: `<hp:tbl id="${1500000000 + id}" zOrder="${id - 1000}" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="0" rowCnt="${R}" colCnt="${cols}" cellSpacing="0" borderFillIDRef="${cap ? 3 : 1}" noAdjust="0"><hp:sz width="${cw * cols}" widthRelTo="ABSOLUTE" height="${(ch + low) * rows}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="1" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="PARA" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="0" right="0" top="0" bottom="0"/><hp:inMargin left="141" right="141" top="141" bottom="141"/>${tr}</hp:tbl>` };
+    }
+    const last = secs.at(-1); if (last && last.flat === flat) last.body.push(body); else secs.push({ w: mm(210), h: mm(297), m, flat, body: [body] });
+  }
+  return hwpx(secs, pics, base(list[0].name));
+}
+async function pagesToHwpx(f, step) {                                      // 쪽을 통째로 그림으로
+  const src = await source(f), secs = [], pics = [];
+  try {
+    for (let i = 0; i < src.n; i++) {
+      await step(`${f.name} ${i + 1}/${src.n}쪽`, i / src.n); const { c, w, h: hh } = await src.draw(i, 200), W = Math.round(w * 100), H = Math.round(hh * 100);
+      const j = await toBlob(c, "image/jpeg", .88), g = await toBlob(c, "image/png"), png = g.size < j.size * 1.3; pics.push({ ext: png ? "png" : "jpg", data: await buf(png ? g : j) });
+      const body = { x: pic(pics.length, W, H, c.width, c.height, true), h: 1000 }, last = secs.at(-1); c.width = 0;
+      if (last && last.w === W && last.h === H) last.body.push(body); else secs.push({ w: W, h: H, m: mm(10), flat: false, body: [body] });
+    }
+  } finally { src.close(); }
+  return hwpx(secs, pics, base(f.name));
+}
+// rhwp가 만든 HWPX 다듬기: 한글 프로그램이 모르는 표시를 빼고 제목을 넣음
+async function tidy(u, title) {
+  const out = [];
+  for (const e of unzip(u)) {
+    if (/^META-INF\/rhwp/.test(e.name)) continue;
+    if (e.name === "Contents/content.hpf" || /^Contents\/section\d+\.xml$/.test(e.name)) {
+      let s = dec.decode(e.method === 8 ? await inflate(e.raw) : e.raw);
+      if (e.name.endsWith(".hpf")) s = s.replace(/<opf:item\b[^>]*META-INF\/rhwp[^>]*\/>/g, "").replace(/(<opf:meta name="creator" content="text")>rhwp<\/opf:meta>/, "$1/>").replace(/<opf:title\/>|<opf:title><\/opf:title>/, () => `<opf:title>${xml(title)}</opf:title>`);
+      else s = s.replaceAll('newNum="0"', 'newNum="1"');
+      out.push({ name: e.name, data: enc.encode(s), squeeze: true });
+    } else out.push(e);
+  }
+  out.sort((a, b) => (b.name === "mimetype") - (a.name === "mimetype"));
+  return zip(out, "application/hwp+zip");
+}
+
+/* ---------- 할 일 ---------- */
+const JOBS = {
+  pdf: { name: "PDF로", sub: "한글·사진", take: f => f.kind !== "pdf", go: "PDF로 바꾸기" },
+  jpg: { name: "JPEG로", sub: "PDF·한글", take: f => f.sub !== "jpg", go: "JPEG로 바꾸기" },
+  hwpx: { name: "한글 파일로", sub: "PDF·사진·HWP", take: f => f.sub !== "hwpx", go: "한글(HWPX)로 바꾸기" },
+  merge: { name: "PDF 합치기", sub: "한글·사진도 함께", take: () => true, go: "하나로 합치기" },
+  turn: { name: "PDF 회전", sub: "자동으로 똑바로", take: f => f.kind === "pdf", go: "똑바로 돌려 저장하기", sheet: true },
+  split: { name: "PDF 나누기", sub: "쪽 뽑기·빼기", take: f => f.kind === "pdf", go: "나누어 저장하기", sheet: true },
+  small: { name: "용량 줄이기", sub: "PDF·사진", take: f => f.kind !== "hwp", go: "용량 줄이기" },
+  lock: { name: "PDF 암호", sub: "열 때 암호 묻기", take: f => f.kind === "pdf", go: "암호 넣어 저장하기" },
+  text: { name: "글자 뽑기", sub: "스캔·사진도 읽기", take: () => true, go: "글자 뽑기" }
+};
+const opt = Object.assign({ fit: "a4", per: "1", light: false, cap: false, dpi: "200", how: "keep", cut: "take", every: "1", lv: "2", joinImg: "1", joinDoc: "0" }, memo.get("opt", {}));
+let files = [], job = memo.get("job", ""), run = null, range = "", secret = "", outs = [], seq = 0;
+if (!JOBS[job]) job = "";
+const usable = () => job ? files.filter(JOBS[job].take) : [];
+const base = n => n.replace(/\.[^.]+$/, "") || n;
+const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/* ---------- 1 파일 넣기 ---------- */
+async function sniff(file) {                                               // 이름이 아니라 내용으로 종류를 알아냄
+  const b = new Uint8Array(await file.slice(0, 1100).arrayBuffer()), s = String.fromCharCode(...b), ext = (file.name.match(/\.(\w+)$/) || [])[1]?.toLowerCase() || "";
+  if (s.slice(0, 1024).includes("%PDF-")) return ["pdf", "pdf"];
+  if (s.startsWith("HWP Document File") || (s.startsWith("\xD0\xCF\x11\xE0") && !/^(doc|xls|ppt|msg|show|cell)$/.test(ext))) return ["hwp", "hwp"];
+  if (s.startsWith("PK") && (s.includes("hwp+zip") || ext === "hwpx")) return ["hwp", "hwpx"];
+  if (s.startsWith("\xFF\xD8")) return ["img", "jpg"];
+  if (s.startsWith("\x89PNG")) return ["img", "png"];
+  if (s.startsWith("GIF8") || s.startsWith("BM") || (s.startsWith("RIFF") && s.slice(8, 12) === "WEBP") || /^ftypavif/.test(s.slice(4))) return ["img", "etc"];
+  if (/^ftyp(hei|hev|mif)/.test(s.slice(4))) return APPLE ? ["img", "etc"] : [null, "아이폰 사진(HEIC)은 이 브라우저가 열지 못합니다. JPG로 저장해서 넣어 주세요."];
+  if (/^(docx?|xlsx?|pptx?)$/.test(ext)) return [null, "워드·엑셀·파워포인트 파일은 바꿀 수 없습니다. 그 프로그램에서 PDF로 저장해서 넣어 주세요."];
+  return [null, "한글(HWP·HWPX)·PDF·사진 파일만 넣을 수 있습니다."];
+}
+async function add(list) {
+  const bad = [];
+  for (const file of list) {
+    if (!file.size) { bad.push(`${file.name}: 빈 파일입니다.`); continue; }
+    let k; try { k = await sniff(file); } catch { k = [null, "파일을 읽지 못했습니다."]; }
+    if (!k[0]) { bad.push(`${file.name}: ${k[1]}`); continue; }
+    files.push({ id: ++seq, file, name: file.name || "사진.png", kind: k[0], sub: k[1], url: k[0] === "img" ? URL.createObjectURL(file) : "" });
+  }
+  $("#addBad").textContent = bad.join("\n"); $("#addBad").hidden = !bad.length;
+  if (files.some(f => f.kind === "hwp")) hwp("ready").catch(() => {}); if (files.some(f => f.kind === "pdf")) pdfjs().catch(() => {});      // 필요한 도구를 미리 받아 둠
+  if (files.length && job && !usable().length) job = "";                    // 지난번에 고른 일이 이 파일에는 안 맞으면 다시 고르게
+  draw();
+}
+const TAG = { pdf: "PDF", hwp: "HWP", hwpx: "HWPX", jpg: "JPG", png: "PNG", etc: "사진" };
+function draw() {
+  const use = usable();
+  $("#head").hidden = !files.length; $("#byName").hidden = files.length < 3; $("#cnt").textContent = `${files.length}개`;
+  $("#list").replaceChildren(...files.map((f, i) => {
+    const off = job && !use.includes(f), mv = (t, l, dis, fn) => { const b = h("button", { type: "button", textContent: t, title: l, disabled: dis, onclick: fn }); b.setAttribute("aria-label", `${f.name} ${l}`); return b; };
+    const li = h("li", { className: off ? "off" : "" }, h("span", { className: "tag " + f.kind }, f.url ? h("img", { src: f.url, alt: "", loading: "lazy", decoding: "async" }) : TAG[f.sub]),
+      h("span", { className: "nm" }, f.name, h("small", {}, kb(f.file.size) + (off ? " · 이 일에는 쓰지 않음" : ""))),
+      h("span", { className: "mv" }, files.length > 1 ? mv("↑", "위로", !i, () => { files.splice(i - 1, 0, files.splice(i, 1)[0]); changed(); }) : null, files.length > 1 ? mv("↓", "아래로", i === files.length - 1, () => { files.splice(i + 1, 0, files.splice(i, 1)[0]); changed(); }) : null, mv("✕", "빼기", false, () => { if (f.url) URL.revokeObjectURL(f.url); files.splice(i, 1); changed(); })));
+    if (f.ask) {
+      const inp = h("input", { type: "text", placeholder: f.ask, autocomplete: "off", spellcheck: false }), ok = () => { if (!inp.value) return inp.focus(); f.pw = inp.value; f.ask = ""; changed(); };
+      inp.setAttribute("aria-label", `${f.name} 암호`); inp.onkeydown = e => { if (e.key === "Enter" && !e.isComposing) ok(); };
+      li.append(h("span", { className: "pw" }, inp, h("button", { type: "button", textContent: "확인", onclick: ok })));
+    }
+    return li;
+  }));
+  drawJob();
+}
+function changed() { $("#bad").hidden = true; draw(); }
+$("#pick").onchange = e => { add([...e.target.files]); e.target.value = ""; };
+if (!matchMedia("(pointer:coarse)").matches) $("#pick").accept = ".hwp,.hwpx,.pdf,.jpg,.jpeg,.png,.webp,.bmp,.gif,.avif";
+$("#clear").onclick = () => { files.forEach(f => f.url && URL.revokeObjectURL(f.url)); files = []; range = ""; $("#addBad").hidden = true; clearOut(); changed(); };
+$("#byName").onclick = () => { files.sort((a, b) => a.name.localeCompare(b.name, "ko", { numeric: true })); changed(); };
+{ let deep = 0; const has = e => [...(e.dataTransfer?.types || [])].includes("Files");
+  addEventListener("dragenter", e => { if (has(e)) { e.preventDefault(); deep++; document.body.classList.add("over"); } });
+  addEventListener("dragover", e => { if (has(e)) { e.preventDefault(); e.dataTransfer.dropEffect = run ? "none" : "copy"; } });
+  addEventListener("dragleave", e => { if (has(e) && --deep <= 0) { deep = 0; document.body.classList.remove("over"); } });
+  addEventListener("drop", e => { if (!has(e)) return; e.preventDefault(); deep = 0; document.body.classList.remove("over"); if (!run) add([...e.dataTransfer.files]); });
+  addEventListener("paste", e => { const l = [...(e.clipboardData?.files || [])]; if (l.length && !run) { e.preventDefault(); add(l); } }); }
+
+/* ---------- 2 할 일 · 3 고르기 ---------- */
+$("#jobs").append(...Object.entries(JOBS).map(([k, j]) => h("label", { className: "job" }, h("input", { type: "radio", name: "job", value: k, onchange: () => { job = k; memo.set("job", k); $("#bad").hidden = true; draw(); } }), h("b", {}, j.name), h("span", {}, j.sub))));
+const keep = () => memo.set("opt", opt);
+const seg = (key, title, items) => h("fieldset", {}, h("legend", {}, title), h("div", { className: "seg" }, ...items.map(([v, t]) => h("label", {}, h("input", { type: "radio", name: "o-" + key, value: v, checked: String(opt[key]) === v, onchange: () => { opt[key] = v; keep(); drawOpts(); } }), t))));
+const chk = (key, title) => h("label", { className: "chk" }, h("input", { type: "checkbox", checked: !!opt[key], onchange: e => { opt[key] = e.target.checked; keep(); } }), title);
+const line = (id, title, p) => h("div", {}, h("label", { className: "lb", htmlFor: id }, title), h("input", { type: "text", id, autocomplete: "off", spellcheck: false, ...p }));
+function drawOpts() {
+  const use = usable(), img = use.filter(f => f.kind === "img"), one = use.length === 1, o = [], page = () => { o.push(seg("fit", "종이", [["a4", "A4에 맞추기"], ["raw", "여백 없이 사진 크기로"]])); if (opt.fit !== "raw" && img.length > 1) o.push(per()); o.push(chk("light", "사진 용량 줄이기")); };
+  const per = () => seg("per", "한 쪽에 사진", [["1", "1장"], ["2", "2장"], ["4", "4장"], ["6", "6장"]]);
+  if (use.length) {
+    if (job === "pdf") { if (!one) o.push(seg(img.length === use.length ? "joinImg" : "joinDoc", "결과", [["1", "PDF 하나로"], ["0", "파일마다 따로"]])); if (img.length) page(); }
+    if (job === "merge" && img.length) page();
+    if (job === "jpg") { o.push(seg("dpi", "화질", [["150", "보통"], ["200", "선명"], ["300", "아주 선명"]])); if (img.length < use.length) o.push(line("rng", "바꿀 쪽", { value: range, placeholder: "모두 (일부만: 1-3, 5)", oninput: e => { range = e.target.value; } })); }
+    if (job === "hwpx") { if (use.some(f => f.kind === "pdf")) o.push(seg("how", "PDF를 한글로", [["keep", "모양 그대로"], ["edit", "글 고치기 쉽게"], ["pic", "그림으로"]])); if (img.length) { if (img.length > 1) o.push(per()); o.push(chk("cap", "사진 아래 설명 칸 넣기"), chk("light", "사진 용량 줄이기")); } }
+    if (job === "split") { o.push(seg("cut", "방법", [["take", "고른 쪽만 뽑기"], ["drop", "고른 쪽 빼기"], ["each", "몇 쪽씩 나누기"]]));
+      if (opt.cut === "each") o.push(h("div", {}, h("label", { className: "lb", htmlFor: "every" }, "몇 쪽씩"), h("input", { type: "number", id: "every", min: 1, max: 999, value: opt.every, oninput: e => { opt.every = String(Math.max(1, parseInt(e.target.value) || 1)); keep(); } })));
+      else o.push(line("rng", "쪽 번호", { value: range, placeholder: "예: 1-3, 5 (아래 그림을 눌러도 됩니다)", oninput: e => { range = e.target.value; paint(); drawGo(); } })); }
+    if (job === "small") o.push(seg("lv", "줄이는 정도", [["1", "조금"], ["2", "보통"], ["3", "많이"]]));
+    if (job === "lock") o.push(line("key", "암호", { value: secret, maxLength: 60, placeholder: "열 때 넣을 암호", oninput: e => { secret = e.target.value; drawGo(); } }), h("p", { className: "hint", style: "margin:-6px 0 0", textContent: "암호를 잊으면 열 수 없습니다. 원본 파일은 그대로 남습니다." }));
+  }
+  $("#opts").replaceChildren(...o);
+}
+function drawGo() {
+  const use = usable(), b = $("#go"), J = JOBS[job]; let t = J ? J.go : "할 일을 고르세요", off = !J;
+  if (!files.length) { t = "파일 고르기"; off = false; }
+  else if (J && !use.length) { t = "이 일에 맞는 파일이 없습니다"; off = true; }
+  else if (use.some(f => f.ask)) { t = "파일 암호를 먼저 넣으세요"; off = true; }
+  else if (job === "turn") { const n = sheet.items.filter(x => x.delta).length; if (!sheet.ready) { t = sheet.key ? "쪽을 살펴보는 중" : "파일을 확인하세요"; off = true; } else if (!n) { t = "돌릴 쪽이 없습니다"; off = true; } else t = `${n}쪽 돌려서 저장하기`; }
+  else if (job === "split") { if (!sheet.ready) { t = sheet.key ? "쪽을 읽는 중" : "파일을 확인하세요"; off = true; } else if (opt.cut !== "each") { const p = picked(), n = p?.length; if (!n) { t = p ? "쪽을 고르세요" : "쪽 번호를 확인하세요"; off = true; } else if (opt.cut === "drop" && n >= sheet.items.length) { t = "남는 쪽이 없습니다"; off = true; } else t = opt.cut === "take" ? `${n}쪽 뽑아 저장하기` : `${n}쪽 빼고 저장하기`; } }
+  else if (job === "lock" && !secret) { t = "암호를 넣으세요"; off = true; }
+  b.textContent = t; b.disabled = off || !!run;
+}
+function drawJob() {
+  document.querySelectorAll("#jobs input").forEach(i => { i.checked = i.value === job; });
+  $("#t3").textContent = job ? JOBS[job].name : "바꾸기"; drawOpts(); openSheet(); drawGo();
+}
+// "1-3, 5" → [0,1,2,4]. 틀리면 null
+function parse(s, n) {
+  const out = new Set(); s = s.replace(/쪽|페이지|p/gi, "").trim(); if (!s) return [];
+  for (const t of s.split(/[,，\s]+/).filter(Boolean)) { const m = t.match(/^(\d*)\s*[-~–]\s*(\d*)$/) || (/^\d+$/.test(t) ? [t, t, t] : null); if (!m || (!m[1] && !m[2])) return null; let a = +(m[1] || 1), b = +(m[2] || n); if (a > b) [a, b] = [b, a]; if (a < 1 || a > n) return null; for (let i = a; i <= Math.min(b, n); i++) out.add(i - 1); }
+  return [...out].sort((a, b) => a - b);
+}
+const brief = l => { const r = []; for (const i of l) { const e = r.at(-1); if (e && e[1] === i - 1) e[1] = i; else r.push([i, i]); } return r.map(([a, b]) => a === b ? a + 1 : `${a + 1}-${b + 1}`).join(", "); };
+
+/* ---------- 쪽 그림 (회전·나누기) ---------- */
+const sheet = { no: 0, key: "", items: [], docs: [], ready: false };
+const picked = () => parse(range, sheet.items.length);
+function closeSheet() { sheet.no++; sheet.key = ""; sheet.ready = false; sheet.items = []; sheet.docs.splice(0).forEach(shut); sheet.eye?.disconnect(); $("#pages").replaceChildren(); $("#sheetB").replaceChildren(); if (!sheet.text) $("#sheet").hidden = true; }
+async function openSheet() {
+  let use = usable(); if (!JOBS[job]?.sheet || !use.length || use.some(f => f.ask)) { if (sheet.key) closeSheet(); return; }
+  if (job === "split") use = use.slice(0, 1);                                // 나누기는 한 파일씩
+  const key = job + ":" + use.map(f => f.id + (f.pw || "")).join(); if (key === sheet.key) return;
+  closeSheet(); hideText(); if (job === "split") { range = ""; const r = $("#rng"); if (r) r.value = ""; }
+  const no = sheet.no; sheet.key = key; const gone = () => { if (no !== sheet.no) throw new Stop(); };
+  $("#sheet").hidden = false; $("#sheetT").textContent = "쪽을 읽는 중입니다"; $("#bad").hidden = true;
+  try {
+    const eye = sheet.eye = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { eye.unobserve(e.target); thumb(sheet.items[e.target.dataset.i], no); } }, { rootMargin: "400px" });
+    for (const f of use) {
+      const d = await openPdf(f); if (no !== sheet.no) { shut(d); return; }
+      sheet.docs.push(d); if (use.length > 1) $("#pages").append(h("h3", {}, f.name));
+      for (let i = 0; i < d.numPages; i++) {
+        const it = { f, d, i, k: sheet.items.length, delta: 0, st: "" }; sheet.items.push(it);
+        it.el = h("button", { type: "button", className: "pg", onclick: () => tap(it) }, h("span", { className: "box" }), h("span", {}, `${i + 1}쪽 `, h("span", { className: "st" }))); it.el.dataset.i = it.k;
+        $("#pages").append(it.el); eye.observe(it.el);
+      }
+    }
+    if (job === "split") { $("#sheetT").textContent = "쪽을 눌러 고르세요"; sheet.ready = true; const b = (t, fn) => h("button", { type: "button", className: "plain", textContent: t, onclick: fn }); $("#sheetB").append(b("모두 고르기", () => setRange(sheet.items.map(x => x.k))), b("고르기 취소", () => setRange([]))); if (usable().length > 1) tell("나누기는 한 번에 파일 하나씩 합니다. 목록의 첫 번째 PDF만 나눕니다."); paint(); drawGo(); return; }
+    paint(); drawGo(); await straighten(no, gone);
+  } catch (e) { if (no !== sheet.no || e instanceof Stop) return; closeSheet(); fail(e); drawGo(); }
+}
+async function thumb(it, no) {
+  try { const p = await it.d.getPage(it.i + 1), v = p.getViewport({ scale: 1 }), { c } = await drawPdf(p, 72 * 260 / Math.max(v.width, v.height)); if (no === sheet.no) put(it, c); } catch (e) { if (no === sheet.no) console.warn(e); }
+}
+function put(it, c) { it.el.firstChild.replaceChildren(c); spin(it); }
+const spin = it => { const c = it.el.querySelector("canvas"); if (c) c.style.transform = `rotate(${it.turned ?? it.delta}deg)`; };
+function tap(it) {
+  if (run) return;
+  if (job === "turn") return turn([it], 90);
+  if (opt.cut === "each") return;
+  const s = new Set(picked() || []); s.has(it.k) ? s.delete(it.k) : s.add(it.k); setRange([...s].sort((a, b) => a - b));
+}
+function setRange(l) { range = brief(l); const r = $("#rng"); if (r) r.value = range; paint(); drawGo(); }
+function turn(l, by) { for (const it of l) { it.turned = (it.turned ?? it.delta) + by; it.delta = (it.delta + by + 360) % 360; it.st = "직접"; } paint(); drawGo(); }
+function paint() {
+  const on = job === "split" && opt.cut !== "each" ? new Set(picked() || []) : null;
+  for (const it of sheet.items) {
+    const st = it.el.querySelector(".st"), turned = job === "turn" && it.delta;
+    it.el.classList.toggle("on", on ? on.has(it.k) : !!turned); it.el.classList.toggle("ask", job === "turn" && it.st === "ask" && !it.delta);
+    if (job === "turn") { st.textContent = turned ? { 90: "오른쪽으로 돌림", 180: "뒤집음", 270: "왼쪽으로 돌림" }[it.delta] : it.st === "ask" ? "확인 필요" : ""; it.el.setAttribute("aria-label", `${it.i + 1}쪽 ${st.textContent}, 누르면 오른쪽으로 90도 돌림`); }
+    else { st.textContent = ""; it.el.setAttribute("aria-pressed", String(!!on?.has(it.k))); }
+    spin(it);
+  }
+}
+
+/* ---------- 글자 읽기(스캔·사진)와 방향 알아내기 ---------- */
+const reader = { kor: null, osd: null };
+async function ocrWorker(k) {
+  return reader[k] ??= (async () => {
+    const [T, w, core] = await Promise.all([only("tess", async () => (await import(await jsUrl("tess"))).default), jsUrl("tessW"), jsUrl("tessCore")]);
+    let last; for (const c of [CDN[good], ...CDN]) {
+      try { return await T.createWorker(k, k === "osd" ? 0 : 1, { workerPath: w, workerBlobURL: false, corePath: core + "#.js", langPath: `${c}${TDATA}${k}@1.0.0/${k === "osd" ? "4.0.0" : "4.0.0_best_int"}`, legacyCore: true, legacyLang: k === "osd", errorHandler() {} }, k === "osd" ? { tessedit_pageseg_mode: "0" } : {}); } catch (e) { last = e; }
+    }
+    console.warn(last); throw new Say(NET);
+  })().catch(e => { reader[k] = null; throw e; });
+}
+function ocrKill() { for (const k in reader) { reader[k]?.then(w => w.terminate()).catch(() => {}); reader[k] = null; } }
+async function read(c, psm) { const w = await ocrWorker("kor"); await w.setParameters({ tessedit_pageseg_mode: String(psm), preserve_interword_spaces: "1" }); return (await guard(w.recognize(c, {}, { text: true }))).data; }
+const guard = p => run ? Promise.race([p, run.gone]) : p;                   // 취소를 누르면 기다리지 않고 바로 끝냄
+const spun = (c, deg, x = 0, y = 0, w = c.width, q = c.height) => { const o = deg % 180 ? cv(q, w) : cv(w, q), g = paper(o); g.translate(o.width / 2, o.height / 2); g.rotate(deg * Math.PI / 180); g.drawImage(c, x, y, w, q, -w / 2, -q / 2, w, q); return o; };
+// 이 쪽을 몇 도(오른쪽으로) 더 돌려야 똑바른지. 모르면 null
+async function lean(p) {
+  const t = await leanText(p); if (t.turn != null) return (t.turn - p.rotate + 360) % 360;
+  const { c } = await drawPdf(p, 150); try { return await leanScan(c); } finally { c.width = 0; }
+}
+async function leanText(p) {                                               // 글자가 들어 있는 PDF: 글자 방향 그대로 (turn = 똑바로 보일 때의 돌림 값)
+  const L = await pdfjs(), tc = await p.getTextContent(), n = [0, 0, 0, 0]; let all = 0;
+  for (const t of tc.items) { const len = t.str?.trim().length; if (!len) continue; const a = Math.atan2(t.transform[1], t.transform[0]) / Math.PI * 2, q = Math.round(a); all += len; if (Math.abs(a - q) < .25) n[(q + 4) % 4] += len; }
+  if (all >= 12) {
+    const ops = await p.getOperatorList(), hidden = ops.fnArray.some((f, i) => f === L.OPS.setTextRenderingMode && ops.argsArray[i][0] === 3), q = n.indexOf(Math.max(...n));
+    if (!hidden && n[q] >= all * .6) return { all, turn: q * 90 };
+  }
+  return { all, turn: null };                                              // 글자가 없거나 스캔한 쪽
+}
+// 글줄이 가로인지 세로인지: 긴 선(표)을 뺀 뒤, 좁은 띠마다 글줄과 빈 줄이 번갈아 나오는 세기를 가로·세로로 견줌 (양수 = 가로)
+function look(c) {
+  const W = c.width, H = c.height, px = new Uint32Array(c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, W, H).data.buffer), ink = new Uint8Array(W * H); let all = 0;
+  for (let i = 0; i < px.length; i++) if ((px[i] & 255) < 140) { ink[i] = 1; all++; }
+  for (let y = 0; y < H; y++) for (let x = 0, s = 0; x <= W; x++) { if (x < W && ink[y * W + x]) continue; if (x - s > 70) ink.fill(2, y * W + s, y * W + x); s = x + 1; }
+  for (let x = 0; x < W; x++) for (let y = 0, s = 0; y <= H; y++) { if (y < H && ink[y * W + x]) continue; if (y - s > 70) for (let k = s; k < y; k++) ink[k * W + x] = 2; s = y + 1; }
+  const wave = (n, len, dn, dl) => { let v = 0; for (let a = 0; a + 120 <= n; a += 120) { const p = new Float32Array(len); for (let i = 0; i < len; i++) for (let k = i * dl + a * dn, j = 0; j < 120; j++, k += dn) if (ink[k] === 1) p[i]++; let s = 0; const q = p.map((x, i) => (s += x - (i > 10 ? p[i - 11] : 0)) / 11); for (let i = 16; i < len; i++) v += (q[i] - q[i - 16]) ** 2; } return v / len; };
+  return { all: all / px.length, wide: Math.log2((wave(W, H, 1, W) + 1) / (wave(H, W, W, 1) + 1)), at(w, q) {      // 글자가 가장 많은 조각의 자리
+    let best = [-1, 0, 0]; for (let j = 0; j < 5; j++) for (let i = 0; i < 4; i++) { const X = (W - w) * i / 3 | 0, Y = (H - q) * j / 4 | 0; let n = 0; for (let y = Y; y < Y + q; y += 3) for (let x = X; x < X + w; x += 3) n += ink[y * W + x] === 1; n = n * 9 / (w * q) > .3 ? 0 : n; if (n > best[0]) best = [n, X, Y]; } return best; } };
+}
+async function leanScan(c) {
+  const L = look(c); if (L.all < .0008) return 0;                           // 빈 쪽
+  let r = {}; try { r = (await guard((await ocrWorker("osd")).detect(c))).data; } catch (e) { if (e instanceof Say || run?.stop) throw e; }
+  const sure = Math.abs(L.wide) >= .5, flat = d => (L.wide > 0) === (d % 180 === 0), g = r.orientation_degrees;
+  if (g != null && r.script === "Korean" && r.orientation_confidence >= 5 && (!sure || flat(g))) return g;
+  // 자신이 없으면 글자가 많은 조각을 돌려 가며 읽어 보고 가장 잘 읽히는 방향을 고름
+  const w = Math.min(c.width, 640), q = Math.min(c.height, 640), [, x, y] = L.at(w, q), score = [], all = [0, 90, 180, 270].sort((a, b) => (b === g) - (a === g)), test = async l => { for (const d of l) { const o = spun(c, d, x, y, w, q), t = await read(o, 6); o.width = 0; score.push([t.confidence, d, (t.text.match(/[가-힣A-Za-z0-9]/g) || []).length]); if (t.confidence >= 75 && score.at(-1)[2] >= 15) break; } score.sort((a, b) => b[0] - a[0]); };
+  const win = () => { const [a, b] = score; return a[2] >= 8 && a[0] >= 45 && (a[0] >= 75 || !b || a[0] - b[0] >= 12) ? a[1] : null; };
+  await test(sure ? all.filter(flat) : all); if (win() == null && sure) await test(all.filter(d => !flat(d)));
+  return win();
+}
+async function straighten(no, gone) {                                      // 모든 쪽을 살펴 자동으로 똑바로
+  sheet.ready = false; $("#sheetB").replaceChildren(); let ask = 0;
+  for (const [k, it] of sheet.items.entries()) {
+    gone(); $("#sheetT").textContent = `방향을 알아보는 중 ${k + 1}/${sheet.items.length}쪽`; drawGo();
+    const p = await it.d.getPage(it.i + 1), r = await lean(p); gone();
+    if (it.st === "직접") continue;                                         // 기다리는 동안 직접 돌린 쪽은 그대로
+    if (r == null) { it.st = "ask"; ask++; } else { it.delta = r; it.turned = r > 180 ? r - 360 : r; it.st = "auto"; }
+    paint();
+  }
+  sheet.ready = true; const n = sheet.items.filter(x => x.delta).length;
+  $("#sheetT").textContent = (n ? `${n}쪽을 똑바로 돌렸습니다` : "모두 똑바로 되어 있습니다") + (ask ? ` · ${ask}쪽은 직접 확인하세요` : "") + " (쪽을 누르면 90도씩 돌아갑니다)";
+  const b = (t, fn) => h("button", { type: "button", className: "plain", textContent: t, onclick: fn }), every = () => sheet.items;
+  $("#sheetB").replaceChildren(b("모두 왼쪽으로", () => turn(every(), -90)), b("모두 오른쪽으로", () => turn(every(), 90)), b("모두 뒤집기", () => turn(every(), 180)), b("처음대로", () => { for (const it of every()) { it.delta = 0; it.turned = 0; it.st = ""; } paint(); drawGo(); }));
+  drawGo();
+}
+function hideText() { sheet.text = false; $("#txt").hidden = true; $("#pages").hidden = false; }
+function showText(t) {
+  sheet.text = true; $("#sheet").hidden = false; $("#pages").hidden = true; $("#txt").hidden = false; $("#txt").value = t; $("#sheetT").textContent = "뽑은 글자";
+  const b = h("button", { type: "button", textContent: "모두 복사", onclick: async () => { try { await navigator.clipboard.writeText($("#txt").value); b.textContent = "복사했습니다"; } catch { $("#txt").select(); b.textContent = "Ctrl+C를 누르세요"; } setTimeout(() => { b.textContent = "모두 복사"; }, 2000); } });
+  $("#sheetB").replaceChildren(b);
+}
+
+/* ---------- 바꾸기 ---------- */
+let skipped = [];
+const step = async (text, part) => { if (run?.stop) throw new Stop(); if (text != null) { $("#say").textContent = text; const f = files.find(f => text.startsWith(f.name)); if (run && f) run.file = f.name; } const i = $("#fill"); const at = run ? (run.at + (part || 0)) / run.all : 0; i.className = run && (run.all > 1 || part != null) ? "" : "run"; if (!i.className) i.style.width = Math.round(at * 100) + "%"; else i.style.width = ""; await new Promise(r => setTimeout(r)); };
+const each = async (list, fn) => {                                         // 파일마다 따로: 하나가 안 되어도 나머지는 계속
+  run.all = list.length;
+  for (const [k, f] of list.entries()) { run.at = k; try { await step(f.name); await fn(f); } catch (e) { if (e instanceof Stop || run?.stop) throw new Stop(); if (list.length === 1 || (e instanceof Say && e.message === NET)) throw e; console.warn(f.name, e); skipped.push(e instanceof Say ? e.message.replace("\n", ": ") : `${f.name}: 바꾸지 못했습니다.`); } }
+};
+const out = (name, blob) => { let n = name, i = 2; while (outs.some(o => o.name === n)) n = name.replace(/(\.[^.]+)$/, ` (${i++})$1`); outs.push({ name: n, blob }); };
+const pdfBlob = async d => new Blob([await save(d)], { type: "application/pdf" });
+const pad = (i, n) => String(i).padStart(String(n).length, "0");
+const RUN = {
+  async pdf(list) {
+    const imgs = list.every(f => f.kind === "img");
+    if (list.length > 1 && opt[imgs ? "joinImg" : "joinDoc"] === "1") return RUN.merge(list);
+    await each(list, async f => { const d = await newPdf(base(f.name)); if (f.kind === "img") await photosToPdf(d, [f], step); else await docToPdf(d, f, step); out(base(f.name) + ".pdf", await pdfBlob(d)); });
+  },
+  async merge(list) {
+    run.all = list.length; const d = await newPdf(base(list[0].name)); let k = 0;
+    await join(d, list, async (t, p) => { const i = list.findIndex(f => t.startsWith(f.name)); if (i > k) k = i; run.at = k; await step(t, p); });
+    await step("저장하는 중", .99); out(list.length > 1 ? `${base(list[0].name)} 외 ${list.length - 1}개.pdf` : base(list[0].name) + ".pdf", await pdfBlob(d));
+    if (list.some(f => f.pw)) tell("암호가 있던 파일도 합친 PDF에는 암호가 없습니다.");
+  },
+  async jpg(list) {
+    const dpi = +opt.dpi; if (range.trim() && list.some(f => f.kind !== "img") && !parse(range, 1e6)?.length) throw new Say("쪽 번호를 확인하세요. 예: 1-3, 5");
+    await each(list, async f => {
+      const s = await source(f);
+      try {
+        const pages = f.kind !== "img" && range.trim() ? parse(range, 1e6).filter(i => i < s.n) : [...Array(s.n).keys()]; if (!pages.length) throw new Say(`${f.name}\n${s.n}쪽까지 있는 파일입니다. 쪽 번호를 확인하세요.`);
+        for (const [k, i] of pages.entries()) { await step(s.n > 1 ? `${f.name} ${i + 1}쪽` : f.name, k / pages.length); const { c } = await s.draw(i, dpi), b = await toBlob(c); c.width = 0; out(base(f.name) + (s.n > 1 ? "_" + pad(i + 1, s.n) : "") + ".jpg", f.kind === "img" ? b : await withDpi(b, dpi)); }
+      } finally { s.close(); }
+    });
+  },
+  async hwpx(list) {
+    const img = list.filter(f => f.kind === "img"), rest = list.filter(f => f.kind !== "img");
+    if (img.length) { run.all = img.length + rest.length; let k = -1; out((img.length > 1 ? `${base(img[0].name)} 외 ${img.length - 1}개` : base(img[0].name)) + ".hwpx", await photosToHwpx(img, async t => { run.at = ++k; await step(t); })); }
+    if (rest.length) await each(rest, async f => {
+      if (f.kind === "hwp") { const d = await openHwp(f); try { out(base(f.name) + ".hwpx", await tidy(await hwp("hwpx", [d.id]), base(f.name))); } finally { hw && hwp("close", [d.id]).catch(() => {}); } return; }
+      if (opt.how !== "pic") {
+        const src = await openPdf(f), n = src.numPages, turns = []; let words = 0;
+        try { for (let i = 1; i <= n; i++) { const p = await src.getPage(i), t = await leanText(p); words += t.all; turns.push(t.turn ?? p.rotate); p.cleanup(); if (i % 5 === 0) await step(`${f.name} ${i}/${n}쪽 살펴보는 중`, i / n * .5); if (i === 5 && !words) break; } } finally { shut(src); }
+        if (words >= 20) {
+          await step(`${f.name} (${n}쪽) 한글로 옮기는 중`, .6);
+          try {
+            const e = await editPdf(f), u = e ? await flatPdf(e, turns) : await bytes(f), r = await hwp("fromPdf", [u, opt.how === "edit" ? "editable" : "fidelity", e ? "" : f.pw || ""], [u.buffer]); out(base(f.name) + ".hwpx", await tidy(r.data, base(f.name)));
+            if (r.n !== n) tell(`${f.name}: 쪽수가 ${n}쪽에서 ${r.n}쪽으로 달라졌습니다. 확인하세요.`);
+            return;
+          } catch (e) { if (e instanceof Stop || e instanceof Say) throw e; console.warn(f.name, e); tell(`${f.name}: 글자로 옮길 수 없는 PDF라서 쪽을 그림으로 넣었습니다.`); }
+        } else tell(`${f.name}: 스캔한 PDF라서 쪽을 그림으로 넣었습니다. 글자가 필요하면 '글자 뽑기'를 쓰세요.`);
+      }
+      out(base(f.name) + ".hwpx", await pagesToHwpx(f, step));
+    });
+  },
+  async turn() {
+    const { degrees } = await pdflib(), fs = [...new Set(sheet.items.filter(x => x.delta).map(x => x.f))];
+    await each(fs, async f => {
+      const its = sheet.items.filter(x => x.f === f), d = await editPdf(f); if (!d) throw new Say(`${f.name}\n돌려서 저장할 수 없는 PDF입니다.`);
+      const ps = d.getPages(); for (const it of its) if (it.delta) ps[it.i].setRotation(degrees((ps[it.i].getRotation().angle % 360 + 360 + it.delta) % 360));
+      out(base(f.name) + "_똑바로.pdf", await pdfBlob(d));
+    });
+    if (fs.some(f => f.pw)) tell("저장한 PDF에는 암호가 없습니다.");
+  },
+  async split(list) {
+    const f = list[0], s = await editPdf(f), n = sheet.items.length; if (!s) throw new Say(`${f.name}\n나눌 수 없는 PDF입니다.`);
+    const pick = opt.cut === "each" ? null : picked(), size = +opt.every, sets = opt.cut === "each" ? Array.from({ length: Math.ceil(n / size) }, (_, k) => Array.from({ length: Math.min(size, n - k * size) }, (_, i) => k * size + i)) : [opt.cut === "take" ? pick : [...Array(n).keys()].filter(i => !pick.includes(i))];
+    run.all = sets.length;
+    for (const [k, l] of sets.entries()) { run.at = k; const t = l.length === 1 ? pad(l[0] + 1, n) + "쪽" : `${pad(l[0] + 1, n)}-${pad(l.at(-1) + 1, n)}쪽`; await step(t); const d = await newPdf(base(f.name)); for (const p of await d.copyPages(s, l)) d.addPage(p); out(`${base(f.name)}_${opt.cut === "drop" ? "뺀 것" : opt.cut === "take" && brief(l).includes(",") ? "고른 쪽" : t}.pdf`, await pdfBlob(d)); }
+    if (f.pw) tell("저장한 PDF에는 암호가 없습니다.");
+  },
+  async small(list) {
+    const L = { 1: [2300, .82], 2: [1700, .72], 3: [1200, .55] }[opt.lv], was = [], now = [];
+    await each(list, async f => {
+      let b; if (f.kind === "img") { const p = await bitmap(f), s = Math.min(1, L[0] / Math.max(p.width, p.height)), c = cv(p.width * s, p.height * s); paper(c).drawImage(p, 0, 0, c.width, c.height); p.close(); b = await toBlob(c, "image/jpeg", L[1]); c.width = 0; }
+      else b = await squeeze(f, L);
+      if (b && b.size < f.file.size * .97) { out(base(f.name) + "_줄임" + (f.kind === "img" ? ".jpg" : ".pdf"), b); was.push(f.file.size); now.push(b.size); } else tell(`${f.name}: 이미 작아서 더 줄지 않습니다.`);
+    });
+    if (was.length) { const a = was.reduce((x, y) => x + y), c = now.reduce((x, y) => x + y); tell(`${kb(a)} → ${kb(c)} (${Math.round(100 - c / a * 100)}% 줄었습니다)`); }
+  },
+  async lock(list) {
+    await each(list, async f => { const d = await editPdf(f); if (!d) throw new Say(`${f.name}\n암호를 넣을 수 없는 PDF입니다.`); d.catalog.delete(PL.PDFName.of("Metadata")); d.encrypt({ userPassword: secret, ownerPassword: secret, permissions: { printing: "highResolution", modifying: true, copying: true, annotating: true, fillingForms: true, contentAccessibility: true, documentAssembly: true } }); out(base(f.name) + "_암호.pdf", new Blob([await save(d, { useObjectStreams: false })], { type: "application/pdf" })); });
+  },
+  async text(list) {
+    const all = []; let scan = false;
+    await each(list, async f => {
+      let t = "";
+      if (f.kind === "hwp") { const d = await openHwp(f); try { t = await hwp("text", [d.id]); try { const j = JSON.parse(t); t = typeof j === "string" ? j : j.text ?? t; } catch {} } finally { hw && hwp("close", [d.id]).catch(() => {}); } }
+      else {
+        const s = await source(f);
+        try { for (let i = 0; i < s.n; i++) {
+          await step(s.n > 1 ? `${f.name} ${i + 1}/${s.n}쪽` : f.name, i / s.n); let p = "";
+          if (s.doc) { const pg = await s.doc.getPage(i + 1); p = (await pg.getTextContent()).items.map(x => x.str + (x.hasEOL ? "\n" : "")).join(""); pg.cleanup(); }
+          if (p.replace(/\s/g, "").length < 10) { scan = true; let { c } = await s.draw(i, 150); if (f.kind === "img") { const k = Math.min(2, 1754 / Math.max(c.width, c.height)); if (Math.abs(k - 1) > .1) { const o = cv(c.width * k, c.height * k); paper(o).drawImage(c, 0, 0, o.width, o.height); c.width = 0; c = o; } } const turn = await leanScan(c); if (turn) { const o = spun(c, turn); c.width = 0; c = o; } const r = (await read(c, 4)).text; c.width = 0; if (r.trim().length > p.trim().length) p = r; }
+          t += (i ? "\n\n" : "") + p.trim();
+        } } finally { s.close(); }
+      }
+      t = t.replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+      if (!t) { skipped.push(`${f.name}: 글자를 찾지 못했습니다.`); return; }
+      all.push([f.name, t]); out(base(f.name) + ".txt", new Blob(["\ufeff" + t.replace(/\n/g, "\r\n")], { type: "text/plain;charset=utf-8" }));
+    });
+    if (all.length) showText(all.length > 1 ? all.map(([n, t]) => `■ ${n}\n${t}`).join("\n\n\n") : all[0][1]);
+    if (scan && all.length) tell("스캔·사진에서 읽은 글자는 틀린 곳이 있을 수 있습니다. 원본과 비교하세요.");
+  }
+};
+// PDF 안의 큰 사진만 다시 줄이기 (글자·선은 그대로)
+async function squeeze(f, [max, q]) {
+  const d = await editPdf(f); if (!d) return null; const { PDFName, PDFRawStream, PDFDict, PDFArray, PDFNumber, decodePDFRawStream } = PL, c = d.context, N = s => PDFName.of(s), list = c.enumerateIndirectObjects().filter(([, o]) => o instanceof PDFRawStream && o.dict.get(N("Subtype")) === N("Image"));
+  let k = 0; for (const [ref, s] of list) {
+    await step(`${f.name} 사진 ${++k}/${list.length}`, k / list.length);
+    try {
+      const D = s.dict, get = n => D.lookup(N(n)), w = get("Width")?.asNumber?.(), hh = get("Height")?.asNumber?.(); let fl = get("Filter"); if (fl instanceof PDFArray) fl = fl.size() === 1 ? fl.lookup(0) : null;
+      if (!w || !hh || w * hh < 40000 || s.contents.length < 20000 || get("ImageMask") || get("Decode") || get("Mask") || get("SMask")?.dict?.get(N("Matte"))) continue;
+      let cs = get("ColorSpace"), n = cs === N("DeviceRGB") ? 3 : cs === N("DeviceGray") ? 1 : 0; if (cs instanceof PDFArray && cs.lookup(0) === N("ICCBased")) n = cs.lookup(1).dict.lookup(N("N"))?.asNumber() || 0; if (n !== 1 && n !== 3) continue;
+      let src;
+      if (fl === N("DCTDecode")) { const j = jpgHead(s.contents); if (!j || j.n !== n) continue; src = await createImageBitmap(new Blob([noExif(s.contents)], { type: "image/jpeg" })); }
+      else if (fl === N("FlateDecode") && get("BitsPerComponent")?.asNumber() === 8) { const r = decodePDFRawStream(s).decode(); if (r.length < w * hh * n) continue; const im = new ImageData(w, hh); for (let i = 0, p = 0; i < w * hh; i++) { im.data[i * 4] = r[p]; im.data[i * 4 + 1] = r[p + (n > 1 ? 1 : 0)]; im.data[i * 4 + 2] = r[p + (n > 1 ? 2 : 0)]; im.data[i * 4 + 3] = 255; p += n; } src = await createImageBitmap(im); }
+      else continue;
+      const z = Math.min(1, max / Math.max(w, hh)), o = cv(w * z, hh * z); paper(o).drawImage(src, 0, 0, o.width, o.height); src.close(); const b = await buf(await toBlob(o, "image/jpeg", q)), W = o.width, H = o.height; o.width = 0;
+      if (b.length > s.contents.length * .9) continue;
+      const nd = D.clone(c); for (const [a, v] of Object.entries({ Width: W, Height: H, ColorSpace: "DeviceRGB", BitsPerComponent: 8, Filter: "DCTDecode" })) nd.set(N(a), c.obj(v)); for (const a of ["DecodeParms", "Length", "Intent"]) nd.delete(N(a)); c.assign(ref, PDFRawStream.of(nd, b));
+    } catch (e) { if (e instanceof Stop) throw e; console.warn("image", e); }
+  }
+  return pdfBlob(d);
+}
+function noExif(u) { const o = [u.subarray(0, 2)]; let p = 2; while (p + 4 < u.length && u[p] === 255 && u[p + 1] !== 0xDA) { const len = u[p + 2] << 8 | u[p + 3]; if (u[p + 1] !== 0xE1) o.push(u.subarray(p, p + 2 + len)); p += 2 + len; } o.push(u.subarray(p)); return new Uint8Array(o.reduce((a, b) => { const r = new Uint8Array(a.length + b.length); r.set(a); r.set(b, a.length); return r; }, new Uint8Array(0))); }
+
+/* ---------- 실행과 결과 ---------- */
+const fail = (e, name) => { console.warn(e); $("#bad").textContent = e instanceof Say ? e.message : (name ? name + "\n" : "") + ( /memory|allocation|Array buffer/i.test(e?.message || "") ? "파일이 너무 커서 메모리가 모자랍니다. 나누어서 해 주세요." : "바꾸지 못했습니다. 파일이 상했거나 지원하지 않는 형식일 수 있습니다."); $("#bad").hidden = false; };
+const notes = []; const tell = t => { if (!notes.includes(t)) notes.push(t); $("#note").textContent = notes.join("\n"); $("#note").hidden = false; };
+function clearOut() { outs.forEach(o => o.url && URL.revokeObjectURL(o.url)); outs = []; skipped = []; notes.length = 0; $("#out").hidden = $("#note").hidden = $("#bad").hidden = true; if (sheet.text) { hideText(); $("#sheet").hidden = true; $("#sheetB").replaceChildren(); } }
+function give(o) { o.url ??= URL.createObjectURL(o.blob); const a = h("a", { href: o.url, download: o.name }); document.body.append(a); a.click(); a.remove(); }
+$("#go").onclick = async () => {
+  if (run) return; if (!files.length) return $("#pick").click();
+  const list = usable(); if (!list.length) return; clearOut();
+  run = { stop: false, at: 0, all: 1 }; { const me = run; me.gone = new Promise((_, no) => { me.end = () => no(new Stop()); }); me.gone.catch(() => {}); } $("#c1").inert = $("#c2").inert = $("#opts").inert = $("#sheet").inert = true; $("#prog").hidden = false; $("#stop").disabled = false; drawGo(); let ok = false;
+  try { await step("준비하는 중 (처음 한 번은 조금 걸립니다)"); await RUN[job](list); ok = !run.stop; }
+  catch (e) { if (!(e instanceof Stop) && !run.stop) fail(e, run.file); }
+  finally { run = null; $("#c1").inert = $("#c2").inert = $("#opts").inert = $("#sheet").inert = false; $("#prog").hidden = true; drawGo(); }
+  if (skipped.length) { $("#bad").textContent = skipped.join("\n"); $("#bad").hidden = false; }
+  if (ok && outs.length) showOut(); else if (!ok) { outs = []; }
+};
+$("#stop").onclick = () => { if (!run) return; run.stop = true; run.end(); $("#stop").disabled = true; $("#say").textContent = "멈추는 중"; hwpKill(); ocrKill(); };
+function showOut() {
+  const many = outs.length > 1, sum = outs.reduce((a, o) => a + o.blob.size, 0);
+  $("#outT").textContent = many ? `다 됐습니다 · ${outs.length}개 (${kb(sum)})` : "다 됐습니다 · 내려받았습니다";
+  const zipName = `${base(files[0]?.name || "변환")}_${JOBS[job].name.replace("PDF ", "")}.zip`;
+  $("#all").replaceChildren(...(many ? [window.showDirectoryPicker ? h("button", { type: "button", textContent: "폴더에 모두 저장", onclick: toFolder }) : null, h("button", { type: "button", className: window.showDirectoryPicker ? "plain" : "", textContent: "ZIP 하나로 받기", onclick: async e => { const b = e.target; b.disabled = true; try { const z = { name: zipName, blob: await zip(outs.map(o => ({ name: o.name, data: o.blob }))) }; give(z); setTimeout(() => URL.revokeObjectURL(z.url), 60000); } catch (x) { fail(x); } b.disabled = false; } })].filter(Boolean) : []));
+  $("#res").replaceChildren(...outs.map(o => h("li", {}, h("span", { className: "nm" }, o.name, h("small", {}, kb(o.blob.size))), h("button", { type: "button", className: "mini", textContent: many ? "받기" : "다시 받기", onclick: () => give(o) }))));
+  $("#out").hidden = false; if (!many) give(outs[0]);
+}
+async function toFolder(e) {
+  const b = e.target; let dir; try { dir = await window.showDirectoryPicker({ mode: "readwrite", id: "convert" }); } catch { return; }
+  b.disabled = true; let n = 0;
+  try { for (const o of outs) { let name = o.name, i = 2; for (;;) { try { await dir.getFileHandle(name); name = o.name.replace(/(\.[^.]+)$/, ` (${i++})$1`); } catch { break; } } const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(o.blob); await w.close(); b.textContent = `${++n}/${outs.length}개 저장`; } b.textContent = `${dir.name} 폴더에 저장했습니다`; }
+  catch (x) { console.warn(x); b.textContent = "폴더에 모두 저장"; $("#bad").textContent = "이 폴더에는 저장하지 못했습니다. 다른 폴더를 고르거나 ZIP으로 받으세요."; $("#bad").hidden = false; }
+  b.disabled = false;
+}
+draw();
+</script>
+</body>
+</html>

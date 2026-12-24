@@ -4,7 +4,7 @@
 // 마지막으로 받아 둔 화면을 대신 보여 줍니다. (달력·메모 자료는 다른 서버라 그대로 동작)
 // 저장하는 것은 이 홈페이지의 화면 파일(html·js·그림)뿐입니다. 자료·사진·협회 정보는 저장하지 않습니다.
 const CACHE = "site-v1";
-const PAGES = ["./", "index.html", "batch.html", "calendar.html", "form.html", "postpone.html", "sms.html", "memo.html",
+const PAGES = ["./", "index.html", "batch.html", "calendar.html", "form.html", "postpone.html", "sms.html", "convert.html", "memo.html",
   "manifest.webmanifest", "manifest-jachae.webmanifest", "app/icon-192.png", "app/icon-512.png", "app/apple-touch-icon.png"];
 const WAIT = 5000;
 
