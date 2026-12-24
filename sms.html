@@ -23,7 +23,7 @@ h1{font-size:clamp(26px,3.2vw,34px);line-height:1.15;margin:0 0 10px;letter-spac
 @media(max-width:600px){.card{padding:18px;border-radius:16px}}
 h2{font-size:20px;margin:0 0 14px;letter-spacing:-.02em}
 .n{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:8px;border-radius:50%;background:var(--soft);color:var(--soft-ink);font-size:13px;font-weight:700;vertical-align:2px}
-#login h3{font-size:16px;font-weight:700;margin:0 0 12px}#login input{margin-bottom:12px}#login .row button{flex:0 1 auto}
+.save h3{font-size:16px;font-weight:700;margin:0 0 12px}#login input{margin-bottom:12px}#login .row button{flex:0 1 auto}
 label.f{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:0 0 6px}
 textarea,select,input:is([type=text],[type=tel],[type=email]){width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid transparent;border-radius:12px;padding:12px 14px}
 textarea{display:block;resize:vertical;line-height:1.6}
@@ -48,6 +48,14 @@ button.plain{background:var(--field);color:var(--ink)}
 .bad{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--redbg);color:var(--red);font-size:14px;overflow-wrap:anywhere}
 .save{margin-top:18px;padding-top:16px;border-top:1px solid var(--zline)}
 .row{display:flex;gap:8px;margin-top:8px}.row>*{flex:0 0 auto}.row>select,.row>input{flex:1 1 0}
+.tplBtns>*{flex:1 1 180px}.tplBtns{flex-wrap:wrap}
+.note{margin:10px 0 0;font-size:14px;font-weight:600;color:var(--soft-ink)}.note button{min-height:32px;padding:4px 12px;margin-left:8px;font-size:13px}
+#tplList{margin-top:10px;max-height:360px;overflow-y:auto;background:var(--row);border-radius:14px;padding:6px}
+.tpl{display:flex;gap:4px;align-items:center}.tpl+.tpl{border-top:1px solid var(--zline)}
+.tpl .pick{flex:1 1 0;display:block;background:none;color:var(--ink);font-weight:400;text-align:left;padding:10px 12px}.tpl .pick:hover{background:var(--soft)}
+.tpl .txt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:pre-line;overflow-wrap:anywhere}.tpl .pick small{display:block;color:var(--mute);font-weight:600}
+.tpl .del{flex:0 0 auto;min-width:44px;padding:4px 12px;background:none;color:var(--mute);font-size:14px}.tpl .del.sure{background:var(--redbg);color:var(--red)}
+.empty{margin:0;padding:12px;font-size:14px;color:var(--mute)}
 .sum{margin:0 0 16px;display:grid;gap:0}
 .sum div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid var(--zline)}
 .sum dt{color:var(--mute);font-size:14px}.sum dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
@@ -95,9 +103,10 @@ nav{display:flex}
       <p class="count"><span><b id="bytes">0</b> / <span id="limit">80</span>바이트 · <b id="kind">단문</b></span><span id="toLong"></span></p>
       <p class="bad" id="bodyBad" hidden></p>
       <div class="save">
-        <label class="f" for="tpl">자주 쓰는 문구</label>
-        <div class="row"><select id="tpl"></select><button type="button" id="tplAdd">넣기</button><button type="button" class="plain" id="tplDel">삭제</button></div>
-        <div class="row"><button type="button" class="plain" id="tplSave" style="flex:1">자주 쓰는 문구 저장</button></div>
+        <h3>자주 쓰는 문구</h3>
+        <div class="row tplBtns"><button type="button" class="plain" id="tplSave">자주 쓰는 문구 저장</button><button type="button" id="tplLoad" aria-expanded="false" aria-controls="tplList">자주 쓰는 문구 불러오기</button></div>
+        <p class="note" id="tplMsg" role="status" hidden></p>
+        <div id="tplList" hidden></div>
         <p class="hint">로그인 칸의 이메일주소마다 따로 저장됩니다. 같은 이메일주소를 적으면 다른 PC에서도 보입니다.</p>
       </div>
     </section>
@@ -236,13 +245,39 @@ let shared = [], busy = false, owner = "", asked = 0;
 const mail = () => { const m = $("lgMail").value.trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m) ? m : ""; };
 const hash = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("sms-phrases:" + t)))].map(b => b.toString(16).padStart(2, "0")).join("");
 const local = () => { try { const a = JSON.parse(localStorage.getItem(OLD) || "[]"); return Array.isArray(a) ? a.filter(x => x && typeof x.name === "string" && typeof x.text === "string") : []; } catch { return []; } };
-const picked = () => { const v = $("tpl").value, nm = v.slice(2); return v ? (v[0] === "L" ? local() : shared).find(x => x.name === nm) : null; };
-function showTpl(pick, empty) {
-  const list = [...shared.map(x => new Option(x.name, "S:" + x.name)), ...local().map(x => new Option(x.name + " (이 PC)", "L:" + x.name))];
-  const was = pick || $("tpl").value;
-  $("tpl").replaceChildren(...(list.length ? list : [new Option(empty || "저장한 것이 없습니다", "")]));
-  if (list.some(o => o.value === was)) $("tpl").value = was;
-  $("tpl").disabled = $("tplAdd").disabled = $("tplDel").disabled = !list.length;
+let why = "";                                              // 목록이 비었을 때 보여 줄 까닭
+let noteT; function note(text, undo) {                     // 팝업창 대신 단추 아래에 알림. undo가 있으면 [되돌리기]를 함께 보여 줌
+  clearTimeout(noteT); const p = $("tplMsg"); p.hidden = !text; p.textContent = text || "";
+  if (undo) { const b = document.createElement("button"); b.type = "button"; b.textContent = "되돌리기"; b.onclick = undo; p.append(b); }
+  else if (text) noteT = setTimeout(() => note(""), 5000);
+}
+function showTpl(empty) {
+  why = empty || "저장한 문구가 없습니다.";
+  const rows = [...shared.map(x => [x, false]), ...local().map(x => [x, true])].map(([x, mine]) => {
+    const row = document.createElement("div"), pick = document.createElement("button"), txt = document.createElement("span"), del = document.createElement("button");
+    row.className = "tpl"; pick.type = del.type = "button"; pick.className = "pick"; pick.title = x.text; txt.className = "txt"; txt.textContent = x.text;
+    const own = x.text.startsWith(x.name.replace(/ \(\d+\)$/, ""));      // 예전에 이름을 따로 붙인 문구는 이름도 보여 줌
+    if (!own || mine) { const sm = document.createElement("small"); sm.textContent = [!own && x.name, mine && "이 PC에만 저장됨"].filter(Boolean).join(" · "); pick.append(sm); }
+    pick.append(txt); pick.onclick = () => putTpl(x);
+    del.className = "del"; del.textContent = "삭제"; del.setAttribute("aria-label", x.name + " 삭제");
+    del.onclick = () => {                                  // 한 번 더 눌러야 지움
+      if (!del.classList.contains("sure")) { del.classList.add("sure"); del.textContent = "정말 삭제"; setTimeout(() => { del.classList.remove("sure"); del.textContent = "삭제"; }, 4000); return; }
+      delTpl(x, mine);
+    };
+    row.append(pick, del); return row;
+  });
+  if (!rows.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = why; rows.push(p); }
+  $("tplList").replaceChildren(...rows);
+}
+function openTpl(on) { $("tplList").hidden = !on; $("tplLoad").setAttribute("aria-expanded", on); $("tplLoad").textContent = on ? "목록 닫기" : "자주 쓰는 문구 불러오기"; }
+function putTpl(x) {
+  const f = $("body"), before = f.value; f.value = x.text; draw(); openTpl(false);
+  note("문구를 넣었습니다.", before.trim() && before !== x.text ? () => { f.value = before; draw(); note("되돌렸습니다."); } : null);
+}
+function delTpl(x, mine) {
+  if (!mine) return void change("/phrases/delete", { name: x.name }, "삭제했습니다.");
+  try { localStorage.setItem(OLD, JSON.stringify(local().filter(y => y.name !== x.name))); } catch {}
+  showTpl(); note("삭제했습니다.");
 }
 async function phrases(path, body) {
   const who = owner, r = await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ owner: who, ...body }) });
@@ -253,16 +288,16 @@ async function phrases(path, body) {
 async function loadTpl() {                                 // 이메일주소가 바뀌면 그 주소의 문구로 바꿔 보여 줌
   const n = ++asked, m = mail(), id = m ? await hash(m) : "";
   if (n !== asked) return;
-  if (id !== owner) { owner = id; shared = []; showTpl("", id ? "불러오는 중…" : "이메일주소를 적으면 보입니다"); }
-  if (!id) return showTpl("", "이메일주소를 적으면 보입니다");
-  try { await phrases("/phrases/list"); if (n === asked) showTpl(); } catch { if (n === asked) showTpl("", "문구를 불러오지 못했습니다"); }
+  if (id !== owner) { owner = id; shared = []; showTpl(id ? "불러오는 중…" : "로그인 칸에 이메일주소를 적으면 보입니다."); }
+  if (!id) return showTpl("로그인 칸에 이메일주소를 적으면 보입니다.");
+  try { await phrases("/phrases/list"); if (n === asked) showTpl(); } catch { if (n === asked) showTpl("문구를 불러오지 못했습니다. 잠시 후 다시 눌러 주세요."); }
 }
-async function change(path, body, pick, done) {
+async function change(path, body, done) {
   if (busy) return;
-  if (!owner) { $("lgMail").focus(); return say("로그인 칸에 이메일주소를 먼저 적어 주세요."); }
-  busy = true; $("tplSave").disabled = $("tplDel").disabled = true;
-  try { await phrases(path, body); showTpl(pick); say(done); return true; }
-  catch (e) { showTpl(); say(e instanceof TypeError ? "인터넷 연결을 확인해 주세요. 저장하지 못했습니다." : (e.message || "저장하지 못했습니다.")); }
+  if (!owner) { $("lgMail").focus(); return note("로그인 칸에 이메일주소를 먼저 적어 주세요."); }
+  busy = true; $("tplSave").disabled = true;
+  try { await phrases(path, body); showTpl(); note(done); }
+  catch (e) { showTpl(); note(e instanceof TypeError ? "인터넷 연결을 확인해 주세요. 처리하지 못했습니다." : (e.message || "처리하지 못했습니다.")); }
   finally { busy = false; $("tplSave").disabled = false; }
 }
 // 이름은 따로 묻지 않고 내용 첫 줄로 정함(서버 제한 30자). 첫 줄이 같은 다른 문구가 있으면 뒤에 번호를 붙임
@@ -274,24 +309,11 @@ function tplTitle(text) {
   return nm;
 }
 $("tplSave").onclick = () => {
-  const text = $("body").value.trim(); if (!text) { $("body").focus(); return say("저장할 내용이 없습니다."); }
-  const same = shared.find(x => x.text === text);
-  if (same) { showTpl("S:" + same.name); return say("이미 저장된 문구입니다."); }
-  const nm = tplTitle(text); change("/phrases/save", { name: nm, text }, "S:" + nm, "자주 쓰는 문구로 저장했습니다.");
+  const text = $("body").value.trim(); if (!text) { $("body").focus(); return note("저장할 내용이 없습니다. 내용을 먼저 적어 주세요."); }
+  if (shared.some(x => x.text === text)) return note("이미 저장된 문구입니다.");
+  change("/phrases/save", { name: tplTitle(text), text }, "저장했습니다.");
 };
-$("tplAdd").onclick = () => {
-  const x = picked(); if (!x) return;
-  const f = $("body"), cur = f.value.trim();
-  if (cur && cur !== x.text && !confirm("지금 적은 내용을 지우고 저장한 문구로 바꿀까요?")) return;
-  f.value = x.text; draw(); f.focus();
-};
-$("tplDel").onclick = () => {
-  const x = picked(), mine = $("tpl").value[0] === "L"; if (!x) return;
-  if (!confirm(mine ? `이 PC에 저장한 '${x.name}'을(를) 삭제할까요?` : `'${x.name}'을(를) 삭제할까요?`)) return;
-  if (!mine) return void change("/phrases/delete", { name: x.name }, "", `'${x.name}' 삭제했습니다.`);
-  try { localStorage.setItem(OLD, JSON.stringify(local().filter(y => y.name !== x.name))); } catch {}
-  showTpl(); say(`'${x.name}' 삭제했습니다.`);
-};
+$("tplLoad").onclick = () => { const on = $("tplList").hidden; note(""); openTpl(on); if (on && !busy) loadTpl(); };
 loadTpl(); $("lgMail").addEventListener("change", loadTpl);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !busy) loadTpl(); });
 try { localStorage.removeItem("sms.groups"); } catch {}      // 없앤 기능(자주 쓰는 받는 사람)이 남긴 번호 지우기
