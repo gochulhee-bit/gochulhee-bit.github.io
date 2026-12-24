@@ -66,7 +66,7 @@ input::placeholder{color:var(--mute);opacity:.85}
 @media(pointer:coarse){.drop .dnd{display:none}}
 .job input,.seg input{position:absolute;opacity:0;width:1px;height:1px}
 /* 3 바꾸기 */
-#opts{display:grid;gap:14px;margin-bottom:16px}#opts:empty{display:none}
+#opts{display:grid;gap:14px;margin-bottom:16px}#opts:empty{display:none}#opts .hint{margin:-6px 0 0;word-break:keep-all}.job span{word-break:keep-all}
 fieldset{border:0;margin:0;padding:0}legend,.lb{display:block;padding:0;margin:0 0 6px;font-size:14px;font-weight:600;color:var(--mute)}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg label{flex:1 1 auto;display:grid;place-items:center;min-height:40px;padding:6px 12px;border-radius:11px;background:var(--field);font-size:15px;font-weight:600;cursor:pointer;text-align:center;border:2px solid transparent}
@@ -233,7 +233,7 @@ async function openHwp(f) {
 }
 async function openPdf(f) {
   const L = await pdfjs(), at = CDN[good] + PDFJS;
-  const task = L.getDocument({ data: await bytes(f), password: f.pw || undefined, cMapUrl: at + "cmaps/", cMapPacked: true, standardFontDataUrl: at + "standard_fonts/", wasmUrl: at + "wasm/", iccUrl: at + "iccs/", verbosity: 0 });
+  const task = L.getDocument({ data: await bytes(f), password: f.pw || undefined, cMapUrl: at + "cmaps/", cMapPacked: true, standardFontDataUrl: at + "standard_fonts/", wasmUrl: at + "wasm/", iccUrl: at + "iccs/", fontExtraProperties: true, verbosity: 0 });
   try { return await task.promise; }
   catch (e) { task.destroy(); if (e?.name === "PasswordException") throw askPw(f); console.warn(f.name, e); throw new Say(`${f.name}\n열 수 없는 PDF입니다.`); }
 }
@@ -412,7 +412,7 @@ async function putPacked(d, k, w, hh, runs) {
 }
 // 눈에 안 보이는 글자층: PDF에서 찾기·복사가 되도록 그림 위 같은 자리에 글자를 얹습니다
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const FONT = "hVE9S8NQFD0vSasW0UUcJYqIICKKOAlCsYKLhbi56KPGFJq0IW2hbh0d/RuCo5uOjg6Cv0AQ9A84x/M+lKYKHrj33XNy8+5570EAqGAIF379eGOrhoN9QKxSPWskMsU0uuTX5NtRfHkBDfGkUjOU5+v3N0usbxk7TQpu5mas3xjLzaQ3cD90/xVTOe40pP3/UfFEDlLOdcgnyf22TMK1+uYL+TN5lna6PRyqfoeesALllXGyEDyczu5+wjW7vwd3i6Orhd7ZjCNJc3ow/UYpQGjF+eEOxsFZvIUSPPyPwu57hDodfOshxWCs3x9xZma7jDlmoVdPdTB7mvt5bnL++uscCmUcWV3Q77cbBxNkwnaU9AzhTVGp8I1N7WAG87YuK70ay3YrCKN+LDNUEUOijRYChIjQ1zz787aKUN9rwBc=";
+const FONT = "hVHBSsNAFJzdpFWL6EU8Sg4ighRRxJMgFCt4sRBvXnSpMYUmbUhTqDePHv0Q/6B48+DBg+AXCIL+gOc4uxulqYID7+2bycu+2V0IADVcw4HXOtncbuLwABDrVM/bsUowjwH5LflOGF1dwkA86dQJ1EV9PH5kfcfY7VBwUidl/cZY7cTZyPkw/TdM1ajfVsX/D5rHapRwriSfJfd6Kg42Wlsv5M/kadIfZDjS/ZKesAbtlXG6Uk/OFvc+4djd3/37bHItYHa240iSnB5sv1VKEEaRP1xiGpzFW6jAxf8o7b5P6NPBKzwkGE31exPO7GyHscQszOrqDmbXcC/Pbc5ff51Do4rjQhf0++1GYoZMFB0VM0O4c1RqfGNbSyxguairWm9Eqtf1g3AYqRQNRFDooQsfAUIMDU//vK0y9Pcm8AU=";
 const fontOf = new WeakMap();
 function blankFont(d, ttf) {
   if (fontOf.has(d)) return fontOf.get(d);
@@ -504,23 +504,27 @@ async function flatPdf(d, turns) {
 }
 
 /* ---------- 한글(HWPX) 만들기 ---------- 틀은 한글 프로그램이 만든 빈 문서에서 가져왔습니다 */
-const HEADER = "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";
+const HEADER = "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";
 const NS = `xmlns:ha="http://www.hancom.co.kr/hwpml/2011/app" xmlns:hp="http://www.hancom.co.kr/hwpml/2011/paragraph" xmlns:hp10="http://www.hancom.co.kr/hwpml/2016/paragraph" xmlns:hs="http://www.hancom.co.kr/hwpml/2011/section" xmlns:hc="http://www.hancom.co.kr/hwpml/2011/core" xmlns:hh="http://www.hancom.co.kr/hwpml/2011/head" xmlns:hhs="http://www.hancom.co.kr/hwpml/2011/history" xmlns:hm="http://www.hancom.co.kr/hwpml/2011/master-page" xmlns:hpf="http://www.hancom.co.kr/schema/2011/hpf" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf/" xmlns:ooxmlchart="http://www.hancom.co.kr/hwpml/2016/ooxmlchart" xmlns:epub="http://www.idpf.org/2007/ops" xmlns:config="urn:oasis:names:tc:opendocument:xmlns:config:1.0" xmlns:hwpunitchar="http://www.hancom.co.kr/hwpml/2016/HwpUnitChar"`;
 const SEC = `<hp:secPr id="" textDirection="HORIZONTAL" spaceColumns="1134" tabStop="8000" outlineShapeIDRef="1" memoShapeIDRef="0" textVerticalWidthHead="0" masterPageCnt="0"><hp:grid lineGrid="0" charGrid="0" wonggojiFormat="0"/><hp:startNum pageStartsOn="BOTH" page="0" pic="0" tbl="0" equation="0"/><hp:visibility hideFirstHeader="0" hideFirstFooter="0" hideFirstMasterPage="0" border="SHOW_ALL" fill="SHOW_ALL" hideFirstPageNum="0" hideFirstEmptyLine="0" showLineNumber="0"/><hp:lineNumberShape restartType="0" countBy="0" distance="0" startNumber="0"/><hp:pagePr landscape="WIDELY" width="59528" height="84186" gutterType="LEFT_ONLY"><hp:margin header="4252" footer="4252" gutter="0" left="8504" right="8504" top="5668" bottom="4252"/></hp:pagePr><hp:footNotePr><hp:autoNumFormat type="DIGIT" userChar="" prefixChar="" suffixChar=")" supscript="0"/><hp:noteLine length="-1" type="SOLID" width="0.12 mm" color="#000000"/><hp:noteSpacing betweenNotes="283" belowLine="567" aboveLine="850"/><hp:numbering type="CONTINUOUS" newNum="1"/><hp:placement place="EACH_COLUMN" beneathText="0"/></hp:footNotePr><hp:endNotePr><hp:autoNumFormat type="DIGIT" userChar="" prefixChar="" suffixChar=")" supscript="0"/><hp:noteLine length="14692344" type="SOLID" width="0.12 mm" color="#000000"/><hp:noteSpacing betweenNotes="0" belowLine="567" aboveLine="850"/><hp:numbering type="CONTINUOUS" newNum="1"/><hp:placement place="END_OF_DOCUMENT" beneathText="0"/></hp:endNotePr><hp:pageBorderFill type="BOTH" borderFillIDRef="1" textBorder="PAPER" headerInside="0" footerInside="0" fillArea="PAPER"><hp:offset left="1417" right="1417" top="1417" bottom="1417"/></hp:pageBorderFill><hp:pageBorderFill type="EVEN" borderFillIDRef="1" textBorder="PAPER" headerInside="0" footerInside="0" fillArea="PAPER"><hp:offset left="1417" right="1417" top="1417" bottom="1417"/></hp:pageBorderFill><hp:pageBorderFill type="ODD" borderFillIDRef="1" textBorder="PAPER" headerInside="0" footerInside="0" fillArea="PAPER"><hp:offset left="1417" right="1417" top="1417" bottom="1417"/></hp:pageBorderFill></hp:secPr>`;
 const xml = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "");
 const mm = v => Math.round(v * 283.465);                                   // 밀리미터 → 한글 단위(1/7200인치)
 // secs: [{ w, h, m 여백, flat 눕힘, body: [문단 XML] }], pics: [{ ext, data }]
 async function hwpx(secs, pics, title) {
-  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>', now = new Date().toISOString().slice(0, 19) + "Z", files = [], add = (name, s, squeeze = true) => files.push({ name, data: typeof s === "string" ? enc.encode(s) : s, squeeze });
   const head = dec.decode(await inflate(b64(HEADER))).replace('secCnt="1"', `secCnt="${secs.length}"`);
-  add("mimetype", "application/hwp+zip", false);
-  add("version.xml", X + '<hv:HCFVersion xmlns:hv="http://www.hancom.co.kr/hwpml/2011/version" tagetApplication="WORDPROCESSOR" major="5" minor="1" micro="0" buildNumber="1" os="1" xmlVersion="1.2" application="Hancom Office Hangul" appVersion="11, 0, 0, 2129 WIN32LEWindows_8"/>', false);
-  add("Contents/header.xml", head);
-  secs.forEach((s, i) => {
+  return bind(head, secs.map(s => {
     const m = s.m, sec = SEC.replace(/<hp:pagePr .*?<\/hp:pagePr>/s, `<hp:pagePr landscape="${s.flat ? "NARROWLY" : "WIDELY"}" width="${s.w}" height="${s.h}" gutterType="LEFT_ONLY"><hp:margin header="0" footer="0" gutter="0" left="${m}" right="${m}" top="${m}" bottom="${m}"/></hp:pagePr>`);
     const first = `<hp:run charPrIDRef="0">${sec}<hp:ctrl><hp:colPr id="" type="NEWSPAPER" layout="LEFT" colCount="1" sameSz="1" sameGap="0"/></hp:ctrl></hp:run>`;
-    add(`Contents/section${i}.xml`, X + `<hs:sec ${NS}>` + s.body.map((b, k) => `<hp:p id="${3121190098 + k}" paraPrIDRef="20" styleIDRef="0" pageBreak="${k ? 1 : 0}" columnBreak="0" merged="0">${k ? "" : first}<hp:run charPrIDRef="0">${b.x}<hp:t/></hp:run>${seg1(b.h, (s.flat ? s.h : s.w) - m * 2)}</hp:p>`).join("") + "</hs:sec>");
-  });
+    return s.body.map((b, k) => `<hp:p id="${3121190098 + k}" paraPrIDRef="20" styleIDRef="0" pageBreak="${k ? 1 : 0}" columnBreak="0" merged="0">${k ? "" : first}<hp:run charPrIDRef="0">${b.x}<hp:t/></hp:run>${seg1(b.h, (s.flat ? s.h : s.w) - m * 2)}</hp:p>`).join("");
+  }), pics, title);
+}
+// 한글 문서 파일로 묶기: head 머리 정보, secs 구역마다의 문단들
+async function bind(head, secs, pics, title) {
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>', now = new Date().toISOString().slice(0, 19) + "Z", files = [], add = (name, s, squeeze = true) => files.push({ name, data: typeof s === "string" ? enc.encode(s) : s, squeeze });
+  add("mimetype", "application/hwp+zip", false);
+  add("version.xml", X + '<hv:HCFVersion xmlns:hv="http://www.hancom.co.kr/hwpml/2011/version" tagetApplication="WORDPROCESSOR" major="5" minor="1" micro="0" buildNumber="1" os="1" xmlVersion="1.4" application="Hancom Office Hangul" appVersion="11, 0, 0, 8227 WIN32LEWindows_10"/>', false);
+  add("Contents/header.xml", head);
+  secs.forEach((s, i) => add(`Contents/section${i}.xml`, X + `<hs:sec ${NS}>${s}</hs:sec>`));
   pics.forEach((p, i) => add(`BinData/image${i + 1}.${p.ext}`, p.data, false));
   add("Preview/PrvText.txt", "\r\n");
   add("settings.xml", X + '<ha:HWPApplicationSetting xmlns:ha="http://www.hancom.co.kr/hwpml/2011/app" xmlns:config="urn:oasis:names:tc:opendocument:xmlns:config:1.0"><ha:CaretPosition listIDRef="0" paraIDRef="0" pos="0"/></ha:HWPApplicationSetting>');
@@ -588,6 +592,511 @@ async function tidy(u, title) {
   return zip(out, "application/hwp+zip");
 }
 
+/* ---------- PDF → 한글: 표와 글을 살려서 ----------
+   PDF에는 "표"가 없고 글자와 선만 있습니다. 선이 만나는 모양으로 표와 칸을 다시 찾고, 글자를 칸·문단으로 묶어 한글 문서로 만듭니다.
+   단위: 읽을 때는 포인트(왼쪽 위가 0,0), 한글 문서에 적을 때는 100배 */
+const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+const move = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+// Wingdings·Marlett 같은 기호 글꼴의 글자를 보통 기호로 (글꼴이 없어도 보이게)
+const CP = new TextDecoder("windows-1252"), CODE = new Map(Array.from({ length: 256 }, (_, i) => [CP.decode(new Uint8Array([i])), i]));
+const WING = { 0x28: "☎", 0x2A: "✉", 0x46: "☞", 0x4A: "☺", 0x6C: "●", 0x6D: "❍", 0x6E: "■", 0x6F: "□", 0x70: "□", 0x71: "❑", 0x72: "❒", 0x73: "⬧", 0x74: "⧫", 0x75: "◆", 0x76: "❖", 0x77: "◆", 0x9E: "·", 0x9F: "•", 0xA0: "▪", 0xA1: "○", 0xA2: "○", 0xA4: "◉", 0xA5: "◎", 0xA7: "▪", 0xA8: "□", 0xAA: "✦", 0xAB: "★", 0xD8: "➢", 0xDC: "➲", 0xE0: "→", 0xE8: "➔", 0xF0: "⇨", 0xFB: "✘", 0xFC: "✔", 0xFD: "☒", 0xFE: "☑" };
+for (let i = 0; i < 11; i++) { WING[0x80 + i] = "⓪①②③④⑤⑥⑦⑧⑨⑩"[i]; WING[0x8B + i] = "⓿❶❷❸❹❺❻❼❽❾❿"[i]; }
+function symbol(F, q) {
+  const c = q.unicode ?? "", n = F?.name || ""; if (!c.trim() || !/wingdings|marlett/i.test(n)) return c;
+  const code = c >= "\uf000" && c <= "\uf0ff" ? c.charCodeAt(0) & 255 : CODE.get(c) ?? q.originalCharCode ?? 0;
+  if (/marlett/i.test(n)) return code === 0x69 || code === 0x68 ? "\u0001" : code === 0x61 || code === 0x62 ? "✔" : code >= 0x6A && code <= 0x6E ? "\u0002" : "";      // 동그라미 단추는 조각 글자 여러 개를 겹쳐 그림
+  return /wingdings\s*[23]/i.test(n) ? c : WING[code] || (c < "\ue000" && code < 0x80 ? c : String.fromCharCode(0xF000 + code));
+}
+const slant = (a, b) => { const x = Math.abs(a[0] - b[0]), y = Math.abs(a[1] - b[1]), s = Math.min(x, y); return s > .08 && s > Math.max(x, y) * .04; };
+const bound = p => ({ x0: Math.min(...p.map(q => q[0])), y0: Math.min(...p.map(q => q[1])), x1: Math.max(...p.map(q => q[0])), y1: Math.max(...p.map(q => q[1])) });
+const meet = (a, b) => ({ x0: Math.max(a.x0, b.x0), y0: Math.max(a.y0, b.y0), x1: Math.min(a.x1, b.x1), y1: Math.min(a.y1, b.y1) });
+const lap = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0);         // 겹친 길이
+const mid = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
+
+// 한 쪽 읽기: 글자 g, 가로선 H, 세로선 V, 칠한 네모 F, 그림·도형 A
+async function readPage(p, turn) {
+  const L = await pdfjs(), O = L.OPS, ops = await p.getOperatorList({ intent: "print" }), view = p.getViewport({ scale: 1, rotation: turn }), W = view.width, Q = view.height, pg = { w: W, h: Q, g: [], H: [], V: [], F: [], A: [], D: [], tilt: 0, view, p };
+  const fills = new Set([O.fill, O.eoFill, O.fillStroke, O.eoFillStroke, O.closeFillStroke, O.closeEOFillStroke]), strokes = new Set([O.stroke, O.closeStroke, O.fillStroke, O.eoFillStroke, O.closeFillStroke, O.closeEOFillStroke]);
+  const st = []; let g = { m: view.transform, lw: 1, sc: "#000000", fc: "#000000", dash: 0, font: null, fk: "", fs: 0, cs: 0, ws: 0, hz: 1, ld: 0, up: 0, tr: 0, clip: { x0: 0, y0: 0, x1: W, y1: Q } }, tm = [1, 0, 0, 1, 0, 0], x = 0, y = 0, lx = 0, ly = 0, cut = false;
+  const push = () => st.push({ ...g }), pop = () => { if (st.length) g = st.pop(); }, shift = (a, b) => { x = lx += a; y = ly += b; };
+  const art = (b, i, pic) => { const c = meet(b, g.clip); if (c.x1 - c.x0 > .3 && c.y1 - c.y0 > .3 || (!pic && c.x1 >= c.x0 && c.y1 >= c.y0 && (c.x1 - c.x0 > 3 || c.y1 - c.y0 > 3))) pg.A.push({ ...c, ops: [i], pic }); };
+  const rule = (a, b, t, c, d, i) => {                                      // 가로·세로 선 하나
+    const dx = Math.abs(a[0] - b[0]), dy = Math.abs(a[1] - b[1]), C = g.clip; if (dx >= .5 && dy >= .5) return false; if (dx < .15 && dy < .15) return true; const flat = dx >= dy;
+    const p = flat ? (a[1] + b[1]) / 2 : (a[0] + b[0]) / 2, q0 = flat ? 1 : 0, lo = Math.max(Math.min(a[1 - q0], b[1 - q0]), flat ? C.x0 : C.y0), hi = Math.min(Math.max(a[1 - q0], b[1 - q0]), flat ? C.x1 : C.y1);
+    if (p < (flat ? C.y0 : C.x0) - 1 || p > (flat ? C.y1 : C.x1) + 1 || hi - lo < .15 || c === "#ffffff") return true;
+    (flat ? pg.H : pg.V).push({ p, a: lo, b: hi, t, c, d, i }); return true;
+  };
+  const show = (list, i) => {
+    const F = g.font, s = g.fs, sc = s * (F?.fontMatrix?.[0] || .001), M = mul(g.m, tm), sx = Math.hypot(M[0], M[1]), sy = Math.hypot(M[2], M[3]), ang = Math.atan2(M[1], M[0]), up = Math.abs(ang) < .06 && !F?.vertical, size = Math.abs(s) * sy; let dx = 0; const box = [];
+    for (const q of list) {
+      if (typeof q === "number") { dx -= q * s / 1000; continue; } if (!q) continue;
+      const w = q.width * sc, at = move(M, x + dx * g.hz, y + g.up), c = symbol(F, q);
+      if (size > .5 && g.tr !== 3 && g.tr !== 7 && at[0] > g.clip.x0 - size && at[0] < g.clip.x1 + 1 && at[1] > g.clip.y0 - 1 && at[1] < g.clip.y1 + size) {
+        if (up && /^[\uf000-\uf0ff\ufffd]$/.test(c) && !/wing|web|symbol|marlett|dings/i.test(F?.name || "")) art(bound([at, move(M, x + (dx + w) * g.hz, y + g.up + s * .9), move(M, x + dx * g.hz, y + g.up - s * .2)]), i, true);
+        else if (up) pg.g.push({ c, x: at[0], y: at[1], w: w * g.hz * sx, s: size, f: g.fk, r: sx * g.hz / sy, col: g.fc, bold: g.tr === 2, it: Math.abs(M[2]) > sy * .12, i });
+        else if (c.trim()) { box.push(at, move(M, x + (dx + w) * g.hz, y + g.up + s * .8)); pg.tilt++; }
+      }
+      dx += w + g.cs + (c === " " ? g.ws : 0);
+    }
+    if (box.length) art(bound(box), i); x += dx * g.hz;
+  };
+  for (let i = 0; i < ops.fnArray.length; i++) {
+    const a = ops.argsArray[i];
+    switch (ops.fnArray[i]) {
+      case O.save: push(); break;
+      case O.restore: pop(); break;
+      case O.transform: g.m = mul(g.m, a); break;
+      case O.paintFormXObjectBegin: push(); if (a[0]) g.m = mul(g.m, a[0]); if (a[1]) g.clip = meet(g.clip, bound([[0, 1], [2, 1], [0, 3], [2, 3]].map(([u, v]) => move(g.m, a[1][u], a[1][v])))); break;
+      case O.paintFormXObjectEnd: pop(); break;
+      case O.beginAnnotation: { push(); g = { ...g, m: mul(mul(view.transform, a[2] || [1, 0, 0, 1, 0, 0]), a[3] || [1, 0, 0, 1, 0, 0]), clip: { x0: 0, y0: 0, x1: W, y1: Q } }; break; }
+      case O.endAnnotation: pop(); break;
+      case O.setLineWidth: g.lw = a[0]; break;
+      case O.setDash: g.dash = a[0]?.length ? a[0][0] : 0; break;
+      case O.setGState: for (const [k, v] of a[0]) { if (k === "LW") g.lw = v; else if (k === "D") g.dash = v[0]?.length ? v[0][0] : 0; else if (k === "Font") { g.fk = v[0]; g.fs = v[1]; try { g.font = p.commonObjs.get(v[0]); } catch {} } } break;
+      case O.setStrokeRGBColor: g.sc = a[0]; break;
+      case O.setFillRGBColor: g.fc = a[0]; break;
+      case O.setFillColorN: case O.setStrokeColorN: if (ops.fnArray[i] === O.setFillColorN) g.fc = "#808080"; break;
+      case O.setCharSpacing: g.cs = a[0]; break;
+      case O.setWordSpacing: g.ws = a[0]; break;
+      case O.setHScale: g.hz = a[0] / 100; break;
+      case O.setLeading: g.ld = -a[0]; break;
+      case O.setTextRise: g.up = a[0]; break;
+      case O.setTextRenderingMode: g.tr = a[0]; break;
+      case O.setFont: g.fk = a[0]; g.fs = a[1]; try { g.font = p.commonObjs.get(a[0]); } catch { g.font = null; } break;
+      case O.beginText: tm = [1, 0, 0, 1, 0, 0]; x = y = lx = ly = 0; break;
+      case O.setTextMatrix: tm = [...(a[0].length === undefined ? a : a[0])]; x = y = lx = ly = 0; break;
+      case O.moveText: shift(a[0], a[1]); break;
+      case O.setLeadingMoveText: g.ld = a[1]; shift(a[0], a[1]); break;
+      case O.nextLine: shift(0, g.ld); break;
+      case O.showText: show(a[0], i); break;
+      case O.clip: case O.eoClip: cut = true; break;
+      case O.constructPath: {
+        const [op, data] = a, d = data?.[0], subs = []; let s = null, bend = false; if (!d || d.length === undefined) { cut = false; break; }
+        for (let k = 0; k < d.length;) { const c = d[k++], n = [1, 1, 3, 2, 0][c] ?? 0; if (!c) subs.push(s = { q: [], shut: false }); if (c === 4) { if (s) s.shut = true; } if (c === 2 || c === 3) bend = true; for (let j = 0; j < n; j++, k += 2) s?.q.push(move(g.m, d[k], d[k + 1])); }
+        const all = subs.flatMap(s => s.q); if (!all.length) { cut = false; break; }
+        const t = Math.max(.1, g.lw * Math.sqrt(Math.abs(g.m[0] * g.m[3] - g.m[1] * g.m[2]))); let odd = bend;
+        if (!bend && fills.has(op)) for (const { q } of subs) { if (q.length < 3) continue; const b = bound(q), w = b.x1 - b.x0, e = b.y1 - b.y0;
+          if (!(q.length < 6 && q.every(z => (Math.abs(z[0] - b.x0) < .3 || Math.abs(z[0] - b.x1) < .3) && (Math.abs(z[1] - b.y0) < .3 || Math.abs(z[1] - b.y1) < .3)))) { if (Math.max(w, e) > 2) odd = true; continue; }
+          if (Math.min(w, e) <= 2.6 && Math.max(w, e) > 3 && Math.max(w, e) > 2.5 * Math.min(w, e)) { const m = w > e ? (b.y0 + b.y1) / 2 : (b.x0 + b.x1) / 2; rule(w > e ? [b.x0, m] : [m, b.y0], w > e ? [b.x1, m] : [m, b.y1], Math.min(w, e), g.fc, 0, i); }
+          else if (Math.min(w, e) > 2.6) { const c = meet(b, g.clip); if (c.x1 - c.x0 > 2 && c.y1 - c.y0 > 2 && !(g.fc === "#ffffff" && (c.x1 - c.x0) * (c.y1 - c.y0) > W * Q * .9)) pg.F.push({ ...c, c: g.fc, i }); } }
+        if (!bend && strokes.has(op)) { const shut = op === O.closeStroke || op === O.closeFillStroke || op === O.closeEOFillStroke; for (const s of subs) { const q = s.shut || shut ? [...s.q, s.q[0]] : s.q; if (q.length === 2 && slant(q[0], q[1]) && Math.min(Math.abs(q[0][0] - q[1][0]), Math.abs(q[0][1] - q[1][1])) > 5) { pg.D.push({ ...bound(q), up: (q[0][0] - q[1][0]) * (q[0][1] - q[1][1]) < 0, t, c: g.sc, i }); continue; } if (q.some((z, j) => j && slant(z, q[j - 1]))) { odd = true; continue; } for (let j = 1; j < q.length; j++) rule(q[j - 1], q[j], t, g.sc, g.dash, i); } }
+        if (odd && (fills.has(op) || strokes.has(op))) art(bound(all), i);
+        if (cut) { g.clip = meet(g.clip, bound(all)); cut = false; } break;
+      }
+      case O.paintImageXObject: case O.paintInlineImageXObject: case O.paintImageMaskXObject: case O.paintSolidColorImageMask: art(bound([[0, 0], [1, 0], [0, 1], [1, 1]].map(q => move(g.m, ...q))), i, true); break;
+      case O.paintImageXObjectRepeat: case O.paintImageMaskXObjectRepeat: case O.paintInlineImageXObjectGroup: case O.paintImageMaskXObjectGroup: case O.shadingFill: art({ ...g.clip }, i, true); break;
+    }
+  }
+  pg.H = stitch(pg.H); pg.V = stitch(pg.V);
+  // 같은 글자를 살짝 겹쳐 그린 것(굵게 보이게 하는 방법)은 하나로
+  const spot = new Map(); pg.g = pg.g.filter(q => { const k = `${q.c}|${Math.round(q.x)}|${Math.round(q.y)}`; for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) { const o = spot.get(`${q.c}|${Math.round(q.x) + dx}|${Math.round(q.y) + dy}`); if (o && q.c.trim() && Math.abs(o.x - q.x) < .8 && Math.abs(o.y - q.y) < .8) { if (Math.abs(o.x - q.x) > .05) o.bold = true; return false; } } spot.set(k, q); return true; });
+  const dot = pg.g.filter(q => q.c === "\u0001" || q.c === "\u0002"); if (dot.length) { const o = []; for (const q of dot) { const k = o.find(z => Math.abs(z.x - q.x) < q.s * .5 && Math.abs(z.y - q.y) < q.s * .4); if (k) k.on ||= q.c === "\u0001"; else o.push({ ...q, on: q.c === "\u0001" }); } pg.g = pg.g.filter(q => q.c !== "\u0001" && q.c !== "\u0002").concat(o.map(q => { const by = pg.g.filter(z => z.c.trim() && z.c > "\u0002" && Math.abs(z.y - q.y) < q.s * .6 && z.x > q.x && z.x - q.x < q.s * 3).sort((a, b) => a.x - b.x)[0]; return { ...q, y: by ? by.y : q.y, s: by ? by.s : q.s, r: 1, col: by ? by.col : "#000000", c: q.on ? "◉" : "○", w: by ? by.s : q.s, f: by ? by.f : "" }; })); }
+  const box = pg.g.filter(q => /[■●◼⬛○◯□]/.test(q.c)); for (const b of box) { const d = pg.g.filter(q => q !== b && /[0-9]/.test(q.c) && q.x > b.x - .5 && q.x + q.w < b.x + b.w + .5 && q.y > b.y - b.s && q.y < b.y + b.s * .3), n = +d.sort((u, v) => u.x - v.x).map(q => q.c).join(""); if (!d.length || n < 1 || n > 20) continue; b.c = (/[■●◼⬛]/.test(b.c) ? "❶❷❸❹❺❻❼❽❾❿⓫⓬⓭⓮⓯⓰⓱⓲⓳⓴" : "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳")[n - 1]; const gone = new Set(d); pg.g = pg.g.filter(q => !gone.has(q)); }
+  return pg;
+}
+
+// 점선: 짧은 조각이 다섯 개 넘게 이어지면 선 하나로 (같은 선을 두 번 겹쳐 그린 것도)
+function stitch(L) {
+  const out = [], s = [...L].sort((a, b) => a.p - b.p || a.a - b.a), small = l => l.b - l.a < 14;
+  for (let i = 0; i < s.length;) {
+    let j = i; while (j < s.length && s[j].p - s[i].p < .3) j++; const g = s.slice(i, j); i = j; out.push(...g.filter(l => !small(l))); const t = g.filter(small).sort((a, b) => a.a - b.a);
+    for (let k = 0; k < t.length;) { let n = k + 1, end = t[k].b, ink = t[k].b - t[k].a; while (n < t.length && t[n].a - end < 6) { ink += Math.max(0, t[n].b - Math.max(end, t[n].a)); end = Math.max(end, t[n].b); n++; }
+      const len = mid(t.slice(k, n).map(l => l.b - l.a)); if (n - k > 4) out.push({ ...t[k], b: end, d: ink > (end - t[k].a) * .93 ? 0 : len < 1.6 ? 1 : len }); else out.push(...t.slice(k, n).filter(l => l.b - l.a >= .8)); k = n; }
+  }
+  return out;
+}
+// 끊어 그린 선 잇기
+function tidyLines(L) {
+  let out = L.map(s => ({ p: s.p, a: s.a, b: s.b, raw: [s] })), n;
+  do { n = out.length; out.sort((u, v) => u.p - v.p || u.a - v.a); const next = []; for (const s of out) { let t = null; for (let k = next.length - 1; k >= 0 && s.p - next[k].p < 4; k--) if (Math.abs(next[k].p - s.p) <= 1.2 && s.a <= next[k].b + 2.5 && s.b >= next[k].a - 2.5) { t = next[k]; break; } if (t) { t.a = Math.min(t.a, s.a); t.b = Math.max(t.b, s.b); t.raw.push(...s.raw); } else next.push(s); } out = next; } while (out.length < n);
+  return out;
+}
+const near = (list, gap) => { const s = [...list].sort((a, b) => a - b), o = []; for (const v of s) { const l = o.at(-1); if (l && v - l[l.length - 1] <= gap) l.push(v); else o.push([v]); } return o.map(l => (l[0] + l.at(-1)) / 2); };
+
+// 선으로 이루어진 표 찾기
+function findTables(pg) {
+  const H = tidyLines(pg.H), V = tidyLines(pg.V), all = [...H, ...V], up = all.map((_, i) => i), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  H.forEach((h, i) => V.forEach((v, j) => { if (v.p >= h.a - 2.5 && v.p <= h.b + 2.5 && h.p >= v.a - 2.5 && h.p <= v.b + 2.5) up[root(i)] = root(H.length + j); }));
+  const sets = new Map(); all.forEach((l, i) => { const r = root(i); if (!sets.has(r)) sets.set(r, { H: [], V: [] }); sets.get(r)[i < H.length ? "H" : "V"].push(l); });
+  const tables = [], rules = [];
+  for (const { H: h, V: v } of sets.values()) {
+    if (h.length < 1 || v.length < 1 || h.length + v.length < 3) { h.forEach(l => rules.push({ flat: true, ...l })); v.forEach(l => rules.push({ flat: false, ...l })); continue; }
+    const xs = near(v.map(l => l.p), 3), ys = near(h.map(l => l.p), 3), ha = Math.min(...h.map(l => l.a)), hb = Math.max(...h.map(l => l.b)), va = Math.min(...v.map(l => l.a)), vb = Math.max(...v.map(l => l.b));
+    if (ha < xs[0] - 6) xs.unshift(ha); if (hb > xs.at(-1) + 6) xs.push(hb); if (va < ys[0] - 6) ys.unshift(va); if (vb > ys.at(-1) + 6) ys.push(vb);      // 옆이나 위아래가 트인 표
+    if (xs.length < 2 || ys.length < 2) { h.forEach(l => rules.push({ flat: true, ...l })); v.forEach(l => rules.push({ flat: false, ...l })); continue; }
+    if (xs.at(-1) - xs[0] < 13 && ys.at(-1) - ys[0] < 13) { pg.marks = pg.marks || []; pg.marks.push({ x0: xs[0], y0: ys[0], x1: xs.at(-1), y1: ys.at(-1) }); continue; }   // 아주 작은 네모 = □ 표시
+    tables.push(grid(xs, ys, h, v, pg));
+  }
+  return { tables, rules };
+}
+function grid(xs, ys, h, v, pg) {
+  const nx = xs.length - 1, ny = ys.length - 1, hold = (list, p, a, b) => { let s = 0; for (const l of list) if (Math.abs(l.p - p) <= 3) s += Math.max(0, lap(l.a, l.b, a, b)); return s >= (b - a) * .6; };
+  const VE = xs.map(x => ys.slice(1).map((_, j) => hold(v, x, ys[j], ys[j + 1]))), HE = ys.map(y => xs.slice(1).map((_, i) => hold(h, y, xs[i], xs[i + 1])));
+  const own = new Int32Array(nx * ny).fill(-1), cells = [];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    if (own[j * nx + i] >= 0) continue; let i2 = i, j2 = j;
+    while (i2 + 1 < nx && !VE[i2 + 1][j] && own[j * nx + i2 + 1] < 0) i2++;
+    grow: while (j2 + 1 < ny) { for (let k = i; k <= i2; k++) if (HE[j2 + 1][k] || own[(j2 + 1) * nx + k] >= 0 || (k > i && VE[k][j2 + 1])) break grow; if ((i > 0 && VE[i][j] !== VE[i][j2 + 1]) || (i2 + 1 < nx && VE[i2 + 1][j] !== VE[i2 + 1][j2 + 1])) break; j2++; }
+    const c = { i, j, i2, j2, x0: xs[i], y0: ys[j], x1: xs[i2 + 1], y1: ys[j2 + 1], g: [], t: [], a: [], r: [] }, side = (list, p, a, b) => { const m = new Map(); for (const l of list) if (Math.abs(l.p - p) <= 3) for (const r of l.raw) { const n = lap(r.a, r.b, a, b); if (n > (b - a) * .3 || n > 6) { const k = Math.round(r.p * 1.2); if (!m.has(k)) m.set(k, r); } } const e = [...m.values()].sort((x, y) => y.t - x.t); return e.length ? { t: e[0].t, c: e[0].c, d: e[0].d, two: e.length > 1 && Math.abs(e[0].p - e[1].p) > .9 ? Math.abs(e[0].p - e[1].p) + (e[0].t + e[1].t) / 2 : 0 } : null; };
+    c.L = side(v, c.x0, c.y0, c.y1); c.R = side(v, c.x1, c.y0, c.y1); c.T = side(h, c.y0, c.x0, c.x1); c.B = side(h, c.y1, c.x0, c.x1);
+    for (const f of pg.F) if (lap(f.x0, f.x1, c.x0, c.x1) > (c.x1 - c.x0) * .75 && lap(f.y0, f.y1, c.y0, c.y1) > (c.y1 - c.y0) * .75) { c.bg = f.c === "#ffffff" ? null : f.c; f.used = true; }
+    for (let q = j; q <= j2; q++) for (let k = i; k <= i2; k++) own[q * nx + k] = cells.length; cells.push(c);
+  }
+  return { xs, ys, cells, own, nx, ny, x0: xs[0], y0: ys[0], x1: xs.at(-1), y1: ys.at(-1), ops: [...new Set([...h, ...v].flatMap(l => l.raw.map(r => r.i)))] };
+}
+const cellAt = (t, x, y) => { let i = t.xs.findIndex((v, k) => k && x < v) - 1, j = t.ys.findIndex((v, k) => k && y < v) - 1; if (i < 0) i = x < t.x0 ? 0 : t.nx - 1; if (j < 0) j = y < t.y0 ? 0 : t.ny - 1; return t.cells[t.own[j * t.nx + i]]; };
+
+// 표 안의 표, 칸 안의 글자·그림을 제자리에 넣어 나무 모양으로
+function arrange(pg) {
+  const { tables, rules } = findTables(pg), page = { x0: 0, y0: 0, x1: pg.w, y1: pg.h, g: [], t: [], a: [], r: [], page: true }, area = t => (t.x1 - t.x0) * (t.y1 - t.y0);
+  for (const d of pg.D) {                                                   // 칸의 모서리에서 모서리로 그은 사선은 칸의 대각선으로
+    const c = tables.flatMap(t => t.cells).find(c => Math.abs(c.x0 - d.x0) < 3 && Math.abs(c.x1 - d.x1) < 3 && Math.abs(c.y0 - d.y0) < 3 && Math.abs(c.y1 - d.y1) < 3); if (c) c[d.up ? "up" : "down"] = d; else pg.A.push({ x0: d.x0 - .5, y0: d.y0 - .5, x1: d.x1 + .5, y1: d.y1 + .5, ops: [d.i], pic: false });
+  }
+  for (const f of pg.F) if (!f.used && f.c !== "#ffffff" && f.x1 - f.x0 > 8 && f.y1 - f.y0 > 6) {                       // 선 없이 색만 칠한 네모
+    const in1 = pg.g.filter(q => q.c.trim() && q.x > f.x0 - 1 && q.x + q.w < f.x1 + 1 && q.y > f.y0 && q.y < f.y1 + 2), line = in1.length && pg.g.some(q => q.c.trim() && Math.abs(q.y - in1[0].y) < 2 && (q.x + q.w < f.x0 - 1 || q.x > f.x1 + 1) && Math.min(Math.abs(q.x - f.x1), Math.abs(f.x0 - q.x - q.w)) < 12);
+    if (line && f.y1 - f.y0 < in1[0].s * 1.8) { in1.forEach(q => { q.hi = f.c; }); continue; }                               // 글자 한 부분만 칠한 형광펜
+    if (tables.some(t => Math.abs(t.x0 - f.x0) < 3 && Math.abs(t.x1 - f.x1) < 3 && Math.abs(t.y0 - f.y0) < 3 && Math.abs(t.y1 - f.y1) < 3)) continue;
+    tables.push({ xs: [f.x0, f.x1], ys: [f.y0, f.y1], nx: 1, ny: 1, own: [0], cells: [{ i: 0, j: 0, i2: 0, j2: 0, x0: f.x0, y0: f.y0, x1: f.x1, y1: f.y1, g: [], t: [], a: [], r: [], bg: f.c }], x0: f.x0, y0: f.y0, x1: f.x1, y1: f.y1 });
+  }
+  for (let k = tables.length; k--;) {
+    const t = tables[k], h = t.y1 - t.y0; if (t.cells.length > 1 || h > 34) continue; const ink = pg.g.filter(q => q.c.trim() && q.y > t.y0 && q.y - q.s * .7 < t.y1), own = ink.filter(q => q.x + q.w / 2 > t.x0 && q.x + q.w / 2 < t.x1 && q.y < t.y1 + 1), near1 = ink.filter(q => !own.includes(q) && h < q.s * 2.1 && q.y - q.s * .85 > t.y0 - q.s * .5 && q.y + q.s * .15 < t.y1 + q.s * .5 && (q.x + q.w <= t.x0 + 1 && t.x0 - q.x - q.w < q.s * .9 || q.x >= t.x1 - 1 && q.x - t.x1 < q.s * .9));
+    if (!near1.length || own.some(q => Math.abs(q.y - near1[0].y) > 2.5) || tables.some(z => z !== t && Math.abs(z.x1 - t.x0) < 3 | Math.abs(z.x0 - t.x1) < 3 && lap(z.y0, z.y1, t.y0, t.y1) > h * .5)) continue; const c = t.cells[0];
+    if (own.length) { const box = { L: c.L, R: c.R, T: c.T, B: c.B, bg: c.bg }; own.forEach(q => { q.box = box; }); tables.splice(k, 1); }
+    else if (t.ops?.length) { pg.A.push({ x0: t.x0 - .6, y0: t.y0 - .6, x1: t.x1 + .6, y1: t.y1 + .6, ops: t.ops, pic: false }); tables.splice(k, 1); }
+  }
+  tables.sort((a, b) => area(b) - area(a));
+  const within = (t, b) => t.x0 - 2 <= b.x0 && t.x1 + 2 >= b.x1 && t.y0 - 2 <= b.y0 && t.y1 + 2 >= b.y1 || (b.x1 - b.x0 > 20 && b.y1 - b.y0 > 20 && area(t) > area(b) * 1.2 && Math.max(0, lap(t.x0, t.x1, b.x0, b.x1)) * Math.max(0, lap(t.y0, t.y1, b.y0, b.y1)) > area(b) * .97);
+  const home = (b, lim) => { let best = page; for (const t of tables) if (t !== lim && within(t, b) && (best === page || area(t) < area(best)) && (!lim || area(t) > area(lim))) best = t; return best === page ? page : cellAt(best, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2); };
+  for (const t of tables) { const c = home(t, t); (c.x1 - c.x0 + 4 >= t.x1 - t.x0 && c.y1 - c.y0 + 4 >= t.y1 - t.y0 && lap(c.x0, c.x1, t.x0, t.x1) > (t.x1 - t.x0) * .9 && lap(c.y0, c.y1, t.y0, t.y1) > (t.y1 - t.y0) * .9 ? c : page).t.push(t); }
+  for (const m of pg.marks || []) if (!pg.g.some(q => q.c.trim() && q.x > m.x0 - 2 && q.x + q.w < m.x1 + 2 && q.y > m.y0 && q.y < m.y1 + 1)) pg.g.push({ c: "□", x: m.x0, y: m.y1 - .5, w: m.x1 - m.x0, s: m.x1 - m.x0, f: "", r: 1, col: "#000000" });
+  for (const q of pg.g) { const cx = q.x + q.w / 2, cy = q.y - q.s * .35; home({ x0: cx, x1: cx, y0: cy, y1: cy }).g.push(q); }
+  pg.A = pg.A.filter(a => {                                                  // 글 앞에 도형으로 그린 작은 점 → 글자 •
+    const w = a.x1 - a.x0, h = a.y1 - a.y0, cy = (a.y0 + a.y1) / 2; if (a.pic || w < 1.5 || w > 7 || Math.abs(w - h) > 1.2) return true;
+    const by = pg.g.filter(q => q.c.trim() && q.x > a.x1 && q.x - a.x1 < q.s * 1.6 && cy > q.y - q.s * .8 && cy < q.y + q.s * .1).sort((p, q) => p.x - q.x)[0]; if (!by || pg.g.some(q => q.c.trim() && Math.abs(q.y - by.y) < 2 && q.x < a.x0 && a.x0 - q.x < by.s * 6)) return true;
+    const q = { ...by, c: "•", x: a.x0 - by.s * .1, w: Math.max(w, by.s * .35), bold: false, ul: null }; home({ x0: q.x, x1: q.x, y0: cy, y1: cy }).g.push(q); pg.g.push(q); return false;
+  });
+  // 밑줄·취소선: 글자 바로 아래(가운데)에 붙은 짧은 가로선
+  for (const r of rules) {
+    if (r.flat) { const on = pg.g.filter(q => q.c.trim() && r.p > q.y - q.s * .1 && r.p < q.y + q.s * .32 && q.x + q.w * .5 > r.a - 1 && q.x + q.w * .5 < r.b + 1), wide = on.length ? Math.max(...on.map(q => q.x + q.w)) - Math.min(...on.map(q => q.x)) : 0; if (on.length && wide > (r.b - r.a) * .7) { pg.g.forEach(q => { if (r.p > q.y - q.s * .1 && r.p < q.y + q.s * .32 && q.x + q.w * .5 > r.a - 1 && q.x + q.w * .5 < r.b + 1) q.ul = r.raw[0].c; }); continue; } }
+    const b = r.flat ? { x0: r.a, x1: r.b, y0: r.p, y1: r.p } : { x0: r.p, x1: r.p, y0: r.a, y1: r.b }; page.r.push({ ...b, t: r.raw[0].t, c: r.raw[0].c, d: r.raw[0].d });
+  }
+  // 가까운 그림·도형은 한 덩어리로
+  let A = pg.A.map(a => ({ ...a, ops: [...a.ops] })), n; do { n = A.length; const o = []; for (const a of A) { const k = o.find(b => lap(a.x0, a.x1, b.x0, b.x1) > -2 && lap(a.y0, a.y1, b.y0, b.y1) > -2); if (k) { k.x0 = Math.min(k.x0, a.x0); k.y0 = Math.min(k.y0, a.y0); k.x1 = Math.max(k.x1, a.x1); k.y1 = Math.max(k.y1, a.y1); k.ops.push(...a.ops); } else o.push(a); } A = o; } while (A.length < n);
+  for (const a of A) if (a.x1 - a.x0 > 2 || a.y1 - a.y0 > 2) home(a).a.push(a);
+  return page;
+}
+
+const seam = (a, b) => /[가-힣]/.test(a) ? /[0-9]/.test(b) ? "num" : /[A-Za-z]/.test(b) ? "eng" : "" : /[가-힣]/.test(b) ? /[0-9]/.test(a) ? "num" : /[A-Za-z]/.test(a) ? "eng" : "" : "";
+// 글자를 줄로 묶기
+function toLines(R) {
+  const L = [];
+  for (const q of [...R.g].sort((a, b) => b.s - a.s || a.y - b.y)) {         // 큰 글자부터: 위첨자 같은 작은 글자는 큰 글자 줄에 붙음
+    if (!q.c) continue; let hit = null, gap = 1e9;
+    for (const l of L) { const d = Math.abs(l.y - q.y), sup = q.s < l.s * .8 && q.y > l.y - l.s * .62 && q.y < l.y + l.s * .2 && q.x > l.x0 - l.s && q.x < l.x1 + l.s; if ((d < Math.max(l.s, q.s) * .22 || sup) && d < gap) { hit = l; gap = d; } }
+    if (hit) { hit.g.push(q); if (q.c.trim()) { hit.x0 = Math.min(hit.x0, q.x); hit.x1 = Math.max(hit.x1, q.x + q.w); } if (q.s < hit.s * .8 && q.y < hit.y - hit.s * .2 && q.y > hit.y - hit.s * .62) q.sup = true; } else L.push({ y: q.y, s: q.s, x0: q.c.trim() ? q.x : 1e9, x1: q.c.trim() ? q.x + q.w : -1e9, g: [q] });
+  }
+  const out = [], wall = [...R.t, ...R.a];
+  for (const l of L) {
+    l.g.sort((a, b) => a.x - b.x); const ink = l.g.filter(q => q.c.trim()); if (!ink.length) continue; l.g = l.g.flatMap((q, i) => {
+      const a = l.g[i - 1]; if (!a) return [q]; const x = a.x + a.w, gap = q.x - x, s = Math.max(q.s, a.s), em = a.s * a.r, mix = seam(a.c, q.c); if (mix && gap > s * .12 && gap < s * .3) { q.auto = mix; return [q]; } if (!(a.c.trim() && q.c.trim() ? gap > s * .2 : gap > s * 1.1)) return [q];
+      const n = gap < q.s * 1.2 ? 1 : Math.max(1, Math.round(gap / (em * .5))); return [...Array.from({ length: n }, (_, k) => ({ ...a, c: " ", x: x + gap / n * k, w: gap / n, add: true, ul: a.ul && q.ul })), q];
+    });
+    const s = new Map(); ink.forEach(q => { const k = Math.round(q.s * 2) / 2; s.set(k, (s.get(k) || 0) + 1); }); l.s = [...s].sort((a, b) => b[1] - a[1])[0][0] || l.s; l.big = Math.max(...ink.map(q => q.s)); const base = ink.filter(q => Math.abs(q.s - l.s) < .6 && !q.sup); if (base.length) l.y = mid(base.map(q => q.y));
+    // 줄 중간에 표·그림이 끼어 있으면 양쪽으로 나눔
+    const cuts = wall.filter(o => lap(o.y0, o.y1, l.y - l.s * .8, l.y) > l.s * .3 && o.x0 > Math.min(...ink.map(q => q.x)) + 1 && o.x1 < Math.max(...ink.map(q => q.x + q.w)) - 1).map(o => (o.x0 + o.x1) / 2).sort((a, b) => a - b);
+    let rest = l.g; for (const c of [...cuts, 1e9]) { const part = rest.filter(q => q.x + q.w / 2 < c); rest = rest.filter(q => q.x + q.w / 2 >= c); const k = part.filter(q => q.c.trim()); if (!k.length) continue; if (cuts.length) while (!part[0].c.trim()) part.shift(); while (part.length && !part.at(-1).c.trim() && part.at(-1).x > Math.max(...k.map(q => q.x + q.w)) + l.s) part.pop();
+      out.push({ y: l.y, s: l.s, big: l.big, g: part, x0: Math.min(...k.map(q => q.x)), x1: Math.max(...k.map(q => q.x + q.w)), start: part[0].x, end: !part.at(-1).c.trim() }); }
+  }
+  return out.map(l => ({ ...l, y0: l.y - l.big * .85, y1: l.y + l.big * .15 })).sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
+}
+const words = l => l.g.map(q => q.c).join("").trim();
+const MARK = /^\s*([①-⑳㉠-㉻ⓐ-ⓩ■□◆◇○●◎◦•·ㆍ▪▫▶▷►☞※★☆◈▣*＊\-–—ㅇ]|[❶-❿➊-➓]|\(?[0-9]{1,3}[.)]|\(?[가-힣][.)]\s|\(?[a-zA-Z][.)]\s|[ⅰ-ⅻⅠ-Ⅻ][.)]?|제\s*\d+\s*[조장절항]|>>|붙\s*임|끝\.?$)/;
+// 줄을 문단으로: 앞줄이 꽉 찼고 다음 줄이 이어지는 모양이면 한 문단
+function toParas(lines, R) {
+  const out = [], W = R.x1 - R.x0, thick = l => l.g.every(q => !q.c.trim() || q.bold), lean = l => !l.g.some(q => q.bold);
+  for (const [k, l] of lines.entries()) {
+    const p = out.at(-1), a = p?.l.at(-1);
+    if (a && l.y > a.y) {
+      const first = l.g.filter(q => q.c.trim()), head = first.findIndex((q, i) => i && (q.x - first[i - 1].x - first[i - 1].w > q.s * .16)), word = (head < 0 ? l.x1 : first[head - 1].x + first[head - 1].w) - l.x0, room = R.x1 - a.x1, step = l.y - a.y, left = p.l.length > 1 ? Math.min(...p.l.slice(1).map(z => z.x0)) : null;
+      const same = Math.abs(l.s - a.s) < .8 && step < l.s * 2.6 && (p.step ? Math.abs(step - p.step) < l.s * .22 : true), center = Math.abs((a.x0 - R.x0) - (R.x1 - a.x1)) < 5 && a.x0 - R.x0 > l.s * 1.5 && Math.abs((l.x0 - R.x0) - (R.x1 - l.x1)) < 5;
+      const after = lines[k + 1], tighter = after && Math.abs(after.s - l.s) < .8 && after.y > l.y && (after.y - l.y) < step * .88 && p.l.length === 1, fresh = !l.g[0].c.trim() || (thick(a) && lean(l)) || (lean(a) && thick(l)) || tighter;
+      if (same && !center && !fresh && !MARK.test(words(l)) && room < Math.min(word + l.s * .55, W * .5) && (left == null ? l.x0 < p.l[0].x0 + W * .3 : Math.abs(l.x0 - left) < l.s * .9) && !(l.x0 > R.x0 + W * .45)) { p.l.push(l); p.step = p.step || step; continue; }
+    }
+    out.push({ l: [l] });
+  }
+  return out.map(p => ({ k: "p", ...p, x0: Math.min(...p.l.map(l => l.x0)), x1: Math.max(...p.l.map(l => l.x1)), y0: p.l[0].y0, y1: p.l.at(-1).y1 }));
+}
+
+// 두 단으로 된 쪽: 가운데를 지나는 줄이 거의 없으면 왼쪽·오른쪽을 선 없는 표의 두 칸으로 나눔
+function gutter(R, lines) {
+  const W = R.x1 - R.x0, rows = lines.filter(l => l.x1 - l.x0 > W * .12); if (rows.length < 16) return null; let best = null, runs = [];
+  for (let x = R.x0 + W * .38; x < R.x0 + W * .62; x += 2) { let hit = 0, l = 0, r = 0; for (const n of lines) { const g = n.g.filter(q => q.c.trim()); if (g.some(q => q.x < x + 3 && q.x + q.w > x - 3)) hit++; else { if (g.some(q => q.x < x)) l++; if (g.some(q => q.x > x)) r++; } } for (const t of R.t) if (t.x0 < x - 1 && t.x1 > x + 1) hit += 2; if (l > 9 && r > 9 && hit < lines.length * .12) { const k = runs.at(-1); if (k && k.hit === hit && x - k.b < 3) k.b = x; else runs.push({ a: x, b: x, hit }); } }
+  for (const k of runs) if (!best || k.hit < best.hit || (k.hit === best.hit && k.b - k.a > best.b - best.a)) best = k;                    // 가장 넓게 빈 자리의 한가운데
+  if (!best) return null; const x = (best.a + best.b) / 2, cross = [...lines.filter(l => l.g.some(q => q.c.trim() && q.x < x && q.x + q.w > x) || l.g.filter(q => q.c.trim()).some((q, i, a) => i && a[i - 1].x < x && q.x > x && q.x - a[i - 1].x - a[i - 1].w < q.s * .9)), ...R.t.filter(t => t.x0 < x - 4 && t.x1 > x + 4), ...R.a.filter(t => t.x0 < x - 4 && t.x1 > x + 4)].sort((a, b) => a.y0 - b.y0);
+  const all = [...R.g.filter(q => q.c.trim()).map(q => [q.y - q.s * .85, q.y + q.s * .15]), ...R.t.map(t => [t.y0, t.y1]), ...R.a.map(t => [t.y0, t.y1])], end = Math.max(...all.map(v => v[1])) + 1, zones = []; let y = Math.min(...all.map(v => v[0])) - 1; for (const c of cross) { if (c.y0 - y > 60) zones.push([y, c.y0]); y = Math.max(y, c.y1); } if (end - y > 60) zones.push([y, end]);
+  if (!zones.length) return null; const out = [], inside = (o, a, b) => { const m = o.g ? (o.y0 + o.y1) / 2 : o.s ? o.y - o.s * .35 : (o.y0 + o.y1) / 2; return m >= a && m < b; }, part = (a, b) => ({ g: R.g.filter(q => inside(q, a, b)), t: R.t.filter(q => inside(q, a, b)), a: R.a.filter(q => inside(q, a, b)) }); let from = -1e9;
+  const plain = (a, b) => { const p = part(a, b); if (p.g.some(q => q.c.trim()) || p.t.length || p.a.length) out.push(...flow({ ...R, ...p, split: true, root: R.root || R, float: R.float })); };
+  for (const [a, b] of zones) { plain(from, a); const p = part(a, b), side = f => ({ g: p.g.filter(q => f(q.x + q.w / 2)), t: p.t.filter(q => f((q.x0 + q.x1) / 2)), a: p.a.filter(q => f((q.x0 + q.x1) / 2)) }), L = side(v => v < x), Z = side(v => v >= x), ext = o => [...o.g.filter(q => q.c.trim()).flatMap(q => [q.y - q.s * .85, q.y + q.s * .15]), ...[...o.t, ...o.a].flatMap(q => [q.y0, q.y1])], ys = [...ext(L), ...ext(Z)], y0 = Math.min(...ys), y1 = Math.max(...ys), xs = [R.x0, x, R.x1];
+    const cells = [L, Z].map((o, i) => ({ i, i2: i, j: 0, j2: 0, x0: xs[i], x1: xs[i + 1], y0, y1, ...o, r: [], bare: true })); out.push({ k: "o", o: [{ k: "t", t: { xs, ys: [y0, y1], nx: 2, ny: 1, own: [0, 1], cells, x0: xs[0], x1: xs[2], y0, y1, bare: true }, x0: xs[0], x1: xs[2], y0, y1 }], x0: xs[0], x1: xs[2], y0, y1 }); from = b; }
+  plain(from, 1e9); return out;
+}
+// 줄 맞춰 놓인 여러 상자를 표 하나로: 상자 사이는 선 없는 빈 칸으로 채움. 어긋나면 null
+function fuse(items) {
+  const T = items.filter(z => z.k === "t").map(z => z.t), rest = items.filter(z => z.k !== "t"); if (T.length < 2 || T.some(t => t.bare)) return null;
+  const all = [...items.map(z => z.x0), ...items.map(z => z.x1)], xs = near(T.flatMap(t => t.xs), 3), ys = near(T.flatMap(t => t.ys), 3), at = (l, v) => { let k = 0; l.forEach((z, i) => { if (Math.abs(z - v) < Math.abs(l[k] - v)) k = i; }); return k; };
+  for (const z of rest) { if (z.x0 < xs[0] - 1) { xs[0] - z.x0 > 4 ? xs.unshift(z.x0 - 1) : 0; } if (z.x1 > xs.at(-1) + 1) xs.push(z.x1 + 1); if (z.y0 < ys[0] - 1) ys.unshift(z.y0 - .5); if (z.y1 > ys.at(-1) + 1) ys.push(z.y1 + .5); }
+  const nx = xs.length - 1, ny = ys.length - 1, own = new Int32Array(nx * ny).fill(-1), cells = []; if (nx * ny > 900 || all.length < 4) return null;
+  for (const t of T) for (const c of t.cells) { const i = at(xs, c.x0), i2 = at(xs, c.x1) - 1, j = at(ys, c.y0), j2 = at(ys, c.y1) - 1; if (i2 < i || j2 < j) return null; for (let y = j; y <= j2; y++) for (let x = i; x <= i2; x++) { if (own[y * nx + x] >= 0) return null; own[y * nx + x] = cells.length; } cells.push({ ...c, i, i2, j, j2, x0: xs[i], x1: xs[i2 + 1], y0: ys[j], y1: ys[j2 + 1] }); }
+  const put = (i, i2, j, j2) => { for (let y = j; y <= j2; y++) for (let x = i; x <= i2; x++) own[y * nx + x] = cells.length; const c = { i, i2, j, j2, x0: xs[i], x1: xs[i2 + 1], y0: ys[j], y1: ys[j2 + 1], g: [], t: [], a: [], r: [], bare: true }; cells.push(c); return c; };
+  for (const z of rest) {                                                    // 상자 밖의 글·그림이 차지하는 빈 칸
+    let i = xs.findLastIndex(v => v <= z.x0 + 1.5), i2 = xs.findIndex(v => v >= z.x1 - 1.5) - 1, j = ys.findLastIndex(v => v <= z.y0 + 1.5), j2 = ys.findIndex(v => v >= z.y1 - 1.5) - 1; if (i < 0 || j < 0 || i2 < i || j2 < j) return null;
+    const had = cells[own[j * nx + i]]; let c = had?.bare && had.i <= i && had.i2 >= i2 && had.j <= j && had.j2 >= j2 ? had : null; if (!c) { for (let y = j; y <= j2; y++) for (let x = i; x <= i2; x++) if (own[y * nx + x] >= 0) return null; c = put(i, i2, j, j2); } if (z.k === "l") c.g.push(...z.l.g); else c.a.push(z.a);
+  }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (own[j * nx + i] < 0) { let i2 = i, j2 = j; while (i2 + 1 < nx && own[j * nx + i2 + 1] < 0) i2++; grow: while (j2 + 1 < ny) { for (let x = i; x <= i2; x++) if (own[(j2 + 1) * nx + x] >= 0) break grow; j2++; } put(i, i2, j, j2); }
+  cells.sort((a, b) => a.j - b.j || a.i - b.i); cells.forEach((c, k) => { for (let y = c.j; y <= c.j2; y++) for (let x = c.i; x <= c.i2; x++) own[y * nx + x] = k; });
+  return { xs, ys, cells, own, nx, ny, x0: xs[0], y0: ys[0], x1: xs.at(-1), y1: ys.at(-1), mixed: true };
+}
+// 한 구역(쪽 본문이나 칸)의 내용을 위에서 아래로 늘어놓기
+function flow(R) {
+  const beside = a => R.g.some(q => q.c.trim() && a.y1 - a.y0 < q.s * 3.2 && lap(q.y - q.s * .85, q.y + q.s * .15, a.y0, a.y1) > q.s * .5 && (q.x + q.w <= a.x0 + 1 && a.x0 - q.x - q.w < q.s * 1.5 || q.x >= a.x1 - 1 && q.x - a.x1 < q.s * 1.5)), stuck = new Set(R.a.filter(beside));
+  const lines = toLines({ ...R, a: R.a.filter(a => !stuck.has(a)) }), pics = [], items = [], two = R.page && !R.split ? gutter(R, lines) : null;
+  if (two) return two;
+  for (const a of R.a) { const over = lines.some(l => lap(l.x0, l.x1, a.x0, a.x1) > 1 && lap(l.y0, l.y1, a.y0, a.y1) > 2) || R.t.some(t => lap(t.x0, t.x1, a.x0, a.x1) > 2 && lap(t.y0, t.y1, a.y0, a.y1) > 2); (over || R.page || stuck.has(a) ? (R.float || R.root.float) : pics).push(a); }
+  lines.forEach(l => items.push({ k: "l", l, x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1 })); R.t.forEach(t => items.push({ k: "t", t, x0: t.x0, x1: t.x1, y0: t.y0, y1: t.y1 })); pics.forEach(a => items.push({ k: "a", a, x0: a.x0, x1: a.x1, y0: a.y0, y1: a.y1 }));
+  items.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0); const bands = [];
+  for (const it of items) { const b = bands.at(-1); if (b && b.y1 - it.y0 > Math.min(it.y1 - it.y0, b.y1 - b.y0) * .35) { b.i.push(it); b.y1 = Math.max(b.y1, it.y1); } else bands.push({ y0: it.y0, y1: it.y1, i: [it] }); }
+  const out = []; let run = [];
+  const flush = () => { if (run.length) out.push(...toParas(run, R)); run = []; };
+  for (const b of bands) {
+    if (b.i.length === 1 && b.i[0].k === "l") { run.push(b.i[0].l); continue; }
+    flush(); const cols = []; for (const it of [...b.i].sort((a, c) => a.x0 - c.x0)) { const c = cols.at(-1); if (c && it.x0 < c.x1 + 2) { c.i.push(it); c.x1 = Math.max(c.x1, it.x1); } else cols.push({ x0: it.x0, x1: it.x1, i: [it] }); }
+    if (cols.every(c => c.i.length === 1 && c.i[0].k !== "l")) { out.push({ k: "o", o: cols.map(c => c.i[0]), x0: cols[0].x0, x1: cols.at(-1).x1, y0: b.y0, y1: b.y1 }); continue; }
+    const u = cols.length > 1 ? fuse(b.i) : null; if (u) { out.push({ k: "o", o: [{ k: "t", t: u, x0: u.x0, x1: u.x1, y0: u.y0, y1: u.y1 }], x0: u.x0, x1: u.x1, y0: u.y0, y1: u.y1 }); continue; }
+    if (cols.length > 1) {                                                   // 나란히 놓인 것들: 선 없는 표로
+      const xs = [Math.min(R.x0, cols[0].x0), ...cols.slice(1).map((c, i) => (c.x0 + cols[i].x1) / 2), Math.max(R.x1, cols.at(-1).x1)], cells = cols.map((c, i) => ({ i, i2: i, j: 0, j2: 0, x0: xs[i], x1: xs[i + 1], y0: b.y0, y1: b.y1, g: c.i.filter(z => z.k === "l").flatMap(z => z.l.g), t: c.i.filter(z => z.k === "t").map(z => z.t), a: c.i.filter(z => z.k === "a").map(z => z.a), r: [], bare: true }));
+      out.push({ k: "o", o: [{ k: "t", t: { xs, ys: [b.y0, b.y1], nx: xs.length - 1, ny: 1, own: cells.map((_, i) => i), cells, x0: xs[0], x1: xs.at(-1), y0: b.y0, y1: b.y1, bare: true }, x0: xs[0], x1: xs.at(-1), y0: b.y0, y1: b.y1 }], x0: xs[0], x1: xs.at(-1), y0: b.y0, y1: b.y1 }); continue;
+    }
+    for (const it of b.i) { if (it.k === "l") run.push(it.l); else { flush(); out.push({ k: "o", o: [it], x0: it.x0, x1: it.x1, y0: it.y0, y1: it.y1 }); } } flush();
+  }
+  flush(); return out;
+}
+
+// 글꼴 이름: PDF에 적힌 영문 이름을 한글 프로그램의 이름으로
+const FACES = { HCRBatang: "함초롬바탕", HCRDotum: "함초롬돋움", MalgunGothic: "맑은 고딕", Gulim: "굴림", GulimChe: "굴림체", Dotum: "돋움", DotumChe: "돋움체", Batang: "바탕", BatangChe: "바탕체", Gungsuh: "궁서", GungsuhChe: "궁서체", NanumGothic: "나눔고딕", NanumMyeongjo: "나눔명조", NanumBarunGothic: "나눔바른고딕", HaansoftBatang: "한컴바탕", HaansoftDotum: "한컴돋움", HancomBatang: "한컴바탕", HYSinMyeongJoMedium: "HY신명조", HYSMyeongJoMedium: "HY신명조", HYGothicMedium: "HY중고딕", HYGoThicMedium: "HY중고딕", HYGothicExtra: "HY견고딕", HYGtrE: "HY견고딕", HYgtrE: "HY견고딕", HYGoThicExtra: "HY견고딕", HYMyeongJoExtra: "HY견명조", HYMyeongJoMedium: "HY신명조", HYmjrE: "HY견명조", HYHeadLineMedium: "HY헤드라인M", HYGungSoBold: "HY궁서B", HYGraphicMedium: "HY그래픽M", HYPostLight: "HY엽서L", HYPostMedium: "HY엽서M", H2hdrM: "HY헤드라인M", H2gtrE: "HY견고딕", H2mjrE: "HY견명조", H2mjsM: "HY신명조", H2gtrM: "HY중고딕", H2gprM: "HY그래픽M", H2gsrB: "HY궁서B", H2porM: "HY엽서M", H2porL: "HY엽서L", H2sa1M: "HY얕은샘물M", H2mkpB: "HY목각파임B", MalgunGothicBold: "맑은 고딕", NanumGothicBold: "나눔고딕", TimesNewRomanPSMT: "Times New Roman", TimesNewRomanPS: "Times New Roman", ArialMT: "Arial", CourierNewPSMT: "Courier New" };
+const KR = new TextDecoder("euc-kr"), KO = { 함초롬바탕: .97, 함초롬돋움: .97 };      // KO: 한글 한 글자의 폭(글자 크기의 몇 배). 없는 것은 1
+function faceOf(font) {
+  const raw = (n => /[\x80-\xff]/.test(n) && !/[^\x00-\xff]/.test(n) ? KR.decode(Uint8Array.from(n, c => c.charCodeAt(0))) : n)((font?.name || "").replace(/^[A-Z]{6}\+/, "")), bold = /bold|black|heavy/i.test(raw) && !/HYGungSo-Bold/.test(raw) || !!font?.bold, key = raw.replace(/[-,]?(BoldItalic|BoldMT|Bold|Italic|Regular|Roman)(MT)?$/i, "").replace(/[\s_-]/g, "");
+  let face = FACES[key] || FACES[raw.replace(/[\s_-]/g, "")]; if (!face) face = /[가-힣]/.test(raw) ? raw : /^[\w .-]{3,}$/.test(raw) && raw.length < 32 && !/^(CIDFont|F\d|g_|T\d|Type3|Font|HFT)/i.test(raw) ? raw.replace(/-(Bold|Regular|Medium|Light)$/i, "").replace(/([a-z])([A-Z])/g, "$1 $2") : font?.isSerifFont ? "함초롬바탕" : "함초롬돋움";
+  return { face, bold, italic: !!font?.italic || /italic|oblique/i.test(raw), guess: !FACES[key] && !/[가-힣]/.test(raw) && /^(CIDFont|F\d|g_|T\d|Type3|Font|HFT|)$|^Type3|^HFT/i.test(raw) };
+}
+
+// 이름을 알 수 없는 글꼴: 글자를 크게 그려서 획 굵기로 명조·고딕·굵은 글꼴을 가림
+async function weigh(pg, run) {
+  const s = run[0].s, k = 64 / s, x0 = run[0].x - s * .1, y0 = run[0].y - s * .95, w = run.at(-1).x + run.at(-1).w - x0 + s * .1, c = cv(w * k, s * 1.25 * k);
+  await pg.p.render({ canvas: c, viewport: pg.p.getViewport({ scale: k, rotation: pg.view.rotation, offsetX: -x0 * k, offsetY: -y0 * k }), intent: "print", background: "#ffffff" }).promise;
+  const W = c.width, H = c.height, d = c.getContext("2d").getImageData(0, 0, W, H).data, g = new Uint8Array(W * H), hist = new Uint32Array(256); for (let i = 0; i < g.length; i++) { g[i] = (d[i * 4] * 3 + d[i * 4 + 1] * 6 + d[i * 4 + 2]) / 10; hist[g[i]]++; } c.width = 0;
+  const back = hist.indexOf(Math.max(...hist)), on = i => Math.abs(g[i] - back) > 90, across = [], down = []; let ink = 0;
+  for (let y = 0; y < H; y++) for (let x = 0, n = 0; x <= W; x++) if (x < W && on(y * W + x)) { n++; ink++; } else { if (n > 1 && n < 20) across.push(n); n = 0; }
+  for (let x = 0; x < W; x++) for (let y = 0, n = 0; y <= H; y++) if (y < H && on(y * W + x)) n++; else { if (n > 1 && n < 20) down.push(n); n = 0; }
+  return across.length > 20 && down.length > 20 ? { v: mid(across) / 64, h: mid(down) / 64, ink: ink / (run.length * 64 * 64) } : null;
+}
+// 한글 문서 적기: 글자 모양·문단 모양·테두리를 모아 번호를 붙임
+class Book {
+  constructor() { this.faces = new Map([["함초롬돋움", 0], ["함초롬바탕", 1]]); this.chars = new Map(); this.paras = new Map(); this.edges = new Map(); this.pics = []; this.z = 0; }
+  face(n) { if (!this.faces.has(n)) this.faces.set(n, this.faces.size); return this.faces.get(n); }
+  id(map, from, xml) { if (!map.has(xml)) map.set(xml, from + map.size); return map.get(xml); }
+  char({ face = "함초롬바탕", s = 10, bold, italic, col = "#000000", r = 100, gap = 0, ul, hi, sup, bf = 2 }) {
+    const n = this.face(face), seven = (t, v) => `<hh:${t} hangul="${v}" latin="${v}" hanja="${v}" japanese="${v}" other="${v}" symbol="${v}" user="${v}"/>`;
+    return this.id(this.chars, 7, `height="${Math.max(100, Math.round(s * 100))}" textColor="${col}" shadeColor="${hi || "none"}" useFontSpace="0" useKerning="0" symMark="NONE" borderFillIDRef="${bf}">${seven("fontRef", n)}${seven("ratio", r)}${seven("spacing", gap)}${seven("relSz", 100)}${seven("offset", 0)}${italic ? "<hh:italic/>" : ""}${bold ? "<hh:bold/>" : ""}<hh:underline type="${ul ? "BOTTOM" : "NONE"}" shape="SOLID" color="${ul || "#000000"}"/><hh:strikeout shape="NONE" color="#000000"/><hh:outline type="NONE"/><hh:shadow type="NONE" color="#C0C0C0" offsetX="10" offsetY="10"/>${sup ? "<hh:supscript/>" : ""}</hh:charPr>`);
+  }
+  para({ al = "JUSTIFY", left = 0, right = 0, dent = 0, prev = 0, pct = 160, word = false, eng = false, num = false }) {
+    const box = k => { const v = (t, x) => `<hc:${t} value="${Math.round(x * 100) * k}" unit="HWPUNIT"/>`; return `<hh:margin>${v("intent", dent)}${v("left", left)}${v("right", right)}${v("prev", prev)}${v("next", 0)}</hh:margin><hh:lineSpacing type="PERCENT" value="${Math.round(pct)}" unit="HWPUNIT"/>`; };
+    return this.id(this.paras, 21, `tabPrIDRef="0" condense="0" fontLineHeight="0" snapToGrid="0" suppressLineNumbers="0" checked="0"><hh:align horizontal="${al}" vertical="BASELINE"/><hh:heading type="NONE" idRef="0" level="0"/><hh:breakSetting breakLatinWord="KEEP_WORD" breakNonLatinWord="${word ? "BREAK_WORD" : "KEEP_WORD"}" widowOrphan="0" keepWithNext="0" keepLines="0" pageBreakBefore="0" lineWrap="BREAK"/><hh:autoSpacing eAsianEng="${eng ? 1 : 0}" eAsianNum="${num ? 1 : 0}"/><hp:switch><hp:case hp:required-namespace="http://www.hancom.co.kr/hwpml/2016/HwpUnitChar">${box(1)}</hp:case><hp:default>${box(2)}</hp:default></hp:switch><hh:border borderFillIDRef="2" offsetLeft="0" offsetRight="0" offsetTop="0" offsetBottom="0" connect="0" ignoreMargin="0"/></hh:paraPr>`);
+  }
+  edge(c) {
+    const W = [.1, .12, .15, .2, .25, .3, .4, .5, .6, .7, 1, 1.5, 2, 3, 4, 5], side = (n, e) => { const m = e ? (e.two || e.t) * .3528 : 0, w = W.reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a); return `<hh:${n}Border type="${!e ? "NONE" : e.two ? "DOUBLE_SLIM" : e.d ? (e.d < 2 ? "DOT" : "DASH") : "SOLID"}" width="${e ? (w === 1 ? "1.0" : Number.isInteger(w) ? w + ".0" : w) : "0.1"} mm" color="${e?.c || "#000000"}"/>`; };
+    return this.id(this.edges, 4, `threeD="0" shadow="0" centerLine="NONE" breakCellSeparateLine="0"><hh:slash type="${c.up ? "CENTER" : "NONE"}" Crooked="0" isCounter="0"/><hh:backSlash type="${c.down ? "CENTER" : "NONE"}" Crooked="0" isCounter="0"/>${side("left", c.L)}${side("right", c.R)}${side("top", c.T)}${side("bottom", c.B)}<hh:diagonal type="SOLID" width="0.1 mm" color="${(c.up || c.down)?.c || "#000000"}"/>${c.bg ? `<hc:fillBrush><hc:winBrush faceColor="${c.bg}" hatchColor="#999999" alpha="0"/></hc:fillBrush>` : ""}</hh:borderFill>`);
+  }
+  head(h, n) {
+    const put = (s, tag, count, add) => s.replace(new RegExp(`(<hh:${tag} itemCnt=")\\d+(">)`), `$1${count}$2`).replace(`</hh:${tag}>`, () => add + `</hh:${tag}>`), list = (map, tag) => [...map].map(([x, id]) => `<hh:${tag} id="${id}" ${x}`).join("");
+    h = h.replace('secCnt="1"', `secCnt="${n}"`).replace(/<hh:fontface lang="\w+" fontCnt="\d+">.*?<\/hh:fontface>/gs, s => s.replace(/fontCnt="\d+"/, `fontCnt="${this.faces.size}"`).replace("</hh:fontface>", () => [...this.faces].slice(2).map(([f, id]) => `<hh:font id="${id}" face="${xml(f)}" type="TTF" isEmbedded="0"><hh:typeInfo familyType="FCAT_GOTHIC" weight="6" proportion="4" contrast="0" strokeVariation="1" armStyle="1" letterform="1" midline="1" xHeight="1"/></hh:font>`).join("") + "</hh:fontface>"));
+    return put(put(put(h, "borderFills", 3 + this.edges.size, list(this.edges, "borderFill")), "charProperties", 7 + this.chars.size, list(this.chars, "charPr")), "paraProperties", 21 + this.paras.size, list(this.paras, "paraPr"));
+  }
+}
+const P = (para, runs, brk, seg = "") => `<hp:p id="${3000000000 + ++uid}" paraPrIDRef="${para}" styleIDRef="0" pageBreak="${brk ? 1 : 0}" columnBreak="0" merged="0">${runs}${seg}</hp:p>`;
+const run1 = (c, inner = "") => `<hp:run charPrIDRef="${c}">${inner}</hp:run>`;
+
+// 문단 하나의 글자들: 모양, 자간, 한글 프로그램에서 차지할 폭
+function letters(B, p, fonts) {
+  const all = [], parts = []; let last = null;
+  const looks = q => { const f = fonts(q.f), s = Math.round(q.s * 2) / 2, z = Math.abs(s - q.s) < .13 ? s : Math.round(q.s * 10) / 10; return { face: f.face, bold: f.bold || !!q.bold, italic: f.italic || !!q.it, s: q.sup ? p.l[0].s : z, col: q.col, r: Math.max(50, Math.min(200, Math.abs(q.r - 1) < .015 ? 100 : Math.round(q.r * 100))), ul: q.ul, hi: q.hi, sup: !!q.sup, bf: q.box ? B.edge(q.box) : 2 }; };
+  const add = (c, q, row) => { const k = looks(q), key = JSON.stringify(k); if (!last || !(last.key === key || !c.trim() && last.k.s === k.s && !k.ul && !last.k.ul && last.k.bf === k.bf)) parts.push(last = { key, k, gaps: [] }); const o = { c, q, row, part: last }; all.push(o); return o; };
+  p.l.forEach((l, n) => {
+    const tail = p.l[n - 1]; if (n && !tail.end && (thin(tail) || thin(l)) && apart(B, tail, l)) add(" ", { ...tail.g.at(-1), c: " " }, n - 1).tail = true;
+    l.g.forEach((q, i) => {
+      const a = l.g[i - 1]; if (a && a.c.trim() && q.c.trim() && last && a.s === q.s && !a.sup && !q.sup && !q.auto) { const em = a.s * a.r, ko = /[가-힣]/.test(a.c); last.gaps.push([ko ? (q.x - a.x) / (last.k.s * a.r) - (KO[last.k.face] ?? Math.max(1, a.w / em)) : 0, ko, n, q.x - a.x, a.w]); }
+      add(q.c, q, n);
+    });
+  });
+  // 자간: 부분마다 하나로, 줄마다 뚜렷이 다르면(한 줄에 맞추려고 조절한 문서) 줄마다
+  for (const x of parts) { x.gap = spread(x.gaps); x.rows = new Map(); for (const n of new Set(x.gaps.map(g => g[2]))) { const g = x.gaps.filter(v => v[2] === n); if (g.filter(v => v[1]).length > 4) { const v = spread(g); if (Math.abs(v - x.gap) >= .8) x.rows.set(n, v); } } }
+  for (const o of all) { o.gp = Math.round(o.part.rows.get(o.row) ?? o.part.gap); o.q.gp = o.gp; o.em = o.part.k.s * o.part.k.r / 100; o.w = (o.c === " " ? .5 * o.em : /[가-힣]/.test(o.c) ? (KO[o.part.k.face] ?? Math.max(1, o.q.w / (o.q.s * o.q.r))) * o.em : o.q.w); o.g = /[가-힣]/.test(o.c) ? o.em : o.w; if (o.q.auto && o.c === o.q.c) o.w += o.em * .25; }      // 자간은 한글이면 글자 크기에, 그 밖의 글자와 빈칸이면 제 폭에 비례
+  return { all, rows: p.l.map((_, n) => all.filter(o => o.row === n)) };
+}
+const size = (l, d = 0) => l.reduce((s, o) => s + o.w + (o.gp + d) / 100 * o.g, 0), bare = l => l.slice(0, l.findLastIndex(o => o.c.trim()) + 1);
+// 줄이 저절로 바뀐 것인지, 문단이 끝난 것인지: 다음 글자가 들어갈 자리가 남는데도 바뀌었고 양쪽 맞춤도 안 된 줄은 문단 끝
+function breaks(B, b, W, left, dent, right) {
+  const { rows } = b.m, n = rows.length, late = [], cut = []; let mid = false, word = true;
+  for (let i = 0; i < n - 1; i++) { const max = W - left - right - (dent < 0 ? (i ? -dent : 0) : i ? 0 : dent), own = size(rows[i]), one = unit(rows[i + 1], false), all = unit(rows[i + 1], true), gap = rows[i].length && !rows[i].at(-1).c.trim(); if (!one) continue; if (!gap && /[가-힣A-Za-z0-9]$/.test(words(b.l[i])) && /^[가-힣A-Za-z0-9]/.test(words(b.l[i + 1]))) mid = true; if (own + size(all) <= max - 1.5) word = false; if (own + size(one) <= max - 1.5) { late.push(i); if (b.l[i].x1 - b.l[i].start - size(bare(rows[i])) < 1) cut.push(i); } }
+  if (!late.length) return { word: B.word && word && !mid, cut: [] }; if (word && !mid && (!cut.length || B.word || (n > 3 && !B.fine))) return { word: true, cut: [], ragged: cut.length > 0 }; return { word: false, cut };
+}
+// 모양이 같은 것끼리 묶어 적기. room = 첫 줄·나머지 줄에 쓸 수 있는 폭
+function runsOf(B, { all, rows }, room = { first: 1e9, rest: 1e9 }) {
+  // 줄이 원본과 같은 자리에서 바뀌도록: 넘치거나 다음 글자까지 들어가 버리는 줄은 자간을 1~3% 조절
+  const many = rows.length > 1;
+  rows.forEach((l, n) => {
+    const max = n ? room.rest : room.first, ink = bare(l), em = ink.length, slack = many ? .15 : Math.max(.6, max * .01); let d = 0; if (max > 1e8 || !em) return;
+    const full = () => size(ink, d) > max - slack, next = many && rows[n + 1] ? unit(rows[n + 1], room.word) : null, more = () => next && size(l, d) + size(next, d) <= max + .3;
+    if (full()) { while (full() && d > -12) d--; if (d === -12) d = 0; } else if (more() && !room.loose) { while (more() && !full() && d < 4) d++; if (full()) d--; else if (more()) d = 0; }
+    if (d) l.forEach(o => { o.gp = Math.max(-50, o.gp + d); o.d = d; });
+  });
+  let out = "", run = null; const flush = () => { if (run) out += run1(B.char({ ...run.k, gap: run.gp }), `<hp:t>${xml(run.t)}</hp:t>`); };
+  for (const o of all) { if (run && run.part === o.part && (run.gp === o.gp || o.tail)) run.t += o.c; else { flush(); run = { part: o.part, k: o.part.k, gp: o.gp, t: o.c }; } } flush(); return out;
+}
+// 줄 첫머리에서 떨어질 수 없는 한 덩어리 (글자 단위면 한 글자와 뒤따르는 닫는 부호, 어절 단위면 한 어절)
+function unit(l, word) {
+  const s = l.findIndex(o => o.c.trim()); if (s < 0) return null; let i = s; if (word) { while (i < l.length && l[i].c.trim()) i++; return l.slice(s, i); }
+  while (i < l.length && /[(\[{「『【〈《“‘<]/.test(l[i].c)) i++; if (i < l.length && /[A-Za-z0-9]/.test(l[i].c)) while (i < l.length && /[A-Za-z0-9.,_\-\/@:%]/.test(l[i].c)) i++; else i++; while (i < l.length && /[)\]}.,!?:;%”’」』】〉》>…]/.test(l[i].c)) i++; return l.slice(s, i);
+}
+function spread(gaps) { const ko = gaps.filter(g => g[1]), l = ko.map(g => g[0]); if (gaps.length < 2) return 0; if (l.length < 2) return Math.max(-50, Math.min(50, (gaps.reduce((s, g) => s + g[3], 0) / gaps.reduce((s, g) => s + g[4], 0) - 1) * 100)) || 0; const m = mid(l), n = l.filter(v => Math.abs(v - m) < .016); return Math.max(-50, Math.min(50, n.reduce((a, b) => a + b, 0) / n.length * 100)); }
+// 띄어쓰기가 빠진 PDF: 줄이 바뀐 자리에 빈칸이 있었는지 짐작
+const TAIL = /^(은|는|이|가|을|를|의|에|에서|에게|으로|로|와|과|도|만|서|고|며|면|다|한|할|된|될|적|하|되|지|게|들|인|임|함|됨|까지|부터|보다|처럼|마다|라|란|였|었|았|했|겠|습니)/;
+const pure = s => s.replace(/^[^가-힣A-Za-z0-9]+|[^가-힣A-Za-z0-9]+$/g, "");
+const thin = l => { const s = l.g.filter(q => !q.c.trim()), n = s.filter(q => q.add).length; return n > s.length - n; };       // 빈칸 글자 없이 벌려 놓기만 한 줄
+function apart(B, a, l) {
+  const A = words(a).split(/\s+/).at(-1), Z = words(l).split(/\s+/)[0]; if (/[.,?!:;)\]」』”’]$/.test(A)) return true; if (B.words.has(pure(A + Z))) return false; if (B.words.has(pure(A)) && B.words.has(pure(Z))) return true;
+  return !TAIL.test(Z);
+}
+// 한글과 영문·숫자 사이를 저절로 띄운 문단인지
+const auto = l => { const g = l.flatMap(q => q.g), n = k => g.filter(q => q.auto === k).length; return { ...(n("eng") && { eng: true }), ...(n("num") && { num: true }) }; };
+// 가운데 맞춤인지: 줄마다 양쪽 여백이 같고, 이웃 문단과 왼쪽이 나란하지 않은 것
+function central(b, R, prev, next) {
+  const l = b.l, W = R.x1 - R.x0, a = l[0].x0 - R.x0, xs = l.map(q => q.x0); if (MARK.test(words(l[0])) && a < W * .3 || !l.every(q => Math.abs((q.x0 - R.x0) - (R.x1 - q.x1)) < Math.max(2.5, Math.min(4.5, W * .03)))) return false;
+  if ([prev, next].some(z => z?.k === "p" && Math.abs(z.l[0].x0 - l[0].x0) < 1 && Math.abs(z.l[0].x1 - l[0].x1) > 4)) return false;
+  return a > l[0].s * .8 || (!R.page && (l.length === 1 ? a > .4 : Math.max(...xs) - Math.min(...xs) > 1));
+}
+// 문단의 왼쪽·첫 줄·오른쪽 여백
+function sides(b, R) {
+  const l = b.l, n = l.length, l0 = l[0].start - R.x0, l1 = n > 1 ? Math.min(...l.slice(1).map(q => q.start)) - R.x0 : l0, spare = R.x1 - Math.max(...l.map(q => q.x1)) - .2; let left = Math.max(0, Math.min(l0, l1)), dent = l0 - l1; if (Math.abs(dent) < 1.5) dent = 0; if (left < 1.2) left = 0;
+  return { left, dent, right: n > 1 && spare > .5 ? spare : 0 };
+}
+// 구역 하나를 문단들로 적기. top = 내용이 시작되는 높이
+function writeFlow(B, R, fonts, top, first = "", brk = false) {
+  const list = flow(R), out = []; let at = top, lead = first; const void0 = list.length ? list[0].y0 - top : 0;
+  if (R.page && void0 > 8) { const n = Math.max(1, Math.round(void0 / 16)), s = void0 / n > 10 ? 10 : Math.max(1, Math.floor(void0 / n)); for (let i = 0; i < n; i++) { out.push(P(B.para({ pct: void0 / n / s * 100 }), lead + run1(B.char({ s })), brk)); lead = ""; brk = false; } at = top + void0; }
+  for (let i = 0; i < list.length; i++) {                                    // 저절로 바뀐 줄이 아니면 문단을 나눔
+    const b = list[i]; if (b.k !== "p") continue; b.m = letters(B, b, fonts); if (b.l.length < 2) continue; const mid = central(b, R, list[i - 1], list[i + 1]), { left, dent, right } = mid ? { left: 0, dent: 0, right: 0 } : sides(b, R), pull = b.l.slice(0, -1).some((q, k) => q.x1 - q.start - size(bare(b.m.rows[k])) > 1), r = breaks(B, b, R.x1 - R.x0, left, dent, pull ? right : 0); b.word = r.word; b.ragged = r.ragged;
+    if (!r.cut.length && !mid) {
+      const rows = b.m.rows, off = k => left + (dent < 0 ? (k ? -dent : 0) : k ? 0 : dent), W = R.x1 - R.x0;
+      if (!pull) { const lo = Math.max(...rows.map((l, k) => off(k) + size(bare(l)))), hi = Math.min(...rows.slice(0, -1).map((l, k) => off(k) + size(l) + size(unit(rows[k + 1], r.word) || []))); if (hi > lo + .5) { b.right = Math.max(0, W - (lo + hi) / 2); b.ragged = true; } }
+    }
+    if (r.cut.length) { const at = r.cut[0] + 1, part = l => ({ k: "p", l, x0: Math.min(...l.map(q => q.x0)), x1: Math.max(...l.map(q => q.x1)), y0: l[0].y0, y1: l.at(-1).y1 }); list.splice(i, 1, part(b.l.slice(0, at)), part(b.l.slice(at))); i--; }
+  }
+  list.forEach((b, i) => {
+    const next = list[i + 1], prev = Math.max(0, b.y0 - at), pv = i || (R.va === "TOP" && !R.page) ? (prev > .6 ? prev : 0) : 0;
+    if (b.k === "p") {
+      const l = b.l, s = l[0].s, big = l[0].big, n = l.length, W = R.x1 - R.x0, a = l[0].x0 - R.x0, z = R.x1 - Math.max(...l.map(q => q.x1)), step = n > 1 ? (l.at(-1).y - l[0].y) / (n - 1) : next?.k === "p" && next.l[0].y - l[0].y < s * 2.3 ? next.l[0].y - next.l[0].big * .85 - (l[0].y - big * .85) : 0;
+      let al = "JUSTIFY", left = 0, dent = 0; 
+      if (central(b, R, list[i - 1], next)) al = "CENTER"; else if (n === 1 && z < 3.5 && a > W * .35) al = "RIGHT";
+      else ({ left, dent } = sides(b, R));
+      const pct = step ? Math.max(50, Math.min(300, step / big * 100)) : 100;
+      const word = b.word ?? B.word, right = al === "JUSTIFY" ? b.right ?? sides(b, R).right : 0; if (b.ragged && al === "JUSTIFY") al = "LEFT";
+      out.push(P(B.para({ al, left, right, dent, prev: pv, pct, word, ...auto(l) }), lead + runsOf(B, b.m, { first: W - left - right - Math.max(0, dent), rest: W - left - right - Math.max(0, -dent), word }), brk)); at = b.y0 + (pv ? 0 : at - b.y0 > 0 ? at - b.y0 : 0) + (n - 1) * big * pct / 100 + big * pct / 100;
+    } else {
+      const o = b.o, h = Math.max(...o.map(z => z.y1 - z.y0)), c0 = B.char({ s: Math.max(1, Math.min(5, Math.floor(h - 1))) }), W = R.x1 - R.x0, a = o[0].x0 - R.x0, z = R.x1 - o.at(-1).x1, al = !R.page && Math.abs(a - z) < 4 && a > 2 ? "CENTER" : "LEFT"; let x = o[0].x0, s = "";
+      o.forEach((q, k) => { const gap = k ? Math.max(0, q.x0 - x) : 0; s += q.k === "t" ? tableXml(B, q.t, fonts, gap) : B.inline(q.a, gap); x = q.x1; });
+      out.push(P(B.para({ al, left: al === "LEFT" ? Math.max(0, a) : 0, prev: pv, pct: 100 }), lead + run1(c0, s + "<hp:t/>"), brk)); at = Math.max(at, b.y0) + h;
+    }
+    lead = ""; brk = false;
+  });
+  if (!out.length) out.push(P(B.para({ pct: 100 }), lead + run1(B.char({ s: R.page ? 10 : Math.max(1, Math.min(10, Math.floor(R.y1 - R.y0 - 3))) })), brk));
+  return out.join("");
+}
+const R0 = c => [...c.g.filter(q => q.c.trim()).map(q => [q.x, q.x + q.w]), ...c.t.map(q => [q.x0, q.x1]), ...c.a.map(q => [q.x0, q.x1])];
+function tableXml(B, t, fonts, gap = 0) {
+  const id = ++uid, pad0 = t.bare ? 0 : 1.41, rows = [];
+  for (let j = 0; j < t.ny; j++) rows.push(`<hp:tr>${t.cells.filter(c => c.j === j).map(c => {
+    const pad = c.bare ? 0 : pad0, xs = [...R0(c)], pl = Math.max(0, Math.min(pad, xs.length ? Math.min(...xs.map(v => v[0])) - c.x0 : pad)), pr = Math.max(0, Math.min(pad * .65, xs.length ? c.x1 - Math.max(...xs.map(v => v[1])) - .4 : pad)), R = { ...c, x0: c.x0 + pl, x1: c.x1 - pr, root: B.root }, ys = [...R.g.filter(q => q.c.trim()).flatMap(q => [q.y - q.s * .85, q.y + q.s * .15]), ...R.t.flatMap(q => [q.y0, q.y1]), ...R.a.flatMap(q => [q.y0, q.y1])], a = ys.length ? Math.min(...ys) - c.y0 : 0, b = ys.length ? c.y1 - Math.max(...ys) : 0, H = c.y1 - c.y0;
+    const many = H > 60 && (R.t.length || ys.length && new Set(R.g.filter(q => q.c.trim()).map(q => Math.round(q.y / 4))).size > 3) && a < H * .5; R.va = many ? "TOP" : Math.abs(a - b) <= Math.max(3.5, H * .1) ? "CENTER" : a < b ? "TOP" : "BOTTOM"; const m = Math.round(Math.max(0, Math.min(pad, (a + b) / 2)) * 100);
+    return `<hp:tc name="" header="0" hasMargin="1" protect="0" editable="0" dirty="0" borderFillIDRef="${B.edge(c)}"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="${c.bare && !c.t.length && !c.a.length && c.g.length && toLines(c).length === 1 ? "SQUEEZE" : "BREAK"}" vertAlign="${R.va}" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">${writeFlow(B, R, fonts, c.y0 + m / 100)}</hp:subList><hp:cellAddr colAddr="${c.i}" rowAddr="${c.j}"/><hp:cellSpan colSpan="${c.i2 - c.i + 1}" rowSpan="${c.j2 - c.j + 1}"/><hp:cellSz width="${Math.round((c.x1 - c.x0) * 100)}" height="${Math.round(H * 100)}"/><hp:cellMargin left="${Math.round(pl * 100)}" right="${Math.round(pr * 100)}" top="${m}" bottom="${m}"/></hp:tc>`;
+  }).join("")}</hp:tr>`);
+  return `<hp:tbl id="${1500000000 + id}" zOrder="${B.z++}" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="0" rowCnt="${t.ny}" colCnt="${t.nx}" cellSpacing="0" borderFillIDRef="1" noAdjust="0"><hp:sz width="${Math.round((t.x1 - t.x0) * 100)}" widthRelTo="ABSOLUTE" height="${Math.round((t.y1 - t.y0) * 100)}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="1" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="PARA" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="${Math.round(gap * 100)}" right="0" top="0" bottom="0"/><hp:inMargin left="${Math.round(pad0 * 100)}" right="${Math.round(pad0 * 100)}" top="${Math.round(pad0 * 100)}" bottom="${Math.round(pad0 * 100)}"/>${rows.join("")}</hp:tbl>`;
+}
+const spot = (x, y, front) => `<hp:pos treatAsChar="0" affectLSpacing="0" flowWithText="0" allowOverlap="1" holdAnchorAndSO="0" vertRelTo="PAPER" horzRelTo="PAPER" vertAlign="TOP" horzAlign="LEFT" vertOffset="${Math.max(0, Math.round(y * 100))}" horzOffset="${Math.max(0, Math.round(x * 100))}"/>`;
+const ruleXml = (B, r) => { const id = ++uid, w = Math.round((r.x1 - r.x0) * 100), h = Math.round((r.y1 - r.y0) * 100); return `<hp:line id="${1500000000 + id}" zOrder="${B.z++}" numberingType="PICTURE" textWrap="IN_FRONT_OF_TEXT" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" href="" groupLevel="0" instid="${400000000 + id}" isReverseHV="0"><hp:offset x="0" y="0"/><hp:orgSz width="${w}" height="${h}"/><hp:curSz width="0" height="0"/><hp:flip horizontal="0" vertical="0"/><hp:rotationInfo angle="0" centerX="${w >> 1}" centerY="${h >> 1}" rotateimage="0"/><hp:renderingInfo><hc:transMatrix e1="1" e2="0" e3="0" e4="0" e5="1" e6="0"/><hc:scaMatrix e1="1" e2="0" e3="0" e4="0" e5="1" e6="0"/><hc:rotMatrix e1="1" e2="0" e3="0" e4="0" e5="1" e6="0"/></hp:renderingInfo><hp:lineShape color="${r.c}" width="${Math.max(10, Math.round(r.t * 100))}" style="${r.d ? (r.d < 2 ? "DOT" : "DASH") : "SOLID"}" endCap="FLAT" headStyle="NORMAL" tailStyle="NORMAL" headfill="1" tailfill="1" headSz="MEDIUM_MEDIUM" tailSz="MEDIUM_MEDIUM" outlineStyle="NORMAL" alpha="0"/><hp:shadow type="NONE" color="#000000" offsetX="0" offsetY="0" alpha="0"/><hc:startPt x="0" y="0"/><hc:endPt x="${w}" y="${h}"/><hp:sz width="${w}" widthRelTo="ABSOLUTE" height="${h}" heightRelTo="ABSOLUTE" protect="0"/>${spot(r.x0, r.y0)}<hp:outMargin left="0" right="0" top="0" bottom="0"/></hp:line>`; };
+Book.prototype.inline = function (a, gap) { return pic(a.n, (a.x1 - a.x0) * 100, (a.y1 - a.y0) * 100, a.pw, a.ph).replace('<hp:outMargin left="0"', `<hp:outMargin left="${Math.round(gap * 100)}"`); };
+const floatPic = (a, behind) => pic(a.n, (a.x1 - a.x0) * 100, (a.y1 - a.y0) * 100, a.pw, a.ph, true).replace(/<hp:pos .*?\/>/, spot(a.x0, a.y0)).replace('textWrap="BEHIND_TEXT"', `textWrap="${behind ? "BEHIND_TEXT" : "IN_FRONT_OF_TEXT"}"`);
+
+// 그림·도형 덩어리를 그 부분만 그려서 그림 파일로
+async function shoot(pg, a, B) {
+  const O = (await pdfjs()).OPS, paint = new Set([O.showText, O.constructPath, O.shadingFill, O.paintImageXObject, O.paintInlineImageXObject, O.paintImageMaskXObject, O.paintSolidColorImageMask, O.paintImageXObjectRepeat, O.paintImageMaskXObjectRepeat, O.paintInlineImageXObjectGroup, O.paintImageMaskXObjectGroup]), mine = new Set(a.ops), w = Math.max(1, a.x1 - a.x0), h = Math.max(1, a.y1 - a.y0), k = Math.min(300 / 72, 3000 / Math.max(w, h));
+  a.x1 = a.x0 + w; a.y1 = a.y0 + h; const vp = pg.p.getViewport({ scale: k, rotation: pg.view.rotation, offsetX: -a.x0 * k, offsetY: -a.y0 * k });
+  const draw = async background => { const c = cv(w * k, h * k); await pg.p.render({ canvas: c, viewport: vp, intent: "print", background, operationsFilter: (i, l) => !paint.has(l.fnArray[i]) || (l.fnArray[i] === O.constructPath && l.argsArray[i][0] === O.endPath) || mine.has(i) }).promise; return c; };
+  const see = await draw("rgba(0,0,0,0)"), c = await draw("#ffffff"), T = see.getContext("2d").getImageData(0, 0, see.width, see.height).data, D = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let clear = false, odd = 0, ink = false;
+  for (let i = 0; i < T.length; i += 4) { const z = T[i + 3] / 255; if (T[i + 3] < 250) clear = true; if (D[i] < 250 || D[i + 1] < 250 || D[i + 2] < 250) ink = true; if (Math.abs(T[i] * z + 255 * (1 - z) - D[i]) > 24 || Math.abs(T[i + 2] * z + 255 * (1 - z) - D[i + 2]) > 24) odd++; }
+  if (!ink) { c.width = see.width = 0; return false; } const via = clear && odd < T.length / 4 * .002; a.solid = !via;
+  const png = await toBlob(via ? see : c, "image/png"), jpg = via ? null : await toBlob(c, "image/jpeg", .9), use = jpg && jpg.size * 1.5 < png.size ? jpg : png; a.pw = c.width; a.ph = c.height; c.width = see.width = 0;
+  B.pics.push({ ext: use === png ? "png" : "jpg", data: await buf(use) }); a.n = B.pics.length; return true;
+}
+
+// 이름 없는 글꼴 채우기: 한글이 있으면 획을 재고, 숫자·영문뿐이면 바로 옆 글자의 글꼴을 따름
+async function guessFaces(pages, names, main) {
+  const best = new Map(), by = new Map(), lost = k => names.get(k)?.guess;
+  for (const pg of pages) { let run = []; const end = () => { if (run.length > 1 && !(best.get(run[0].f)?.run.length >= Math.min(12, run.length))) best.set(run[0].f, { pg, run: run.slice(0, 12) }); run = []; };
+    pg.g.forEach((q, i) => { const p = pg.g[i - 1]; if (p && p.f !== q.f && q.c.trim() && p.c.trim() && Math.abs(p.y - q.y) < 1) for (const [a, b] of [[p, q], [q, p]]) if (lost(a.f)) { const m = by.get(a.f) || new Map(); by.set(a.f, m); m.set(b.f, (m.get(b.f) || 0) + 1); }
+      if (!lost(q.f) || !/[가-힣]/.test(q.c)) { if (q.c.trim()) end(); return; } const a = run.at(-1); if (a && (a.f !== q.f || a.s !== q.s || Math.abs(a.y - q.y) > .5 || q.x < a.x || q.x - a.x > q.s * 3)) end(); run.push(q); }); end(); }
+  for (const [k, { pg, run }] of best) { const w = await weigh(pg, run).catch(() => null), n = names.get(k); if (!w) continue; n.bold = w.v >= .1; n.face = w.h >= (w.v >= .135 ? .085 : w.v >= .1 ? .08 : .06) ? "함초롬돋움" : "함초롬바탕"; n.guess = false; }
+  for (const [k, n] of names) if (n.guess) { const o = [...by.get(k) || []].filter(([f]) => names.get(f) && !names.get(f).guess).sort((a, b) => b[1] - a[1])[0], m = o && names.get(o[0]); n.face = m ? m.face : main; n.bold = m ? m.bold : false; }
+}
+async function pdfToHwpx(f, step) {
+  const doc = await openPdf(f), pages = [];
+  try {
+    const names = new Map(); let tilt = 0, all = 0;
+    for (let i = 1; i <= doc.numPages; i++) {
+      await step(`${f.name} ${i}/${doc.numPages}쪽 읽는 중`, i / doc.numPages * .6); const p = await doc.getPage(i), t = await leanText(p), pg = await readPage(p, t.turn ?? p.rotate); tilt += pg.tilt; all += pg.g.length;
+      for (const q of pg.g) if (q.f && !names.has(q.f)) { let o = null; try { o = p.commonObjs.get(q.f); } catch {} names.set(q.f, faceOf(o)); }
+      pg.root = arrange(pg); pg.root.float = []; pages.push(pg);
+    }
+    if (!all) return null; const used = new Map(); for (const pg of pages) for (const q of pg.g) { const n = names.get(q.f); if (n && !n.guess) used.set(n.face, (used.get(n.face) || 0) + 1); } const main = [...used].sort((a, b) => b[1] - a[1])[0]?.[0] || "함초롬바탕";
+    await guessFaces(pages, names, main); const fonts = k => names.get(k) || { face: main }, B = new Book(); numberPages(pages);
+    const secs = []; for (const pg of pages) { const l = secs.at(-1); if (l && Math.abs(l[0].w - pg.w) < 2 && Math.abs(l[0].h - pg.h) < 2) l.push(pg); else secs.push([pg]); }
+    B.words = new Set(); for (const pg of pages) for (const l of toLines({ g: pg.g, t: [], a: [] })) words(l).split(/\s+/).slice(1, -1).forEach(w => B.words.add(pure(w)));
+    { let at = 0, cut = 0; const look = R => { for (const b of flow({ ...R, float: [], root: { float: [] } })) if (b.k === "p") b.l.slice(0, -1).forEach(q => { q.end ? at++ : cut++; }); for (const t of R.t) t.cells.forEach(c => look({ ...c, x0: c.x0 + 1.4, x1: c.x1 - 1 })); }; for (const pg of pages) { const b = R0(pg.root); if (b.length) look({ ...pg.root, x0: Math.min(...b.map(v => v[0])), x1: Math.max(...b.map(v => v[1])) }); } B.word = at > 5 && cut < at * .06; B.fine = cut > 5 && cut > at * .2; }
+    const xmls = []; let k = 0;
+    for (const s of secs) {
+      const boxes = s.flatMap(pg => [...pg.root.g.filter(q => q.c.trim()).map(q => [q.x, q.y - q.s * .85, q.x + q.w, q.y + q.s * .15]), ...pg.root.t.map(t => [t.x0, t.y0, t.x1, t.y1])]), W = s[0].w, H = s[0].h, num = s.find(pg => pg.num)?.num;
+      const x0 = Math.max(0, Math.min(W * .3, ...boxes.map(b => b[0]))), x1 = Math.min(W, Math.max(W * .7, ...boxes.map(b => b[2]))), y0 = Math.max(0, Math.min(H * .3, ...boxes.map(b => b[1]))), y1 = Math.min(H, Math.max(H * .5, ...boxes.map(b => b[3])));
+      const low = num ? Math.max(6, Math.min(H - (num.y + num.s * .15), H - y1 - 6)) : Math.max(8, H - y1 - 22), foot = num ? Math.max(0, num.y - num.s * .85 - y1 - 14) : 0, v = n => Math.max(0, Math.round(n * 100));
+      let body = ""; for (const [n, pg] of s.entries()) {
+        await step(`${f.name} ${++k}/${pages.length}쪽 만드는 중`, .6 + k / pages.length * .4); const R = pg.root; Object.assign(R, { x0, x1, y0, y1 }); R.root = R; B.root = R;
+        for (const list of [R, ...function* deep(c) { for (const t of c.t) for (const q of t.cells) { yield q; yield* deep(q); } }(R)]) { const keep = []; for (const a of list.a) if (await shoot(pg, a, B)) keep.push(a); list.a = keep; }
+        const ctrl = (n ? "" : run1(B.char({ s: 1 }), SEC.replace(/<hp:pagePr .*?<\/hp:pagePr>/s, `<hp:pagePr landscape="${W > H ? "NARROWLY" : "WIDELY"}" width="${v(Math.min(W, H))}" height="${v(Math.max(W, H))}" gutterType="LEFT_ONLY"><hp:margin header="0" footer="${v(foot)}" gutter="0" left="${v(x0)}" right="${v(W - x1 - 1)}" top="${v(y0)}" bottom="${v(low)}"/></hp:pagePr>`) + '<hp:ctrl><hp:colPr id="" type="NEWSPAPER" layout="LEFT" colCount="1" sameSz="1" sameGap="0"/></hp:ctrl>' + (num ? `<hp:ctrl><hp:pageNum pos="${num.pos}" formatType="DIGIT" sideChar="${num.dash ? "-" : ""}"/></hp:ctrl>` : "")))
+          + (num || pages.slice(0, k - 1).some(p => p.num) ? run1(B.char({ s: 1 }), (pg.num ? (pg.num.set ? `<hp:ctrl><hp:newNum num="${pg.num.v}" numType="PAGE"/></hp:ctrl>` : "") : '<hp:ctrl><hp:pageHiding hideHeader="0" hideFooter="0" hideMasterPage="0" hideBorder="0" hideFill="0" hidePageNum="1"/></hp:ctrl>')) : "");
+        const text = writeFlow(B, R, fonts, y0, "@@", n > 0), over = R.float.map(a => floatPic(a, a.solid && pg.g.some(q => q.c.trim() && lap(q.x, q.x + q.w, a.x0, a.x1) > 0 && lap(q.y - q.s, q.y, a.y0, a.y1) > 0) || pg.g.some(q => q.c.trim() && q.i > Math.max(...a.ops) && lap(q.x, q.x + q.w, a.x0, a.x1) > 0 && lap(q.y - q.s, q.y, a.y0, a.y1) > 0))).join("") + R.r.map(r => ruleXml(B, r)).join("");
+        body += text.replace("@@", () => ctrl.replace(/<hp:run charPrIDRef="\d+"><\/hp:run>/g, "") + (over ? run1(B.char({ s: 1 }), over + "<hp:t/>") : ""));
+      }
+      xmls.push(body);
+    }
+    const head = B.head(dec.decode(await inflate(b64(HEADER))), xmls.length); return { blob: await bind(head, xmls, B.pics, base(f.name)), pages, tilt, all };
+  } finally { shut(doc); }
+}
+// 쪽 아래의 "- 3 -" 같은 쪽 번호는 진짜 쪽 번호로
+function numberPages(pages) {
+  const hit = pages.map(pg => { const l = toLines({ g: pg.root.g, t: [], a: [] }).filter(l => l.y > pg.h * .85).at(-1), m = l && words(l).match(/^([-–—~]?)\s*(\d{1,4})\s*([-–—~]?)$/); return m ? { l, v: +m[2], dash: !!m[1] } : null; });
+  const some = hit.filter(Boolean); if (!some.length || !hit.every((x, i) => !x || !hit[i + 1] || hit[i + 1].v === x.v + 1)) return;
+  let n = 0; hit.forEach((x, i) => { n++; if (!x) return; const pg = pages[i], c = (x.l.x0 + x.l.x1) / 2 / pg.w, gone = new Set(x.l.g), set = x.v !== n; n = x.v; pg.root.g = pg.root.g.filter(q => !gone.has(q)); pg.num = { v: x.v, set, y: x.l.y, s: x.l.s, dash: x.dash, pos: c < .35 ? "BOTTOM_LEFT" : c > .65 ? "BOTTOM_RIGHT" : "BOTTOM_CENTER" }; });
+}
+
 /* ---------- 할 일 ---------- */
 const JOBS = {
   pdf: { name: "PDF로", sub: "한글·사진", take: f => f.kind !== "pdf", go: "PDF로 바꾸기" },
@@ -600,7 +1109,7 @@ const JOBS = {
   lock: { name: "PDF 암호", sub: "열 때 암호 묻기", take: f => f.kind === "pdf", go: "암호 넣어 저장하기" },
   text: { name: "글자 뽑기", sub: "스캔·사진도 읽기", take: () => true, go: "글자 뽑기" }
 };
-const opt = Object.assign({ fit: "a4", per: "1", light: false, cap: false, dpi: "200", how: "keep", cut: "take", every: "1", lv: "2", joinImg: "1", joinDoc: "0" }, memo.get("opt", {}));
+const opt = Object.assign({ fit: "a4", per: "1", light: false, cap: false, dpi: "200", how: "edit", cut: "take", every: "1", lv: "2", joinImg: "1", joinDoc: "0" }, memo.get("opt", {})); if (opt.ver !== 2) { opt.how = "edit"; opt.ver = 2; }
 let files = [], job = memo.get("job", ""), run = null, range = "", secret = "", outs = [], seq = 0;
 if (!JOBS[job]) job = "";
 const usable = () => job ? files.filter(JOBS[job].take) : [];
@@ -667,6 +1176,7 @@ $("#byName").onclick = () => { files.sort((a, b) => a.name.localeCompare(b.name,
 $("#jobs").append(...Object.entries(JOBS).map(([k, j]) => h("label", { className: "job" }, h("input", { type: "radio", name: "job", value: k, onchange: () => { job = k; memo.set("job", k); $("#bad").hidden = true; draw(); } }), h("b", {}, j.name), h("span", {}, j.sub))));
 const keep = () => memo.set("opt", opt);
 const seg = (key, title, items) => h("fieldset", {}, h("legend", {}, title), h("div", { className: "seg" }, ...items.map(([v, t]) => h("label", {}, h("input", { type: "radio", name: "o-" + key, value: v, checked: String(opt[key]) === v, onchange: () => { opt[key] = v; keep(); drawOpts(); } }), t))));
+const hint = t => h("p", { className: "hint" }, t);
 const chk = (key, title) => h("label", { className: "chk" }, h("input", { type: "checkbox", checked: !!opt[key], onchange: e => { opt[key] = e.target.checked; keep(); } }), title);
 const line = (id, title, p) => h("div", {}, h("label", { className: "lb", htmlFor: id }, title), h("input", { type: "text", id, autocomplete: "off", spellcheck: false, ...p }));
 function drawOpts() {
@@ -676,7 +1186,7 @@ function drawOpts() {
     if (job === "pdf") { if (!one) o.push(seg(img.length === use.length ? "joinImg" : "joinDoc", "결과", [["1", "PDF 하나로"], ["0", "파일마다 따로"]])); if (img.length) page(); }
     if (job === "merge" && img.length) page();
     if (job === "jpg") { o.push(seg("dpi", "화질", [["150", "보통"], ["200", "선명"], ["300", "아주 선명"]])); if (img.length < use.length) o.push(line("rng", "바꿀 쪽", { value: range, placeholder: "모두 (일부만: 1-3, 5)", oninput: e => { range = e.target.value; } })); }
-    if (job === "hwpx") { if (use.some(f => f.kind === "pdf")) o.push(seg("how", "PDF를 한글로", [["keep", "모양 그대로"], ["edit", "글 고치기 쉽게"], ["pic", "그림으로"]])); if (img.length) { if (img.length > 1) o.push(per()); o.push(chk("cap", "사진 아래 설명 칸 넣기"), chk("light", "사진 용량 줄이기")); } }
+    if (job === "hwpx") { if (use.some(f => f.kind === "pdf")) o.push(seg("how", "PDF를 한글로", [["edit", "표·글 살리기"], ["keep", "모양 그대로"], ["pic", "그림으로"]]), hint({ edit: "표는 표로, 글은 글로 넣습니다. 한글에서 바로 고칠 때 고르세요.", keep: "글자 위치를 원본에 맞춥니다. 표가 글상자로 들어가 고치기는 불편합니다.", pic: "쪽마다 그림 한 장으로 넣습니다. 글자는 고칠 수 없습니다." }[opt.how])); if (img.length) { if (img.length > 1) o.push(per()); o.push(chk("cap", "사진 아래 설명 칸 넣기"), chk("light", "사진 용량 줄이기")); } }
     if (job === "split") { o.push(seg("cut", "방법", [["take", "고른 쪽만 뽑기"], ["drop", "고른 쪽 빼기"], ["each", "몇 쪽씩 나누기"]]));
       if (opt.cut === "each") o.push(h("div", {}, h("label", { className: "lb", htmlFor: "every" }, "몇 쪽씩"), h("input", { type: "number", id: "every", min: 1, max: 999, value: opt.every, oninput: e => { opt.every = String(Math.max(1, parseInt(e.target.value) || 1)); keep(); } })));
       else o.push(line("rng", "쪽 번호", { value: range, placeholder: "예: 1-3, 5 (아래 그림을 눌러도 됩니다)", oninput: e => { range = e.target.value; paint(); drawGo(); } })); }
@@ -872,7 +1382,17 @@ const RUN = {
         if (words >= 20) {
           await step(`${f.name} (${n}쪽) 한글로 옮기는 중`, .6);
           try {
-            const e = await editPdf(f), u = e ? await flatPdf(e, turns) : await bytes(f), r = await hwp("fromPdf", [u, opt.how === "edit" ? "editable" : "fidelity", e ? "" : f.pw || ""], [u.buffer]); out(base(f.name) + ".hwpx", await tidy(r.data, base(f.name)));
+            if (opt.how === "edit") {
+              const r = await pdfToHwpx(f, step); if (r && r.tilt < r.all * .2) {
+                out(base(f.name) + ".hwpx", r.blob); await step(`${f.name} 쪽 나뉨 확인하는 중`, 1);
+                const u = await buf(r.blob), d = await hwp("open", [u, ""], [u.buffer]).catch(e => { if (e instanceof Stop) throw e; return null; }); if (d) { if (d.n !== n) tell(`${f.name}: 원본은 ${n}쪽인데 글꼴에 따라 ${d.n}쪽으로 나뉠 수 있습니다. 한글에서 쪽 나뉨을 확인하세요.`); hw && hwp("close", [d.id]).catch(() => {}); }
+                return;
+              }
+              tell(`${f.name}: 글자 방향이 섞여 있어 '모양 그대로'로 바꿨습니다.`);
+            }
+          } catch (e) { if (e instanceof Stop || e instanceof Say) throw e; console.warn(f.name, e); tell(`${f.name}: 표를 찾지 못해 '모양 그대로'로 바꿨습니다.`); }
+          try {
+            const e = await editPdf(f), u = e ? await flatPdf(e, turns) : await bytes(f), r = await hwp("fromPdf", [u, "fidelity", e ? "" : f.pw || ""], [u.buffer]); out(base(f.name) + ".hwpx", await tidy(r.data, base(f.name)));
             if (r.n !== n) tell(`${f.name}: 쪽수가 ${n}쪽에서 ${r.n}쪽으로 달라졌습니다. 확인하세요.`);
             return;
           } catch (e) { if (e instanceof Stop || e instanceof Say) throw e; console.warn(f.name, e); tell(`${f.name}: 글자로 옮길 수 없는 PDF라서 쪽을 그림으로 넣었습니다.`); }
