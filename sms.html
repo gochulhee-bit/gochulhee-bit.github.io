@@ -97,7 +97,7 @@ nav{display:flex}
       <div class="save">
         <label class="f" for="tpl">자주 쓰는 문구</label>
         <div class="row"><select id="tpl"></select><button type="button" id="tplAdd">넣기</button><button type="button" class="plain" id="tplDel">삭제</button></div>
-        <div class="row"><input type="text" id="tplName" maxlength="30" placeholder="문구 이름 (예: 회의 안내)" aria-label="저장할 문구 이름"><button type="button" class="plain" id="tplSave">지금 내용 저장</button></div>
+        <div class="row"><button type="button" class="plain" id="tplSave" style="flex:1">자주 쓰는 문구 저장</button></div>
         <p class="hint">로그인 칸의 이메일주소마다 따로 저장됩니다. 같은 이메일주소를 적으면 다른 PC에서도 보입니다.</p>
       </div>
     </section>
@@ -265,12 +265,19 @@ async function change(path, body, pick, done) {
   catch (e) { showTpl(); say(e instanceof TypeError ? "인터넷 연결을 확인해 주세요. 저장하지 못했습니다." : (e.message || "저장하지 못했습니다.")); }
   finally { busy = false; $("tplSave").disabled = false; }
 }
-$("tplSave").onclick = async () => {
-  const nm = $("tplName").value.trim(), text = $("body").value.trim();
-  if (!text) return say("저장할 내용이 없습니다.");
-  if (!nm) { $("tplName").focus(); return say("이름을 적어 주세요."); }
-  if (shared.some(x => x.name === nm) && !confirm(`'${nm}'이(가) 이미 있습니다. 지금 것으로 바꿀까요?`)) return;
-  if (await change("/phrases/save", { name: nm, text }, "S:" + nm, `'${nm}' 저장했습니다.`)) $("tplName").value = "";
+// 이름은 따로 묻지 않고 내용 첫 줄로 정함(서버 제한 30자). 첫 줄이 같은 다른 문구가 있으면 뒤에 번호를 붙임
+function tplTitle(text) {
+  const fit = (t, max) => { let r = ""; for (const c of t) { if (r.length + c.length > max) break; r += c; } return r.trim(); };
+  const first = text.split("\n")[0].trim(), used = n => shared.some(x => x.name === n);
+  let nm = fit(first, 30);
+  for (let k = 2; used(nm); k++) nm = fit(first, 24) + ` (${k})`;
+  return nm;
+}
+$("tplSave").onclick = () => {
+  const text = $("body").value.trim(); if (!text) { $("body").focus(); return say("저장할 내용이 없습니다."); }
+  const same = shared.find(x => x.text === text);
+  if (same) { showTpl("S:" + same.name); return say("이미 저장된 문구입니다."); }
+  const nm = tplTitle(text); change("/phrases/save", { name: nm, text }, "S:" + nm, "자주 쓰는 문구로 저장했습니다.");
 };
 $("tplAdd").onclick = () => {
   const x = picked(); if (!x) return;
