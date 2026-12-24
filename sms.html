@@ -63,7 +63,7 @@ nav{display:flex}
 <nav class="pages"><a href="./">자체점검</a><a href="batch.html">배치</a><a href="calendar.html">달력</a><a href="form.html">양식</a><a href="postpone.html">연기</a><a href="sms.html" aria-current="page">문자</a></nav>
 <main>
   <h1>문자</h1>
-  <p class="lead"><b>① 보내는 사람 → ② 받는 사람 → ③ 문자 내용 → ④ 확인</b> 순서로 준비합니다. [보낼 준비하기]를 누르면 <b>서울시 문자전송시스템</b>에 자동으로 입력되고, 마지막 <b>[전송하기]</b>는 직접 누릅니다.</p>
+  <p class="lead"><b>① 보내는 사람 → ② 받는 사람 → ③ 문자 내용 → ④ 확인</b> 순서로 준비합니다. <span id="lead2">[보낼 준비하기]를 누르면 <b>서울시 문자전송시스템</b>이 열립니다.</span></p>
   <div class="steps">
     <section class="card">
       <h2><span class="n">1</span>보내는 사람</h2>
@@ -177,6 +177,7 @@ function measure(text) {
 
 // ---- 화면 갱신 ----
 let now = { from: "", list: [], text: "", kind: "단문", title: "" };
+const sends = () => document.documentElement.dataset.smsHelper === "2";      // 발송까지 하는 확장프로그램이 있는지
 function draw() {
   const from = sender(), { list, bad, dup } = people(toText()), text = $("body").value, { n, odd } = measure(text);
   const kind = n > SHORT ? "장문" : "단문", over = n > LONG;
@@ -200,10 +201,10 @@ function draw() {
   const need = [!from && "보내는 번호", !list.length && "받는 번호", bad.length > 0 && list.length > 0 && "잘못된 받는 번호 고치기", !text.trim() && "문자 내용"].filter(Boolean);
   $("need").textContent = need.length ? "남은 것: " + need.join(", ") : ""; $("need").hidden = !need.length;
   $("go").disabled = need.length > 0 || over || list.length > MAX;
+  $("go").textContent = sends() ? (list.length ? `${list.length.toLocaleString()}명에게 문자 보내기` : "문자 보내기") : "보낼 준비하기";
 }
-let mt; const say = t => { $("msg").textContent = t; clearTimeout(mt); mt = setTimeout(() => $("msg").textContent = "", 5000); };
+let mt; const say = (t, stay) => { $("msg").textContent = t; clearTimeout(mt); if (!stay) mt = setTimeout(() => $("msg").textContent = "", 5000); };
 
-// ---- 작성 중인 내용은 이 탭을 닫을 때까지만 기억 ----
 // 새로고침하면 받는 사람·내용은 비우고, 보내는 사람·제목·자주 쓰는 문구는 기억함
 const TITLE = "sms.title";
 function keep() { try { const t = $("title").value; t ? localStorage.setItem(TITLE, t) : localStorage.removeItem(TITLE); } catch {} }
@@ -248,24 +249,32 @@ try { localStorage.removeItem("sms.groups"); } catch {}      // 없앤 기능(�
 store("sms.templates", "tpl", "tplName", "body", "내용");
 
 // ---- 보낼 준비 ----
-// 확장프로그램(문자 입력 도우미)이 문자전송시스템을 열어 입력하고 '수신번호 확인' 창까지 띄움. 로그인 전이면 로그인을 기다림. 전송은 사람이 직접 함
+// 확장프로그램(문자 입력 도우미)이 문자전송시스템을 열어 입력하고 발송까지 한 뒤 창을 닫음. 로그인 전이면 로그인을 기다림.
+// 마지막 확인은 이 화면의 4번 칸이므로 단추에 '문자 보내기'와 사람 수를 적음. 예전 판("1")은 '수신번호 확인' 창까지만 띄움
 const FORM = "https://sms.eseoul.go.kr/sms/sms/sendSMSForm.do";
-let waiting = 0;
+let waiting = 0, last = null;                              // last: 방금 보낸 것 (같은 문자를 두 번 보내지 않게)
+if (sends()) $("lead2").textContent = "[문자 보내기]를 누르면 서울시 문자전송시스템에서 바로 발송됩니다. 누르기 전에 번호와 내용을 확인하세요.";
 $("go").onclick = () => {
   draw(); if ($("go").disabled) return;
   if (!document.documentElement.dataset.smsHelper) {
     window.open(FORM, "_blank", "noopener");
     $("hand").hidden = false; $("hand").open = true;
-    return say("자동 입력은 확장프로그램 '문자 입력 도우미'를 설치해야 됩니다. 지금은 아래에서 복사해 붙여 넣으세요.");
+    return say("자동 발송은 확장프로그램 '문자 입력 도우미'를 설치해야 됩니다. 지금은 아래에서 복사해 붙여 넣으세요.", true);
   }
-  if (waiting) return; $("go").disabled = true; say("문자전송시스템을 여는 중입니다…");
+  if (waiting) return;
+  const same = JSON.stringify([now.from, now.list, now.title, now.text]);
+  if (sends() && last && last.same === same && Date.now() - last.at < 30 * 60000 && !confirm("조금 전에 똑같은 문자를 보냈습니다. 한 번 더 보낼까요?")) return;
+  last = { same, at: Date.now() };
+  $("go").disabled = true; say("문자전송시스템을 여는 중입니다…");
   waiting = setTimeout(() => { waiting = 0; draw(); say("응답이 없습니다. Ctrl+F5를 누른 뒤 다시 해 주세요."); }, 8000);
   window.postMessage({ type: "sms-fill", from: now.from, to: now.list, title: now.title, body: now.text }, location.origin);
 };
 addEventListener("message", e => {
-  if (e.source !== window || e.origin !== location.origin || !e.data || e.data.type !== "sms-fill-result") return;
+  if (e.source !== window || e.origin !== location.origin || !e.data) return;
+  if (e.data.type === "sms-sent") return say((e.data.ok ? "✓ " + new Date().toLocaleTimeString("ko", { hour: "2-digit", minute: "2-digit" }) + " " : "") + String(e.data.message || ""), true);
+  if (e.data.type !== "sms-fill-result") return;
   clearTimeout(waiting); waiting = 0; draw();
-  say(e.data.ok ? "문자전송시스템을 열었습니다. 로그인 전이면 로그인하세요. 자동으로 입력됩니다." : String(e.data.message || "열지 못했습니다."));
+  say(e.data.ok ? (sends() ? "발송하는 중입니다. 로그인 화면이 나오면 로그인하세요. 이어서 발송됩니다." : "문자전송시스템을 열었습니다. 로그인 전이면 로그인하세요. 자동으로 입력됩니다.") : String(e.data.message || "열지 못했습니다."), true);
 });
 async function copy(btn, text) {
   const name = btn.dataset.name ||= btn.textContent;

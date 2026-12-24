@@ -30,6 +30,7 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   if (m.cmd === "open" && HOME.test(url)) {
     const job = clean(m.job);
     if (!job) { reply({ ok: false, message: "번호나 내용을 다시 확인해 주세요." }); return; }
+    job.home = id;
     open(job).then(() => reply({ ok: true }), () => reply({ ok: false, message: "문자전송시스템을 열지 못했습니다." }));
     return true;
   }
@@ -37,9 +38,21 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
     chrome.storage.session.get(key(id)).then(async o => {
       const j = o[key(id)] || null;
       if (j && Date.now() - j.at > KEEP) { await chrome.storage.session.remove(key(id)); reply(null); return; }
-      if (j && m.take) await chrome.storage.session.remove(key(id));   // 한 번만 입력 (새로고침해도 다시 입력하지 않음)
+      // 한 번만 입력·발송: 내용은 꺼내는 즉시 지우고, 결과를 알릴 때 필요한 것만 남김
+      if (j && m.take) await chrome.storage.session.set({ [key(id)]: { taken: true, home: j.home, count: j.to.length, at: Date.now() } });
       reply(j);
     }, () => reply(null));
+    return true;
+  }
+  if ((m.cmd === "sending" || m.cmd === "end") && url.startsWith("https://sms.eseoul.go.kr/")) {
+    chrome.storage.session.get(key(id)).then(async o => {
+      const j = o[key(id)];
+      if (!j || !j.taken) return reply(false);
+      if (m.cmd === "sending") { await chrome.storage.session.set({ [key(id)]: { ...j, sending: true } }); return reply(true); }
+      await chrome.storage.session.remove(key(id)); reply(true);
+      chrome.tabs.sendMessage(j.home, { cmd: "sent", ok: m.ok, message: m.message }).catch(() => {});
+      if (m.ok) { await chrome.tabs.update(j.home, { active: true }).catch(() => {}); await chrome.tabs.remove(id).catch(() => {}); }
+    }).catch(() => reply(false));
     return true;
   }
 });
