@@ -56,7 +56,6 @@ button.plain{background:var(--field);color:var(--ink)}
 #msg{margin:10px 0 0;font-size:14px;min-height:1.5em;color:var(--soft-ink);font-weight:600}
 .pv{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--row);border-radius:14px;padding:14px 16px;margin:0 0 14px;max-height:220px;overflow:auto}
 .names{font-size:14px;color:var(--mute);margin:0 0 14px;max-height:84px;overflow:auto;overflow-wrap:anywhere}
-details{margin:14px 0;font-size:14px;color:var(--mute)}summary{cursor:pointer}
 nav{display:flex}
 </style>
 </head>
@@ -64,7 +63,7 @@ nav{display:flex}
 <nav class="pages"><a href="./">자체점검</a><a href="batch.html">배치</a><a href="calendar.html">달력</a><a href="form.html">양식</a><a href="postpone.html">연기</a><a href="sms.html" aria-current="page">문자</a></nav>
 <main>
   <h1>문자</h1>
-  <p class="lead"><b>① 보내는 사람 → ② 받는 사람 → ③ 문자 내용 → ④ 확인</b> 순서로 준비합니다. <span id="lead2">[보낼 준비하기]를 누르면 <b>서울시 문자전송시스템</b>이 열립니다.</span></p>
+  <p class="lead"><b>① 보내는 사람 → ② 받는 사람 → ③ 문자 내용 → ④ 확인</b> 순서로 준비합니다. <span id="lead2">[전송하기]를 누르면 서울시 문자전송시스템에서 바로 발송됩니다. 누르기 전에 번호와 내용을 확인하세요.</span></p>
   <div class="steps">
     <section class="card">
       <h2><span class="n">1</span>보내는 사람</h2>
@@ -99,6 +98,7 @@ nav{display:flex}
         <label class="f" for="tpl">자주 쓰는 문구</label>
         <div class="row"><select id="tpl"></select><button type="button" id="tplAdd">넣기</button><button type="button" class="plain" id="tplDel">삭제</button></div>
         <div class="row"><input type="text" id="tplName" maxlength="30" placeholder="문구 이름 (예: 회의 안내)" aria-label="저장할 문구 이름"><button type="button" class="plain" id="tplSave">지금 내용 저장</button></div>
+        <p class="hint">로그인 칸의 이메일주소마다 따로 저장됩니다. 같은 이메일주소를 적으면 다른 PC에서도 보입니다.</p>
       </div>
     </section>
     <section class="card">
@@ -108,12 +108,9 @@ nav{display:flex}
         <div class="big"><dt>받는 사람</dt><dd id="sN">0명</dd></div>
         <div><dt>문자 종류</dt><dd id="sK">-</dd></div>
       </dl>
-      <button type="button" class="main" id="go" disabled>보낼 준비하기</button>
+      <button type="button" class="main" id="go">전송하기</button>
       <p class="hint" id="need"></p>
       <p id="msg" role="status"></p>
-      <details id="hand" hidden><summary>직접 붙여 넣기</summary>
-        <div class="row" style="flex-wrap:wrap;margin-top:10px"><button type="button" class="plain" id="cpTo">번호 복사</button><button type="button" class="plain" id="cpBody">내용 복사</button><button type="button" class="plain" id="xls">번호 엑셀 받기</button></div>
-      </details>
     </section>
   </div>
 </main>
@@ -213,8 +210,7 @@ function draw() {
   $("sK").textContent = text.trim() ? kind : "-";
   const need = [!from && "보내는 번호", !list.length && "받는 번호", bad.length > 0 && list.length > 0 && "잘못된 받는 번호 고치기", !text.trim() && "문자 내용"].filter(Boolean);
   $("need").textContent = need.length ? "남은 것: " + need.join(", ") : ""; $("need").hidden = !need.length;
-  $("go").disabled = need.length > 0 || over || list.length > MAX;
-  $("go").textContent = sends() ? (list.length ? `${list.length.toLocaleString()}명에게 문자 보내기` : "문자 보내기") : "보낼 준비하기";
+  $("go").disabled = helper() > 0 && (need.length > 0 || over || list.length > MAX);      // 확장프로그램이 없으면 설치하러 갈 수 있게 켜 둠
 }
 let mt; const say = (t, stay) => { $("msg").textContent = t; clearTimeout(mt); if (!stay) mt = setTimeout(() => $("msg").textContent = "", 5000); };
 
@@ -233,46 +229,79 @@ $("from").addEventListener("change", () => {
   draw();
 });
 
-// ---- 자주 쓰는 문구 (이 브라우저에만 저장) ----
-function store(key, sel, name, field, words) {
-  let items = [];
-  const read = () => { try { const a = JSON.parse(localStorage.getItem(key) || "[]"); items = Array.isArray(a) ? a.filter(x => x && typeof x.name === "string" && typeof x.text === "string") : []; } catch { items = []; } };
-  const show = pick => { const s = $(sel); s.replaceChildren(...(items.length ? items.map(x => new Option(x.name, x.name)) : [new Option("저장한 것이 없습니다", "")])); if (pick) s.value = pick; s.disabled = $(sel + "Add").disabled = $(sel + "Del").disabled = !items.length; };
-  const write = () => { try { localStorage.setItem(key, JSON.stringify(items)); return true; } catch { say("이 브라우저에 저장하지 못했습니다."); return false; } };
-  $(sel + "Save").onclick = () => {
-    const nm = $(name).value.trim(), text = $(field).value.trim();
-    if (!text) return say(`저장할 ${words}이(가) 없습니다.`);
-    if (!nm) { $(name).focus(); return say("이름을 적어 주세요."); }
-    read(); const old = items.find(x => x.name === nm);
-    if (old && !confirm(`'${nm}'이(가) 이미 있습니다. 지금 것으로 바꿀까요?`)) return;
-    old ? old.text = text : items.push({ name: nm, text });
-    items.sort((a, b) => a.name.localeCompare(b.name, "ko")); if (!write()) return; show(nm); $(name).value = ""; say(`'${nm}' 저장했습니다.`);
-  };
-  $(sel + "Add").onclick = () => {
-    const x = items.find(x => x.name === $(sel).value); if (!x) return;
-    const f = $(field), cur = f.value.trim();
-    if (cur && cur !== x.text && !confirm("지금 적은 내용을 지우고 저장한 문구로 바꿀까요?")) return;
-    f.value = x.text; draw(); keep(); f.focus();
-  };
-  $(sel + "Del").onclick = () => { const nm = $(sel).value; if (!nm || !confirm(`저장한 '${nm}'을(를) 삭제할까요?`)) return; read(); items = items.filter(x => x.name !== nm); if (write()) { show(); say(`'${nm}' 삭제했습니다.`); } };
-  read(); show();
-  addEventListener("storage", e => { if (e.key === key) { read(); show($(sel).value); } });
+// ---- 자주 쓰는 문구: 문자전송시스템 이메일주소별로 서버(Cloudflare)에 저장. 이메일주소는 보내지 않고 SHA-256 값만 보내 구분함 ----
+// 이메일주소를 아는 사람은 같은 문구를 볼 수 있으므로 비밀 보관용은 아님. 예전에 이 PC에만 저장한 문구는 "(이 PC)"로 함께 보여 줌
+const API = "https://selfchek-api.toorang2.workers.dev", OLD = "sms.templates";
+let shared = [], busy = false, owner = "", asked = 0;
+const mail = () => { const m = $("lgMail").value.trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m) ? m : ""; };
+const hash = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("sms-phrases:" + t)))].map(b => b.toString(16).padStart(2, "0")).join("");
+const local = () => { try { const a = JSON.parse(localStorage.getItem(OLD) || "[]"); return Array.isArray(a) ? a.filter(x => x && typeof x.name === "string" && typeof x.text === "string") : []; } catch { return []; } };
+const picked = () => { const v = $("tpl").value, nm = v.slice(2); return v ? (v[0] === "L" ? local() : shared).find(x => x.name === nm) : null; };
+function showTpl(pick, empty) {
+  const list = [...shared.map(x => new Option(x.name, "S:" + x.name)), ...local().map(x => new Option(x.name + " (이 PC)", "L:" + x.name))];
+  const was = pick || $("tpl").value;
+  $("tpl").replaceChildren(...(list.length ? list : [new Option(empty || "저장한 것이 없습니다", "")]));
+  if (list.some(o => o.value === was)) $("tpl").value = was;
+  $("tpl").disabled = $("tplAdd").disabled = $("tplDel").disabled = !list.length;
 }
+async function phrases(path, body) {
+  const who = owner, r = await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ owner: who, ...body }) });
+  const d = await r.json(); if (!d.ok) throw new Error(d.error);
+  if (who !== owner) return;                               // 그 사이 이메일주소를 바꿨으면 버림
+  shared = d.phrases.filter(x => x && typeof x.name === "string" && typeof x.text === "string").sort((a, b) => a.name.localeCompare(b.name, "ko"));
+}
+async function loadTpl() {                                 // 이메일주소가 바뀌면 그 주소의 문구로 바꿔 보여 줌
+  const n = ++asked, m = mail(), id = m ? await hash(m) : "";
+  if (n !== asked) return;
+  if (id !== owner) { owner = id; shared = []; showTpl("", id ? "불러오는 중…" : "이메일주소를 적으면 보입니다"); }
+  if (!id) return showTpl("", "이메일주소를 적으면 보입니다");
+  try { await phrases("/phrases/list"); if (n === asked) showTpl(); } catch { if (n === asked) showTpl("", "문구를 불러오지 못했습니다"); }
+}
+async function change(path, body, pick, done) {
+  if (busy) return;
+  if (!owner) { $("lgMail").focus(); return say("로그인 칸에 이메일주소를 먼저 적어 주세요."); }
+  busy = true; $("tplSave").disabled = $("tplDel").disabled = true;
+  try { await phrases(path, body); showTpl(pick); say(done); return true; }
+  catch (e) { showTpl(); say(e instanceof TypeError ? "인터넷 연결을 확인해 주세요. 저장하지 못했습니다." : (e.message || "저장하지 못했습니다.")); }
+  finally { busy = false; $("tplSave").disabled = false; }
+}
+$("tplSave").onclick = async () => {
+  const nm = $("tplName").value.trim(), text = $("body").value.trim();
+  if (!text) return say("저장할 내용이 없습니다.");
+  if (!nm) { $("tplName").focus(); return say("이름을 적어 주세요."); }
+  if (shared.some(x => x.name === nm) && !confirm(`'${nm}'이(가) 이미 있습니다. 지금 것으로 바꿀까요?`)) return;
+  if (await change("/phrases/save", { name: nm, text }, "S:" + nm, `'${nm}' 저장했습니다.`)) $("tplName").value = "";
+};
+$("tplAdd").onclick = () => {
+  const x = picked(); if (!x) return;
+  const f = $("body"), cur = f.value.trim();
+  if (cur && cur !== x.text && !confirm("지금 적은 내용을 지우고 저장한 문구로 바꿀까요?")) return;
+  f.value = x.text; draw(); f.focus();
+};
+$("tplDel").onclick = () => {
+  const x = picked(), mine = $("tpl").value[0] === "L"; if (!x) return;
+  if (!confirm(mine ? `이 PC에 저장한 '${x.name}'을(를) 삭제할까요?` : `'${x.name}'을(를) 삭제할까요?`)) return;
+  if (!mine) return void change("/phrases/delete", { name: x.name }, "", `'${x.name}' 삭제했습니다.`);
+  try { localStorage.setItem(OLD, JSON.stringify(local().filter(y => y.name !== x.name))); } catch {}
+  showTpl(); say(`'${x.name}' 삭제했습니다.`);
+};
+loadTpl(); $("lgMail").addEventListener("change", loadTpl);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !busy) loadTpl(); });
 try { localStorage.removeItem("sms.groups"); } catch {}      // 없앤 기능(자주 쓰는 받는 사람)이 남긴 번호 지우기
-store("sms.templates", "tpl", "tplName", "body", "내용");
 
 // ---- 보낼 준비 ----
 // 확장프로그램(문자 입력 도우미)이 문자전송시스템을 열어 입력하고 발송까지 한 뒤 창을 닫음. 로그인 전이면 로그인을 기다림.
-// 마지막 확인은 이 화면의 4번 칸이므로 단추에 '문자 보내기'와 사람 수를 적음. 예전 판("1")은 '수신번호 확인' 창까지만 띄움
-const FORM = "https://sms.eseoul.go.kr/sms/sms/sendSMSForm.do";
+// 마지막 확인은 이 화면의 4번 칸에서 함. 예전 판("1")은 '수신번호 확인' 창까지만 띄움
+const STORE = "https://microsoftedge.microsoft.com/addons/detail/jniofmanmhlhnakifpdijadcnajloaen";
+const DRAFT = "sms.install";                               // 설치하러 간 사이 새로고침해도 적던 것이 남게 한 번만 보관
 let waiting = 0, last = null;                              // last: 방금 보낸 것 (같은 문자를 두 번 보내지 않게)
-if (sends()) $("lead2").textContent = "[문자 보내기]를 누르면 서울시 문자전송시스템에서 바로 발송됩니다. 누르기 전에 번호와 내용을 확인하세요.";
+if (!helper()) $("lead2").textContent = "처음 한 번은 [전송하기]를 눌러 확장프로그램 '문자 입력 도우미'를 설치해 주세요.";
 $("go").onclick = () => {
   draw(); if ($("go").disabled) return;
-  if (!document.documentElement.dataset.smsHelper) {
-    window.open(FORM, "_blank", "noopener");
-    $("hand").hidden = false; $("hand").open = true;
-    return say("자동 발송은 확장프로그램 '문자 입력 도우미'를 설치해야 됩니다. 지금은 아래에서 복사해 붙여 넣으세요.", true);
+  if (!helper()) {
+    try { sessionStorage.setItem(DRAFT, JSON.stringify({ to: toText(), body: $("body").value })); } catch {}
+    window.open(STORE, "_blank", "noopener");
+    return say("설치 화면을 열었습니다. 설치한 뒤 이 화면에서 F5를 누르면 바로 보낼 수 있습니다. 적은 내용은 남아 있습니다. (설치 화면이 안 나오면 아직 스토어 심사 중입니다)", true);
   }
   if (waiting) return;
   const same = JSON.stringify([now.from, now.list, now.title, now.text]);
@@ -280,7 +309,7 @@ $("go").onclick = () => {
   last = { same, at: Date.now() };
   $("go").disabled = true; say("문자전송시스템을 여는 중입니다…");
   waiting = setTimeout(() => { waiting = 0; draw(); say("응답이 없습니다. Ctrl+F5를 누른 뒤 다시 해 주세요."); }, 8000);
-  window.postMessage({ type: "sms-fill", from: now.from, to: now.list, title: now.title, body: now.text }, location.origin);
+  window.postMessage({ type: helper() >= 4 ? "sms-send" : "sms-fill", from: now.from, to: now.list, title: now.title, body: now.text }, location.origin);
 };
 addEventListener("message", e => {
   if (e.source !== window || e.origin !== location.origin || !e.data) return;
@@ -291,13 +320,31 @@ addEventListener("message", e => {
   say(e.data.ok ? (sends() ? "발송하는 중입니다. 로그인 화면이 나오면 로그인하세요. 이어서 발송됩니다." : "문자전송시스템을 열었습니다. 로그인 전이면 로그인하세요. 자동으로 입력됩니다.") : String(e.data.message || "열지 못했습니다."), true);
 });
 // ---- 문자전송시스템 로그인 정보: 확장프로그램 안에만 저장하고, 이 화면에는 보여 주기만 함 ----
-const login = (act, more) => { if (helper() >= 3) window.postMessage({ type: "sms-login", act, ...more }, location.origin); };
+// 확장프로그램이 아직 없으면 이 탭에만(sessionStorage) 두었다가, 설치되면 확장프로그램으로 옮기고 지움
+const TEMP = "sms.login";
+const temp = () => { try { return JSON.parse(sessionStorage.getItem(TEMP) || "null"); } catch { return null; } };
+const setTemp = v => { try { v ? sessionStorage.setItem(TEMP, JSON.stringify(v)) : sessionStorage.removeItem(TEMP); } catch {} };
+const EMPTY = { id: "", email: "", code: "" };
+let seen = "";
+function login(act, more) {
+  if (helper() >= 3) return window.postMessage({ type: helper() >= 4 ? "sms-login4" : "sms-login", act, ...more }, location.origin);
+  if (act === "save") setTemp(more); if (act === "clear") setTemp(null);
+  showLogin({ ...EMPTY, ...temp() });
+}
 const LG = ["lgId", "lgMail", "lgCode"];
 function showLogin(v) {
   if (!v) return void ($("lgMsg").textContent = "저장하지 못했습니다. Ctrl+F5를 누른 뒤 다시 해 주세요.");
   if (document.activeElement !== $("lgId")) $("lgId").value = v.id;
   if (document.activeElement !== $("lgMail")) $("lgMail").value = v.email;
   if (document.activeElement !== $("lgCode")) $("lgCode").value = v.code;
+  if (mail() !== seen) { seen = mail(); loadTpl(); }
+  if (helper() < 3) {
+    $("lgClear").hidden = !(v.id || v.email || v.code);
+    $("lgMsg").textContent = "확장프로그램을 설치하면 이 정보로 자동 로그인합니다. 그 전까지는 이 탭을 닫으면 지워집니다.";
+    return;
+  }
+  const kept = temp();
+  if (kept) { setTemp(null); if (!v.id && !v.email && !v.code) return login("save", { ...EMPTY, ...kept }); }
   const full = v.id && v.email && v.code, any = v.id || v.email || v.code;
   $("lgMsg").textContent = v.stop && full ? "지난번 자동 로그인이 확인되지 않아 멈춰 두었습니다. 5번 연속 틀리면 계정이 정지되니 정보를 확인하세요."
     : full ? "저장했습니다. 로그인이 안 되어 있으면 자동으로 로그인합니다." : "세 칸을 모두 적으면 자동으로 로그인합니다. 이 PC에만 저장됩니다.";
@@ -307,31 +354,12 @@ const saveLogin = () => login("save", { id: $("lgId").value, email: $("lgMail").
 for (const id of LG) { $(id).addEventListener("change", saveLogin); $(id).addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) $(id).blur(); }); }
 $("lgRetry").onclick = () => login("retry");
 $("lgClear").onclick = () => { if (confirm("저장한 로그인 정보를 지울까요?")) { for (const id of LG) $(id).value = ""; login("clear"); } };
-if (helper() >= 3) login("state");
-else { for (const id of LG) $(id).disabled = true; $("lgMsg").textContent = "확장프로그램 '문자 입력 도우미' 1.2.0부터 쓸 수 있습니다."; }
+login("state");
+if (helper()) try {                                        // 설치하고 돌아왔으면 적던 받는 사람·내용을 한 번만 되살림
+  const d = JSON.parse(sessionStorage.getItem(DRAFT) || "null"); sessionStorage.removeItem(DRAFT);
+  if (d) { $("body").value = String(d.body || ""); if (String(d.to || "").trim()) putMany(String(d.to).split("\n")); }
+} catch {}
 
-async function copy(btn, text) {
-  const name = btn.dataset.name ||= btn.textContent;
-  let ok = false;
-  try { await navigator.clipboard.writeText(text); ok = true; } catch {
-    const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select(); try { ok = document.execCommand("copy"); } catch {} t.remove();
-  }
-  btn.textContent = ok ? "✓ 복사됨" : "복사하지 못했습니다"; btn.classList.toggle("ok", ok);
-  setTimeout(() => { btn.textContent = name; btn.classList.remove("ok"); }, 3000);
-}
-$("cpTo").onclick = e => copy(e.currentTarget, now.list.join("\n"));
-$("cpBody").onclick = e => copy(e.currentTarget, now.text);
-let lib; const xlsx = () => lib ||= new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = ok; s.onerror = () => { lib = null; s.remove(); no(); }; document.head.append(s); });
-$("xls").onclick = async e => {
-  const b = e.currentTarget; b.disabled = true;
-  try {
-    await xlsx();
-    const ws = XLSX.utils.aoa_to_sheet([["휴대폰번호"], ...now.list.map(d => [d])]);   // 글자로 넣어 맨 앞 0이 빠지지 않음
-    ws["!cols"] = [{ wch: 16 }];
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "받는 사람"); XLSX.writeFile(wb, "문자 받는 사람.xlsx");
-  } catch { b.textContent = "받지 못했습니다"; setTimeout(() => b.textContent = "번호 엑셀 받기", 3000); }
-  b.disabled = false;
-};
 draw();
 </script>
 </body>
