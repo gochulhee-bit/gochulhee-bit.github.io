@@ -95,24 +95,19 @@ nav{display:flex}
         <div><dt>보내는 번호</dt><dd id="sF">-</dd></div>
         <div class="big"><dt>받는 사람</dt><dd id="sN">0명</dd></div>
         <div><dt>문자 종류</dt><dd id="sK">-</dd></div>
-        <div><dt>예상 요금</dt><dd id="sW">-</dd></div>
       </dl>
       <button type="button" class="main" id="go" disabled>보낼 준비하기</button>
       <p class="hint" id="need"></p>
       <p id="msg" role="status"></p>
-      <p class="hint">예상 요금은 문자전송시스템에 공지된 건당 단가(2025.05.09 기준 단문 7.92원, 장문 26.004원)로 계산했습니다.</p>
-      <p class="hint">전화번호와 내용은 문자전송시스템에만 입력하고, 이 홈페이지 서버로는 보내지 않습니다. 보내는 번호·제목·저장한 문구는 이 브라우저에만 남으니, 공용 PC에서는 쓴 뒤 지워 주세요.</p>
-      <details id="hand"><summary>직접 붙여 넣기</summary>
+      <details id="hand" hidden><summary>직접 붙여 넣기</summary>
         <div class="row" style="flex-wrap:wrap;margin-top:10px"><button type="button" class="plain" id="cpTo">번호 복사</button><button type="button" class="plain" id="cpBody">내용 복사</button><button type="button" class="plain" id="xls">번호 엑셀 받기</button></div>
       </details>
-      <button type="button" class="plain" id="clear" style="margin-top:12px">받는 사람·내용 비우기</button>
     </section>
   </div>
 </main>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const PRICE = { "단문": 7.92, "장문": 26.004 };          // 문자전송시스템 첫 화면 공지 단가 (2025.05.09)
 const SHORT = 80, LONG = 1999, MAX = 1000;                // 문자전송시스템 기준: 80바이트까지 단문, 2000바이트 미만, 한 번에 1000명
 
 // ---- 보내는 사람: 일반전화·휴대폰·대표번호 ----
@@ -163,7 +158,6 @@ function putMany(values) {                                 // 이미 있는 번�
   for (const v of values) { const [d] = people(v).list; if (d) { if (have.has(d)) continue; have.add(d); } addBox(v); }
   if (!boxes().length) addBox(); draw(); keep();
 }
-function setTo(text) { $("to").replaceChildren(); const { list, bad } = people(text); for (const v of [...list.map(dash), ...bad]) addBox(v); if (!boxes().length) addBox(); }
 $("more").onclick = () => { const empty = boxes().find(i => !i.value.trim()); empty ? empty.focus() : addBox("", true); draw(); };
 
 // ---- 바이트 수: 문자전송시스템과 같은 방법으로 셈. 휴대폰 글자표(EUC-KR)에 없는 이모지 등은 깨질 수 있어 알려 줌 ----
@@ -183,7 +177,6 @@ function measure(text) {
 
 // ---- 화면 갱신 ----
 let now = { from: "", list: [], text: "", kind: "단문", title: "" };
-const won = v => v < 100 ? v.toFixed(1) + "원" : Math.round(v).toLocaleString() + "원";
 function draw() {
   const from = sender(), { list, bad, dup } = people(toText()), text = $("body").value, { n, odd } = measure(text);
   const kind = n > SHORT ? "장문" : "단문", over = n > LONG;
@@ -204,7 +197,6 @@ function draw() {
   $("bodyBad").hidden = !w.length; $("bodyBad").textContent = w.join(" ");
   $("sN").textContent = list.length.toLocaleString() + "명";
   $("sK").textContent = text.trim() ? kind : "-";
-  $("sW").textContent = text.trim() && list.length ? "약 " + won(PRICE[kind] * list.length) : "-";
   const need = [!from && "보내는 번호", !list.length && "받는 번호", bad.length > 0 && list.length > 0 && "잘못된 받는 번호 고치기", !text.trim() && "문자 내용"].filter(Boolean);
   $("need").textContent = need.length ? "남은 것: " + need.join(", ") : ""; $("need").hidden = !need.length;
   $("go").disabled = need.length > 0 || over || list.length > MAX;
@@ -226,7 +218,6 @@ $("from").addEventListener("change", () => {
   try { f ? localStorage.setItem(FROM, $("from").value) : wrong || localStorage.removeItem(FROM); } catch {}
   draw();
 });
-$("clear").onclick = () => { if (!toText().trim() && !$("title").value && !$("body").value) return; if (!confirm("받는 사람과 문자 내용을 비울까요? (보내는 번호와 저장해 둔 것은 남습니다)")) return; setTo(""); $("title").value = $("body").value = ""; draw(); keep(); };
 
 // ---- 자주 쓰는 문구 (이 브라우저에만 저장) ----
 function store(key, sel, name, field, words) {
@@ -264,7 +255,7 @@ $("go").onclick = () => {
   draw(); if ($("go").disabled) return;
   if (!document.documentElement.dataset.smsHelper) {
     window.open(FORM, "_blank", "noopener");
-    $("hand").open = true;
+    $("hand").hidden = false; $("hand").open = true;
     return say("자동 입력은 확장프로그램 '문자 입력 도우미'를 설치해야 됩니다. 지금은 아래에서 복사해 붙여 넣으세요.");
   }
   if (waiting) return; $("go").disabled = true; say("문자전송시스템을 여는 중입니다…");
