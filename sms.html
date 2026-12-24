@@ -53,18 +53,9 @@ button.plain{background:var(--field);color:var(--ink)}
 .sum .big dd{font-size:22px}
 .hint{font-size:13px;color:var(--mute);margin:10px 0 0}
 #msg{margin:10px 0 0;font-size:14px;min-height:1.5em;color:var(--soft-ink);font-weight:600}
-dialog{width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:20px;padding:24px;background:var(--card);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.3)}
-dialog::backdrop{background:rgba(0,0,0,.45)}
 .pv{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--row);border-radius:14px;padding:14px 16px;margin:0 0 14px;max-height:220px;overflow:auto}
 .names{font-size:14px;color:var(--mute);margin:0 0 14px;max-height:84px;overflow:auto;overflow-wrap:anywhere}
-.do{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
-.do li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--row);border-radius:14px;padding:10px 12px}
-.do .t{flex:1 1 200px;font-weight:600}
-.do button,.do a{flex:0 0 auto}
-.do .ok{background:light-dark(#e3f8ef,#173a2c);color:light-dark(#087a53,#6fdcb0)}
-.bm{background:var(--acc);color:#fff;cursor:grab}
-details{margin:0 0 14px;font-size:14px;color:var(--mute)}summary{cursor:pointer}
-.end{display:flex;justify-content:flex-end;gap:8px}
+details{margin:14px 0;font-size:14px;color:var(--mute)}summary{cursor:pointer}
 nav{display:flex}
 </style>
 </head>
@@ -72,7 +63,7 @@ nav{display:flex}
 <nav class="pages"><a href="./">자체점검</a><a href="batch.html">배치</a><a href="calendar.html">달력</a><a href="form.html">양식</a><a href="postpone.html">연기</a><a href="sms.html" aria-current="page">문자</a></nav>
 <main>
   <h1>문자</h1>
-  <p class="lead"><b>① 보내는 사람 → ② 받는 사람 → ③ 문자 내용 → ④ 확인</b> 순서로 준비합니다. [보낼 준비하기]로 <b>서울시 문자전송시스템</b>을 열고, 즐겨찾기 <b>[문자 입력]</b>을 누르면 칸이 채워집니다. 발송은 직접 누릅니다.</p>
+  <p class="lead"><b>① 보내는 사람 → ② 받는 사람 → ③ 문자 내용 → ④ 확인</b> 순서로 준비합니다. [보낼 준비하기]를 누르면 <b>서울시 문자전송시스템</b>에 자동으로 입력되고, 마지막 <b>[전송하기]</b>는 직접 누릅니다.</p>
   <div class="steps">
     <section class="card">
       <h2><span class="n">1</span>보내는 사람</h2>
@@ -89,7 +80,7 @@ nav{display:flex}
       <label class="f" for="title">제목</label>
       <input type="text" id="title" maxlength="22" autocomplete="off" placeholder="비우면 내용 첫 줄을 씁니다">
       <label class="f" for="body" style="margin-top:14px">내용</label>
-      <textarea id="body" placeholder="보낼 내용을 입력하세요"></textarea>
+      <textarea id="body" placeholder="보낼 내용을 입력하세요" autocomplete="off"></textarea>
       <p class="count"><span><b id="bytes">0</b> / <span id="limit">80</span>바이트 · <b id="kind">단문</b></span><span id="toLong"></span></p>
       <p class="bad" id="bodyBad" hidden></p>
       <div class="save">
@@ -110,25 +101,14 @@ nav{display:flex}
       <p class="hint" id="need"></p>
       <p id="msg" role="status"></p>
       <p class="hint">예상 요금은 문자전송시스템에 공지된 건당 단가(2025.05.09 기준 단문 7.92원, 장문 26.004원)로 계산했습니다.</p>
-      <p class="hint">전화번호와 내용은 문자전송시스템에만 입력하고, 이 홈페이지 서버로는 보내지 않습니다. 보내는 번호와 저장한 문구는 이 브라우저에만 남으니, 공용 PC에서는 쓴 뒤 지워 주세요.</p>
-      <button type="button" class="plain" id="how" style="margin-top:12px">즐겨찾기 버튼 만들기</button>
+      <p class="hint">전화번호와 내용은 문자전송시스템에만 입력하고, 이 홈페이지 서버로는 보내지 않습니다. 보내는 번호·제목·저장한 문구는 이 브라우저에만 남으니, 공용 PC에서는 쓴 뒤 지워 주세요.</p>
+      <details id="hand"><summary>직접 붙여 넣기</summary>
+        <div class="row" style="flex-wrap:wrap;margin-top:10px"><button type="button" class="plain" id="cpTo">번호 복사</button><button type="button" class="plain" id="cpBody">내용 복사</button><button type="button" class="plain" id="xls">번호 엑셀 받기</button></div>
+      </details>
       <button type="button" class="plain" id="clear" style="margin-top:12px">받는 사람·내용 비우기</button>
     </section>
   </div>
 </main>
-<dialog id="dlg" aria-labelledby="dlgT">
-  <h2 id="dlgT">[문자 입력] 버튼 만들기 (처음 한 번)</h2>
-  <ol class="do">
-    <li><span class="t">1. <b>Ctrl + Shift + B</b>를 눌러 주소창 아래에 즐겨찾기 모음을 보이게 합니다.</span></li>
-    <li><span class="t">2. 오른쪽 파란 버튼을 마우스로 끌어 즐겨찾기 모음에 놓습니다.</span><a class="btn bm" id="bm" draggable="true">문자 입력</a></li>
-    <li><span class="t">3. 문자전송시스템이 열리면 즐겨찾기 모음의 [문자 입력]을 누릅니다.</span></li>
-  </ol>
-  <p class="hint" id="bmMsg" role="status" style="margin:0 0 14px">앱 창에는 즐겨찾기 모음이 없으니 Edge 인터넷 창에서 하세요.</p>
-  <details id="hand"><summary>버튼 없이 직접 붙여 넣기</summary>
-    <div class="row" style="flex-wrap:wrap"><button type="button" id="cpTo">번호 복사</button><button type="button" class="plain" id="xls">번호 엑셀 받기</button><button type="button" id="cpBody">내용 복사</button></div>
-  </details>
-  <div class="end"><button type="button" class="plain" id="dClose">닫기</button><button type="button" id="dOpen">문자전송시스템 열기</button></div>
-</dialog>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -232,9 +212,10 @@ function draw() {
 let mt; const say = t => { $("msg").textContent = t; clearTimeout(mt); mt = setTimeout(() => $("msg").textContent = "", 5000); };
 
 // ---- 작성 중인 내용은 이 탭을 닫을 때까지만 기억 ----
-const DRAFT = "sms.draft";
-function keep() { try { sessionStorage.setItem(DRAFT, JSON.stringify({ to: toText(), title: $("title").value, body: $("body").value })); } catch {} }
-try { const d = JSON.parse(sessionStorage.getItem(DRAFT) || "null"); setTo(String(d && d.to || "")); if (d) { $("title").value = String(d.title || ""); $("body").value = String(d.body || ""); } } catch {}
+// 새로고침하면 받는 사람·내용은 비우고, 보내는 사람·제목·자주 쓰는 문구는 기억함
+const TITLE = "sms.title";
+function keep() { try { const t = $("title").value; t ? localStorage.setItem(TITLE, t) : localStorage.removeItem(TITLE); } catch {} }
+try { sessionStorage.removeItem("sms.draft"); $("title").value = localStorage.getItem(TITLE) || ""; } catch {}
 if (!boxes().length) addBox();
 for (const id of ["title", "body"]) $(id).addEventListener("input", () => { draw(); keep(); });
 try { $("from").value = localStorage.getItem(FROM) || ""; } catch {}
@@ -276,65 +257,33 @@ try { localStorage.removeItem("sms.groups"); } catch {}      // 없앤 기능(�
 store("sms.templates", "tpl", "tplName", "body", "내용");
 
 // ---- 보낼 준비 ----
-// 홈페이지는 다른 사이트의 칸을 직접 채울 수 없으므로, 여기서 연 문자전송시스템 창에서 즐겨찾기 버튼(fillForm)을 누르면
-// 그 창이 이 페이지에 내용을 달라고 하고(postMessage), 받은 내용을 칸에 넣음. 발송 단추는 누르지 않음
-const SITE = "https://sms.eseoul.go.kr";
-function fillForm() {
-  if (location.hostname !== "sms.eseoul.go.kr") return alert("서울시 문자전송시스템 화면에서 눌러 주세요.");
-  const $ = s => document.querySelector(s);
-  const link = (f, t) => [...document.querySelectorAll("a[onclick]")].find(a => a.getAttribute("onclick").includes(f) && a.textContent.trim() === t);
-  const add = link("fnAddReceiver(", "추가");
-  if (!add || !["#msg_sj", "#msg_mssage", "#sender", "#receiver", "#direct_input_receiver_list"].every($)) return alert("로그인한 뒤 '문자 발송' 화면에서 눌러 주세요.");
-  if (!window.opener) return alert("홈페이지 문자 탭의 [보낼 준비하기]로 연 창에서 눌러 주세요.");
-  let done = false;
-  const got = e => {
-    if (e.source !== window.opener || !["https://gochulhee-bit.github.io", "https://toorang2.pages.dev"].includes(e.origin) || !e.data || e.data.type !== "sms-job") return;
-    done = true; removeEventListener("message", got);
-    const j = e.data, put = (q, v) => { $(q).value = v; ["input", "keyup", "change"].forEach(t => $(q).dispatchEvent(new Event(t, { bubbles: true }))); };
-    const all = link("fnDeleteAllReciver(", "전체삭제"); if (all) all.click();
-    put("#msg_sj", j.title); put("#msg_mssage", j.body); put("#sender", j.from);
-    for (const n of j.to) { $("#receiver").value = n; add.click(); }
-    const ok = [...document.querySelectorAll("#direct_input_receiver_list .phone")].map(x => x.textContent.trim()).join() === j.to.join();
-    const old = $("#smsHelperBar"); if (old) old.remove();
-    const b = document.createElement("div"); b.id = "smsHelperBar";
-    b.textContent = ok ? "받는 사람 " + j.to.length + "명을 입력했습니다. 확인한 뒤 [즉시발송]을 누르세요." : "일부 번호가 입력되지 않았습니다. 받는 사람 목록을 확인해 주세요.";
-    b.style.cssText = "position:fixed;z-index:2147483647;left:50%;top:12px;transform:translateX(-50%);padding:12px 20px;border-radius:12px;font:700 15px/1.5 'Malgun Gothic',sans-serif;color:#fff;background:" + (ok ? "#1b64da" : "#d92d3c");
-    document.body.append(b); setTimeout(() => b.remove(), 8000);
-  };
-  addEventListener("message", got);
-  window.opener.postMessage("sms-need", "*");
-  setTimeout(() => { if (!done) { removeEventListener("message", got); alert("홈페이지에서 내용을 받지 못했습니다. 문자 탭을 열어 둔 채 [보낼 준비하기]를 다시 눌러 주세요."); } }, 3000);
-}
-$("bm").href = "javascript:void(" + encodeURIComponent("(" + fillForm.toString().replace(/\s*\n\s*/g, " ") + ")()") + ")";
-$("bm").onclick = e => { e.preventDefault(); $("bmMsg").textContent = "누르지 말고, 마우스로 끌어서 즐겨찾기 모음에 놓아 주세요."; };
-
-let win = null, job = null;
-function openSite() {
-  job = { type: "sms-job", from: now.from, to: now.list, title: now.title, body: now.text };
-  win = window.open(SITE + "/sms/sms/sendSMSForm.do", "smsSystem");
-  if (!win) return say("창이 막혔습니다. 주소창 오른쪽에서 팝업을 허용해 주세요.");
-  $("dlg").close(); say("열린 문자전송시스템에서 즐겨찾기 [문자 입력]을 누르세요. 아직 없으면 아래 [즐겨찾기 버튼 만들기]를 먼저 하세요.");
-}
+// 확장프로그램(문자 입력 도우미)이 문자전송시스템을 열어 입력하고 '수신번호 확인' 창까지 띄움. 로그인 전이면 로그인을 기다림. 전송은 사람이 직접 함
+const FORM = "https://sms.eseoul.go.kr/sms/sms/sendSMSForm.do";
+let waiting = 0;
+$("go").onclick = () => {
+  draw(); if ($("go").disabled) return;
+  if (!document.documentElement.dataset.smsHelper) {
+    window.open(FORM, "_blank", "noopener");
+    $("hand").open = true;
+    return say("자동 입력은 확장프로그램 '문자 입력 도우미'를 설치해야 됩니다. 지금은 아래에서 복사해 붙여 넣으세요.");
+  }
+  if (waiting) return; $("go").disabled = true; say("문자전송시스템을 여는 중입니다…");
+  waiting = setTimeout(() => { waiting = 0; draw(); say("응답이 없습니다. Ctrl+F5를 누른 뒤 다시 해 주세요."); }, 8000);
+  window.postMessage({ type: "sms-fill", from: now.from, to: now.list, title: now.title, body: now.text }, location.origin);
+};
 addEventListener("message", e => {
-  if (e.origin !== SITE || !win || e.source !== win || e.data !== "sms-need" || !job) return;
-  win.postMessage(job, SITE);
-  say("문자전송시스템에 입력했습니다.");
+  if (e.source !== window || e.origin !== location.origin || !e.data || e.data.type !== "sms-fill-result") return;
+  clearTimeout(waiting); waiting = 0; draw();
+  say(e.data.ok ? "문자전송시스템을 열었습니다. 로그인 전이면 로그인하세요. 자동으로 입력됩니다." : String(e.data.message || "열지 못했습니다."));
 });
-function guide(withSend) {
-  $("hand").hidden = $("dOpen").hidden = !withSend; $("hand").open = false;
-  $("cpTo").textContent = "번호 복사"; $("cpBody").textContent = "내용 복사"; for (const id of ["cpTo", "cpBody"]) $(id).classList.remove("ok");
-  $("dlg").showModal();
-}
-$("how").onclick = () => { draw(); guide(!$("go").disabled); };
-$("dOpen").onclick = openSite;
-$("go").onclick = () => { draw(); if (!$("go").disabled) openSite(); };
-$("dClose").onclick = () => $("dlg").close();
 async function copy(btn, text) {
+  const name = btn.dataset.name ||= btn.textContent;
   let ok = false;
   try { await navigator.clipboard.writeText(text); ok = true; } catch {
-    const t = document.createElement("textarea"); t.value = text; $("dlg").append(t); t.select(); try { ok = document.execCommand("copy"); } catch {} t.remove();
+    const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select(); try { ok = document.execCommand("copy"); } catch {} t.remove();
   }
   btn.textContent = ok ? "✓ 복사됨" : "복사하지 못했습니다"; btn.classList.toggle("ok", ok);
+  setTimeout(() => { btn.textContent = name; btn.classList.remove("ok"); }, 3000);
 }
 $("cpTo").onclick = e => copy(e.currentTarget, now.list.join("\n"));
 $("cpBody").onclick = e => copy(e.currentTarget, now.text);
