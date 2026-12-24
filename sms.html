@@ -23,7 +23,8 @@ h1{font-size:clamp(26px,3.2vw,34px);line-height:1.15;margin:0 0 10px;letter-spac
 @media(max-width:600px){.card{padding:18px;border-radius:16px}}
 h2{font-size:20px;margin:0 0 14px;letter-spacing:-.02em}
 .n{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:8px;border-radius:50%;background:var(--soft);color:var(--soft-ink);font-size:13px;font-weight:700;vertical-align:2px}
-#login h3{font-size:16px;font-weight:700;margin:0 0 12px}#login input{margin-bottom:12px}#login .row button{flex:0 1 auto}
+#setup ol{margin:0 0 10px;padding-left:20px;font-size:14px;line-height:1.7}#setup li{margin-bottom:8px}#setup li button{margin-top:6px}#setup a{color:var(--acc);font-weight:600}
+#setup h3,#login h3{font-size:16px;font-weight:700;margin:0 0 12px}#login input{margin-bottom:12px}#login .row button{flex:0 1 auto}
 label.f{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:0 0 6px}
 textarea,select,input:is([type=text],[type=tel],[type=email]){width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid transparent;border-radius:12px;padding:12px 14px}
 textarea{display:block;resize:vertical;line-height:1.6}
@@ -111,6 +112,16 @@ nav{display:flex}
       <button type="button" class="main" id="go">전송하기</button>
       <p class="hint" id="need"></p>
       <p id="msg" role="status"></p>
+      <div class="save" id="setup" hidden>
+        <h3>확장프로그램 설치 (처음 한 번)</h3>
+        <ol>
+          <li>내려받은 <b>문자 입력 도우미.zip</b>을 오른쪽 클릭하고 <b>[압축 풀기]</b>를 누릅니다.</li>
+          <li>새 탭 주소창에 <b>edge://extensions</b>를 붙여 넣고 <b>[개발자 모드]</b>를 켭니다.<br><button type="button" id="setCopy">주소 복사</button></li>
+          <li><b>[압축을 푼 확장 로드]</b>를 누르고 압축을 푼 <b>문자 입력 도우미</b> 폴더를 고릅니다.</li>
+          <li>이 화면에서 <b>F5</b>를 누릅니다. 적은 내용은 남아 있습니다.</li>
+        </ol>
+        <p class="hint">압축을 푼 폴더는 지우거나 옮기지 마세요. 파일이 없으면 <a id="setZip" href="app/sms-helper.zip" download="문자 입력 도우미.zip">다시 내려받기</a></p>
+      </div>
     </section>
   </div>
 </main>
@@ -293,6 +304,7 @@ try { localStorage.removeItem("sms.groups"); } catch {}      // 없앤 기능(�
 // 확장프로그램(문자 입력 도우미)이 문자전송시스템을 열어 입력하고 발송까지 한 뒤 창을 닫음. 로그인 전이면 로그인을 기다림.
 // 마지막 확인은 이 화면의 4번 칸에서 함. 예전 판("1")은 '수신번호 확인' 창까지만 띄움
 const STORE = "https://microsoftedge.microsoft.com/addons/detail/jniofmanmhlhnakifpdijadcnajloaen";
+const STORE_READY = false;                                 // 스토어 심사가 끝나면 true: 압축 파일 대신 스토어 설치 화면을 엶
 const DRAFT = "sms.install";                               // 설치하러 간 사이 새로고침해도 적던 것이 남게 한 번만 보관
 let waiting = 0, last = null;                              // last: 방금 보낸 것 (같은 문자를 두 번 보내지 않게)
 if (!helper()) $("lead2").textContent = "처음 한 번은 [전송하기]를 눌러 확장프로그램 '문자 입력 도우미'를 설치해 주세요.";
@@ -300,8 +312,9 @@ $("go").onclick = () => {
   draw(); if ($("go").disabled) return;
   if (!helper()) {
     try { sessionStorage.setItem(DRAFT, JSON.stringify({ to: toText(), body: $("body").value })); } catch {}
-    window.open(STORE, "_blank", "noopener");
-    return say("설치 화면을 열었습니다. 설치한 뒤 이 화면에서 F5를 누르면 바로 보낼 수 있습니다. 적은 내용은 남아 있습니다. (설치 화면이 안 나오면 아직 스토어 심사 중입니다)", true);
+    if (STORE_READY) { window.open(STORE, "_blank", "noopener"); return say("설치 화면을 열었습니다. 설치한 뒤 이 화면에서 F5를 누르면 바로 보낼 수 있습니다. 적은 내용은 남아 있습니다.", true); }
+    if ($("setup").hidden) { $("setup").hidden = false; $("setZip").click(); }
+    return say("설치 파일을 내려받았습니다. 아래 순서대로 한 번만 설치해 주세요.", true);
   }
   if (waiting) return;
   const same = JSON.stringify([now.from, now.list, now.title, now.text]);
@@ -310,6 +323,11 @@ $("go").onclick = () => {
   $("go").disabled = true; say("문자전송시스템을 여는 중입니다…");
   waiting = setTimeout(() => { waiting = 0; draw(); say("응답이 없습니다. Ctrl+F5를 누른 뒤 다시 해 주세요."); }, 8000);
   window.postMessage({ type: helper() >= 4 ? "sms-send" : "sms-fill", from: now.from, to: now.list, title: now.title, body: now.text }, location.origin);
+};
+$("setCopy").onclick = async e => {
+  const b = e.currentTarget; let ok = true;
+  try { await navigator.clipboard.writeText("edge://extensions"); } catch { ok = false; }
+  b.textContent = ok ? "✓ 복사됨" : "직접 입력해 주세요"; setTimeout(() => b.textContent = "주소 복사", 3000);
 };
 addEventListener("message", e => {
   if (e.source !== window || e.origin !== location.origin || !e.data) return;
