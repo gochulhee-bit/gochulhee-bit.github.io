@@ -11,7 +11,7 @@
   const bar = document.createElement("div");
   function show(text, bad) {
     bar.textContent = text;
-    bar.style.cssText = "position:fixed;z-index:2147483647;left:50%;top:12px;transform:translateX(-50%);max-width:min(760px,92vw);box-sizing:border-box;padding:12px 20px;border-radius:12px;" +
+    bar.style.cssText = "position:fixed;z-index:2147483647;pointer-events:none;left:50%;top:12px;transform:translateX(-50%);max-width:min(760px,92vw);box-sizing:border-box;padding:12px 20px;border-radius:12px;" +
       "font:700 15px/1.5 'Malgun Gothic',sans-serif;color:#fff;white-space:pre-line;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.35);background:" + (bad ? "#d92d3c" : "#1b64da");
     if (!bar.isConnected) document.body.append(bar);
   }
@@ -33,7 +33,18 @@
   if (!ready()) {
     if ($("#direct_input_receiver_list")) return show("문자전송시스템 화면이 바뀌어 자동으로 입력하지 못했습니다. 직접 입력해 주세요.", true);
     if ([...document.querySelectorAll("a,button")].some(e => e.textContent.trim() === "로그아웃")) { if (!/sendSMSForm/.test(location.pathname)) location.href = "/sms/sms/sendSMSForm.do"; return; }
-    return show(`로그인하면 ${job.to.length.toLocaleString()}명에게 문자가 바로 발송됩니다. (10분 안에) 보내지 않으려면 이 창을 닫으세요.`);
+    const wait = `로그인하면 ${job.to.length.toLocaleString()}명에게 문자가 바로 발송됩니다. (10분 안에) 보내지 않으려면 이 창을 닫으세요.`;
+    const lf = $('form[action*="/login/login.do"]'), box = lf && ["id", "email", "crtfc"].map(n => lf.querySelector(`input[name="${n}"], #${n}`));
+    const btn = lf && [...lf.querySelectorAll("button,a")].find(b => b.textContent.trim() === "로그인");
+    if (!lf || !box.every(Boolean) || !btn) return show(wait);
+    if (job.tried) { show("로그인을 확인하는 중입니다…"); await sleep(3000); }      // 로그인된 뒤 잠깐 거쳐 가는 화면이면 그 사이에 넘어감
+    const v = await tellBack("signin");
+    if (!v) return show(wait);
+    if (v.message) return show(v.message + "\n" + wait + "\n5번 연속 틀리면 계정이 정지되니 직접 확인하고 로그인해 주세요.", true);
+    show("저장한 정보로 로그인하는 중입니다…");
+    [v.id, v.email, v.code].forEach((t, k) => { box[k].value = t; for (const n of ["input", "change"]) box[k].dispatchEvent(new Event(n, { bubbles: true })); });
+    btn.click();                                            // 딱 한 번만 시도
+    return;
   }
   if (!await ask(true)) return;                             // 여기서 꺼내 쓰고 지움
   const put = (el, v) => { el.value = v; for (const t of ["input", "keyup", "change"]) el.dispatchEvent(new Event(t, { bubbles: true })); };

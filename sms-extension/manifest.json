@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "문자 입력 도우미",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "홈페이지 문자 탭에서 쓴 번호와 내용을 서울시 문자전송시스템에 입력해 발송하고, 접수되면 창을 닫습니다.",
   "minimum_chrome_version": "111",
   "permissions": ["storage"],

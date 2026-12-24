@@ -1,6 +1,12 @@
 // 홈페이지 문자 탭 ↔ 확장프로그램 연결. 사용자가 [문자 보내기]를 눌렀을 때만 동작합니다.
-document.documentElement.dataset.smsHelper = "2";      // 2: 발송까지 하는 판
+document.documentElement.dataset.smsHelper = "3";      // 2: 발송까지, 3: 자동 로그인까지
 window.addEventListener("message", async e => {
+  if (e.source === window && e.origin === location.origin && e.data && e.data.type === "sms-login") {
+    const { act, id, email, code } = e.data;
+    const r = await chrome.runtime.sendMessage({ cmd: "login", act, id, email, code }).catch(() => null);
+    window.postMessage({ type: "sms-login-state", state: r }, location.origin);
+    return;
+  }
   if (e.source !== window || e.origin !== location.origin || !e.data || e.data.type !== "sms-fill") return;
   if (!navigator.userActivation || !navigator.userActivation.isActive) return;   // 사람이 방금 누른 경우에만
   let r;
