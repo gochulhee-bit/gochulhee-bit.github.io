@@ -1,0 +1,1 @@
+var a=1e3;function o(t){let e=/viewBox="([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)"/.exec(t);if(!e)return{widthEm:0,ascentEm:0,descentEm:0};let r=parseFloat(e[2]),n=parseFloat(e[3]),c=parseFloat(e[4]);return{widthEm:n/a,ascentEm:Math.max(0,-r/a),descentEm:Math.max(0,(r+c)/a)}}function s(t,e){return t.replace(/currentColor/g,e)}export{o as a,s as b};
