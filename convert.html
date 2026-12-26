@@ -80,7 +80,7 @@ fieldset{border:0;margin:0;padding:0}legend,.lb{display:block;padding:0;margin:0
 #prog i.run{width:35%;animation:run 1.2s linear infinite}@keyframes run{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
 #out{margin-top:16px;padding-top:16px;border-top:1px solid var(--zline)}
 #out h3{font-size:16px;margin:0 0 10px;color:var(--soft-ink)}
-#all{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}#all button{flex:1 1 140px;background:var(--acc);color:#fff}#all button.plain{background:var(--field);color:var(--ink)}
+#all{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}#all button{flex:1 1 140px;background:var(--acc);color:#fff}#all button.plain{background:var(--field);color:var(--ink)}#all button.wide{flex-basis:100%}
 #res{list-style:none;margin:0;padding:0;max-height:360px;overflow-y:auto}
 #res li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--zline);font-size:15px}#res li:first-child{border-top:0}
 #res .nm{flex:1 1 0;font-weight:600;overflow-wrap:anywhere;line-height:1.35}#res small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
@@ -2093,7 +2093,7 @@ function noExif(u) { const o = [u.subarray(0, 2)]; let p = 2; while (p + 4 < u.l
 /* ---------- 실행과 결과 ---------- */
 const fail = (e, name) => { console.warn(e); $("#bad").textContent = e instanceof Say ? e.message : (name ? name + "\n" : "") + ( /memory|allocation|Array buffer/i.test(e?.message || "") ? "파일이 너무 커서 메모리가 모자랍니다. 나누어서 해 주세요." : "바꾸지 못했습니다. 파일이 상했거나 지원하지 않는 형식일 수 있습니다."); $("#bad").hidden = false; };
 const notes = []; const tell = t => { if (!notes.includes(t)) notes.push(t); $("#note").textContent = notes.join("\n"); $("#note").hidden = false; };
-function clearOut() { outs.forEach(o => o.url && URL.revokeObjectURL(o.url)); outs = []; skipped = []; notes.length = 0; $("#out").hidden = $("#note").hidden = $("#bad").hidden = true; if (sheet.text) { hideText(); $("#sheet").hidden = true; $("#sheetB").replaceChildren(); } }
+function clearOut() { const old = outs; setTimeout(() => old.forEach(o => o.url && URL.revokeObjectURL(o.url)), 60000); outs = []; skipped = []; notes.length = 0; $("#out").hidden = $("#note").hidden = $("#bad").hidden = true; if (sheet.text) { hideText(); $("#sheet").hidden = true; $("#sheetB").replaceChildren(); } }
 function give(o) { o.url ??= URL.createObjectURL(o.blob); const a = h("a", { href: o.url, download: o.name }); document.body.append(a); a.click(); a.remove(); }
 $("#go").onclick = async () => {
   if (run) return; if (!files.length) return $("#pick").click();
@@ -2110,15 +2110,20 @@ function showOut() {
   const many = outs.length > 1, sum = outs.reduce((a, o) => a + o.blob.size, 0);
   $("#outT").textContent = many ? `다 됐습니다 · ${outs.length}개 (${kb(sum)})` : "다 됐습니다 · 내려받았습니다";
   const zipName = `${base(files[0]?.name || "변환")}_${JOBS[job].name.replace("PDF ", "")}.zip`;
-  $("#all").replaceChildren(...(many ? [window.showDirectoryPicker ? h("button", { type: "button", textContent: "폴더에 모두 저장", onclick: toFolder }) : null, h("button", { type: "button", className: window.showDirectoryPicker ? "plain" : "", textContent: "ZIP 하나로 받기", onclick: async e => { const b = e.target; b.disabled = true; try { const z = { name: zipName, blob: await zip(outs.map(o => ({ name: o.name, data: o.blob }))) }; give(z); setTimeout(() => URL.revokeObjectURL(z.url), 60000); } catch (x) { fail(x); } b.disabled = false; } })].filter(Boolean) : []));
+  $("#all").replaceChildren(...(many ? [APPLE ? null : h("button", { type: "button", className: "wide", textContent: "다운로드 폴더에 모두 저장", onclick: toDownloads }), h("button", { type: "button", className: APPLE ? "" : "plain", textContent: "ZIP 하나로 받기", onclick: async e => { const b = e.target; b.disabled = true; try { const z = { name: zipName, blob: await zip(outs.map(o => ({ name: o.name, data: o.blob }))) }; give(z); setTimeout(() => URL.revokeObjectURL(z.url), 60000); } catch (x) { fail(x); } b.disabled = false; } }), window.showDirectoryPicker ? h("button", { type: "button", className: "plain", textContent: "다른 폴더에 저장", onclick: toFolder }) : null].filter(Boolean) : []));
   $("#res").replaceChildren(...outs.map(o => h("li", {}, h("span", { className: "nm" }, o.name, h("small", {}, kb(o.blob.size) + (o.px ? ` · ${o.px}` : ""))), h("button", { type: "button", className: "mini", textContent: many ? "받기" : "다시 받기", onclick: () => give(o) }))));
   $("#out").hidden = false; if (!many) give(outs[0]);
 }
+async function toDownloads(e) {                                            // 하나씩 차례로 내려받기. 브라우저가 처음 한 번 '여러 파일 다운로드'를 허용할지 물음
+  const b = e.target, list = outs; b.disabled = true; if (!memo.get("many", 0) || b.dataset.done) tell(`처음 한 번은 화면 위에 '여러 파일 다운로드'를 묻는 창이 뜹니다. [허용]을 눌러야 모두 저장됩니다.${b.dataset.done ? " 그래도 없으면 'ZIP 하나로 받기'를 쓰세요." : ""}`); memo.set("many", 1);
+  for (const [i, o] of list.entries()) { if (outs !== list) return; give(o); b.textContent = `${i + 1}/${list.length}개 보내는 중`; await new Promise(r => setTimeout(r, i % 10 === 9 ? 1200 : 250)); }      // 한꺼번에 보내면 브라우저가 일부를 빠뜨림
+  b.textContent = `다운로드 폴더로 ${list.length}개를 보냈습니다`; b.dataset.done = 1; b.disabled = false;
+}
 async function toFolder(e) {
-  const b = e.target; let dir; try { dir = await window.showDirectoryPicker({ mode: "readwrite", id: "convert" }); } catch { return tell("바탕 화면·문서·다운로드 폴더는 브라우저가 통째로는 고르지 못하게 막습니다. 그 안에 새 폴더를 만들어 고르거나 'ZIP 하나로 받기'를 쓰세요."); }
+  const b = e.target; let dir; try { dir = await window.showDirectoryPicker({ mode: "readwrite", id: "convert" }); } catch { return tell("바탕 화면·문서·다운로드 폴더는 브라우저가 통째로는 고르지 못하게 막습니다. 그 안에 새 폴더를 만들어 고르세요. 다운로드 폴더에는 '다운로드 폴더에 모두 저장'으로 바로 저장됩니다."); }
   b.disabled = true; let n = 0;
   try { for (const o of outs) { let name = o.name, i = 2; for (;;) { try { await dir.getFileHandle(name); name = o.name.replace(/(\.[^.]+)$/, ` (${i++})$1`); } catch { break; } } const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(o.blob); await w.close(); b.textContent = `${++n}/${outs.length}개 저장`; } b.textContent = `${dir.name} 폴더에 저장했습니다`; }
-  catch (x) { console.warn(x); b.textContent = "폴더에 모두 저장"; $("#bad").textContent = "이 폴더에는 저장하지 못했습니다. 다른 폴더를 고르거나 ZIP으로 받으세요."; $("#bad").hidden = false; }
+  catch (x) { console.warn(x); b.textContent = "다른 폴더에 저장"; $("#bad").textContent = "이 폴더에는 저장하지 못했습니다. 다른 폴더를 고르거나 ZIP으로 받으세요."; $("#bad").hidden = false; }
   b.disabled = false;
 }
 draw();
